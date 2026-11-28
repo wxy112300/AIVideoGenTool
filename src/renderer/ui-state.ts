@@ -26,6 +26,7 @@ export interface RendererUiState {
   } | null;
   historyFilter: HistoryFilterState;
   historyFilterPanelOpen: boolean;
+  historyFilterMoreOpen: boolean;
   historyFilterTagMode: HistoryFilterTagMode;
   historyBatchMode: boolean;
   historyBatchSelectedIds: string[];
@@ -67,6 +68,7 @@ export function createRendererUiState(): RendererUiState {
     historyArtifactInspection: null,
     historyFilter: { ...defaultHistoryFilter },
     historyFilterPanelOpen: false,
+    historyFilterMoreOpen: false,
     historyFilterTagMode: "include",
     historyBatchMode: false,
     historyBatchSelectedIds: [],

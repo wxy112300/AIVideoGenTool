@@ -11,6 +11,7 @@ import type {
   ImageEditDraft,
   ImageGenerationQueueTask,
   ImageGenerationRun,
+  PromptSource,
   UpscaleQueueTask,
   UpscaleRequest
 } from "../types.js";
@@ -110,6 +111,25 @@ export function promptOf(draft: Draft): string {
   ).trim();
 }
 
+export function promptSourceOf(draft: Draft, longVideo = false): PromptSource {
+  if (longVideo && draft.longVideoScript?.segments.length) {
+    const hasModelSegment = draft.longVideoScript.segments.some((page) =>
+      page.versions.find((version) => version.id === page.activeVersionId)?.source === "model"
+    );
+    return hasModelSegment ? "enhanced" : "original";
+  }
+  const promptVersions = promptVersionsForDraft(draft);
+  const activePromptVersion = activePromptIndexForDraft(draft);
+  const active = promptVersions[activePromptVersion] ?? promptVersions.at(-1);
+  if (active?.source === "original" || active?.source === "enhanced") {
+    return active.source;
+  }
+  if (active?.autoPromptSeedId || /^(?:扩写|擴寫|Expanded)(?:\s|$)/iu.test(active?.label ?? "")) {
+    return "enhanced";
+  }
+  return "original";
+}
+
 export function outputNames(state: AppState): string[] {
   return [
     ...state.queue.map((item) => item.outputFilename),
@@ -182,6 +202,7 @@ export function queueTaskFromDraft(
     ),
     prompt: longVideoPlan ? longVideoPlan.pages.map(page => page.text).join("\n\n") : promptOf(draft),
     promptVersion: activePromptIndexForDraft(draft) + 1,
+    promptSource: promptSourceOf(draft, Boolean(longVideoPlan)),
     h3ReferenceSlots: longVideo && !isMiniMaxH3R2vModel(draft.modelId)
       ? [] : draft.h3ReferenceSlots.map((slot) => ({ ...slot })),
     h3TimedGuides: activeH3TimedGuides(draft)?.slots.filter(slot => slot.mediaPath.trim() && slot.seconds !== null).map(slot => ({ ...slot })) ??
@@ -393,6 +414,7 @@ export function extensionTaskFromDraft(
     ),
     prompt: longVideoPlan ? longVideoPlan.pages.map(page => page.text).join("\n\n") : promptOf(draft),
     promptVersion: activePromptIndexForDraft(draft) + 1,
+    promptSource: promptSourceOf(draft, Boolean(longVideoPlan)),
     sourceVideoPath: draft.sourceVideoPath,
     sourceVideoDuration: draft.sourceVideoDuration,
     trimStartSeconds: draft.trimStartSeconds,

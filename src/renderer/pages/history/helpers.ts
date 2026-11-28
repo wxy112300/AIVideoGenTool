@@ -174,6 +174,24 @@ export function estimateHistoryCardHeight(
   return Math.max(1, mediaHeight + safeCopyHeight);
 }
 
+/** Visually equal columns within a few pixels keep left-to-right reading order. */
+export const HISTORY_MASONRY_HEIGHT_TOLERANCE = 8;
+
+export function shortestMasonryColumn(
+  columnHeights: ReadonlyArray<number>,
+  tolerance = HISTORY_MASONRY_HEIGHT_TOLERANCE
+): number {
+  let minHeight = columnHeights[0] ?? 0;
+  for (let i = 1; i < columnHeights.length; i += 1) {
+    if (columnHeights[i]! < minHeight) minHeight = columnHeights[i]!;
+  }
+  const threshold = minHeight + Math.max(0, tolerance);
+  for (let i = 0; i < columnHeights.length; i += 1) {
+    if (columnHeights[i]! <= threshold) return i;
+  }
+  return 0;
+}
+
 export function assignHistoryMasonryColumns(
   cardHeights: ReadonlyArray<number>,
   columnCount: number,
@@ -185,12 +203,7 @@ export function assignHistoryMasonryColumns(
   const columnHeights = Array.from({ length: safeColumnCount }, () => 0);
   const safeGap = Number.isFinite(gap) ? Math.max(0, gap) : 0;
   cardHeights.forEach((value, cardIndex) => {
-    let shortestColumn = 0;
-    for (let columnIndex = 1; columnIndex < safeColumnCount; columnIndex += 1) {
-      if (columnHeights[columnIndex]! < columnHeights[shortestColumn]!) {
-        shortestColumn = columnIndex;
-      }
-    }
+    const shortestColumn = shortestMasonryColumn(columnHeights);
     const column = columns[shortestColumn]!;
     const height = Number.isFinite(value) ? Math.max(0, value) : 0;
     columnHeights[shortestColumn] = columnHeights[shortestColumn]! + height + (column.length ? safeGap : 0);

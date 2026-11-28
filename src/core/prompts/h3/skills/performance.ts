@@ -15,13 +15,11 @@ export const multiSubjectBlockingSkill: H3PromptSkill = {
   sharedWithLongVideo: true,
   matches: (ctx) => multiSubjectPattern.test(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`),
   guidance: () => [
-    "- Spatial blocking, identity binding & 180° axis lock: each person is a separate individual—NEVER copy age, notes, or traits between characters. Pin each principal by screen zone (frame-left / center / frame-right, foreground vs background) + ONE locked handle instead of ambiguous 'she/her' in shared clauses, preserving left-right axis across camera moves.",
-    "- Directed interaction events (WRONG → RIGHT): WRONG: 'they interact and exchange the key'. | RIGHT: write `actor → action → patient/object → contact surface → result → recovery` explicitly stating whose limb touches what and who is in front/on top so limbs and clothes never merge.",
-    "- Eye-line coupling & turn-taking: lock gazes onto each other's face or the shared prop; while one speaks, show the listener's quiet focused stillness with closed lips before reacting.",
-    "- Single-object prop handoff (3 beats, zero duplication): giver extends prop → both hands meet briefly at one shared contact point → giver releases and withdraws while receiver takes the weight.",
-    "- Background separation: keep passersby subordinate in muted clothes so they never clone the principals."
+    "- Spatial blocking, identity binding & 180° axis lock: pin each principal by screen zone (frame-left/center/frame-right, fore/background) + ONE locked handle (never ambiguous 'she/her' in shared clauses); keep left-right axis stable.",
+    "- Directed interactions: write explicit `actor → action → patient/object → contact surface → result` stating whose limb touches what and who is in front/on top so bodies never merge.",
+    "- Eye-line coupling & turn-taking / Single-object prop handoff: lock gazes on visible partner/prop (listener stays still with closed lips); for prop handoffs, extend → single shared touch point → release and take weight (zero prop cloning); keep background passersby muted."
   ].join("\n"),
-  example: "Example (clean blocking + 3-beat prop handoff): Medium two-shot across a café table: the woman in a cream cardigan sits frame-left while the man in a dark denim jacket sits frame-right, their eye-lines locked across the table. She slides a brass key forward with her right fingertips; his left hand meets the key at the center of the wood surface, their fingers briefly overlapping before she withdraws her hand and he draws the single key back into his palm while watching her face intently."
+  example: "Example (blocking + handoff): Medium two-shot across a café table: the woman in cream sits frame-left, the man in denim frame-right, eye-lines locked. She slides a brass key forward; his left hand meets it at center wood, fingers briefly overlapping before she withdraws and he draws the single key back."
 };
 
 export const actingMicroExpressionsSkill: H3PromptSkill = {
@@ -32,8 +30,8 @@ export const actingMicroExpressionsSkill: H3PromptSkill = {
   sharedWithLongVideo: true,
   matches: (ctx) => emotionActingPattern.test(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`),
   guidance: () => [
-    "- Observable physiological beats (WRONG → RIGHT): WRONG: 'she looks deeply shocked'. | RIGHT: restrained physical micro-cues—subtle eyelid tightening, soft brow knit/release, a slowed blink, faint swallow, jaw unclenching, slight lip parting, and a quiet nasal exhale.",
-    "- Natural reaction latency & gradual arc: include a real 0.3–0.5s beat after a trigger—eyes lock on, breathing pauses briefly, and the expression shifts gradually over 1–2s.",
+    "- Observable physiological beats (WRONG → RIGHT): WRONG: 'she looks deeply shocked'. | RIGHT: restrained physical micro-cues—subtle eyelid tightening, soft brow knit/release, a slowed blink, faint swallow, jaw unclenching, slight lip parting (or softly closed lips when silent), and a quiet nasal exhale.",
+    "- Natural reaction latency, gaze lock & gradual arc: include a real 0.3–0.5s beat after a trigger—keep eye-line locked on the actual scene target (avoiding accidental stares into the lens), pause breathing briefly, and shift expression gradually over 1–2s.",
     "- Subtextual body tells: pair facial nuance with small involuntary cues—fingers pausing on a cup or table edge, shoulders settling, or a slight chin dip."
   ].join("\n"),
   example: "Example (restrained micro-acting): Medium close-up in soft window light as the woman in a charcoal coat reads the folded note. Her eyes scan downward and stop; for half a second her breathing stills and her fingers tighten slightly along the paper edge. She blinks once slowly, her brow softening as a quiet exhale parts her lips, then lowers her gaze toward the tabletop while her shoulders drop gently."

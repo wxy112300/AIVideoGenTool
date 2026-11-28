@@ -40,6 +40,7 @@ import {
   KONOHAMARU_MODEL_ID
 } from "../../../core/konohamaru-dlss5";
 import { modelCatalog } from "../../../core/catalog";
+import { resolveHistoryPromptSource } from "../../../core/history-prompt";
 import { H3_BASE_RESOLUTIONS, nearestSupportedVideoResolution } from "../../../core/video-resolution";
 import { modelName } from "../../shared/labels";
 import { currentHistoryVersion, preferredVersion, versionShortEdge, versionVideoIndex } from "./helpers";
@@ -188,7 +189,8 @@ export function createHistoryActions(options: HistoryActionsOptions) {
       id: crypto.randomUUID(),
       label: t(uiKeys.history.actions.fromHistory),
       text: asset.prompt,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      source: resolveHistoryPromptSource(asset)
     };
     const videoLoras = videoLorasForCreation(asset.videoLoras);
     const referenceGuides = !isExtension && isMiniMaxH3R2vModel(asset.modelId)

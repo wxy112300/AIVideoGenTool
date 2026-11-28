@@ -29,6 +29,23 @@ describe("history gallery layout calculations", () => {
     expect(columns).toEqual([[0], [1, 3], [2, 4, 5]]);
   });
 
+  it("preserves left-to-right order when column heights differ only within visual tolerance", () => {
+    // 480p vs 720p/2304p 16:9 videos can differ by 1-3px; card 4 should still land in column 0.
+    expect(assignHistoryMasonryColumns([220, 220, 218, 220, 220], 4, 10)).toEqual([
+      [0, 4],
+      [1],
+      [2],
+      [3]
+    ]);
+    // A genuinely taller portrait in column 0 still sends card 4 to the leftmost shorter column.
+    expect(assignHistoryMasonryColumns([400, 220, 218, 220, 220], 4, 10)).toEqual([
+      [0],
+      [1, 4],
+      [2],
+      [3]
+    ]);
+  });
+
   it("handles a 500-card input without losing order or assignments", () => {
     const columns = assignHistoryMasonryColumns(
       Array.from({ length: 500 }, (_, index) => (index % 17) + 1),

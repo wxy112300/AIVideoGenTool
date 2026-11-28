@@ -42,15 +42,15 @@ export const H3_COMFY_KITCHEN_VERSION = "0.2.41";
 export const H3_COMFY_KITCHEN_MINIMUM_VERSION = "0.2.39";
 export const COMFYUI_GGUF_REVISION = "373048b8403a7820620065210a691263d4da0a61";
 export const MINIMAX_H3_PROMPT_WRITER_MINIMUM_VERSION = "0.3.1";
-export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.4.8";
-export const MINIMAX_H3_PROMPT_WRITER_REVISION = "47514b86c573167f5d0cae2b9d5184c009e332e1";
+export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.4.9";
+export const MINIMAX_H3_PROMPT_WRITER_REVISION = "be692a495ac347634fef9334502477c93f2ba86e";
 export const MULTIMODAL_PROMPT_NODES_MINIMUM_VERSION = "1.0.15";
 export const H3_MOTION_CONTEXT_MINIMUM_VERSION = "0.3.1";
 export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.7.1";
 export const H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION = COMFYUI_RECOMMENDED_VERSION;
 export const H3_SLA_ATTENTION_MINIMUM_VERSION = "1.3.8";
-export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.5";
-export const H3_SLA_ATTENTION_REVISION = "0ad29e48adc45ca2d9d7cb2b6bdfa577130f6ee0";
+export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.8";
+export const H3_SLA_ATTENTION_REVISION = "b4570da666c991f8f1661dc0f6b84c550eba29e8";
 export const H3_MEMORY_MINIMUM_VERSION = "0.2.16";
 export const H3_MEMORY_RECOMMENDED_VERSION = "0.2.20";
 export const H3_MEMORY_LATEST_VERSION = H3_MEMORY_RECOMMENDED_VERSION;
@@ -59,8 +59,8 @@ export const H3_LATENT_UPSCALER_REVISION = "a5ed6e9586f0b14250a0018f78568e0076e4
 export const H3_ULTIMATE_UPSCALE_REVISION = "d91be5ac41797a3789b4765cdb6eb6d9129a4a4d";
 export const H3_AV_SERIALIZER_REVISION = "0.4.4";
 export const H3_CONTINUUM_MINIMUM_VERSION = "3.8.0";
-export const H3_CONTINUUM_RECOMMENDED_VERSION = "3.10.3";
-export const H3_CONTINUUM_REVISION = "12bf61efe8e30a7a021d31689e741c9a3bad9337";
+export const H3_CONTINUUM_RECOMMENDED_VERSION = "3.10.4";
+export const H3_CONTINUUM_REVISION = "4ceec35e617b6f8b386ff27c3b326df6b39b61ce";
 
 type NodeVersionDefaults = Pick<
   CatalogCustomNodeDefinition,
@@ -414,9 +414,9 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   minimumVersion: MINIMAX_H3_PROMPT_WRITER_MINIMUM_VERSION,
   recommendedVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION,
   compatibilityEvidence: [{
-    verifiedAt: "2026-10-30",
-    sourceUrl: "https://github.com/duckyshell/ComfyUI-MiniMaxH3-Prompt-Writer/releases/tag/v0.4.8",
-    note: "固定 stable0.4.8，保留应用 /h3studio 接口；原生abort取消和旧后端回退保留。Gemma模板、n_batch=256与共享llama后端兼容层在新版七个文件回放/幂等及语法通过；未代表本机模型推理与取消已验。",
+    verifiedAt: "2026-11-28",
+    sourceUrl: "https://github.com/duckyshell/ComfyUI-MiniMaxH3-Prompt-Writer/tree/be692a495ac347634fef9334502477c93f2ba86e",
+    note: "固定v0.4.9，保留/h3studio接口与原生abort取消。新增H3Image、Ollama上下文选择和Sequence诊断不自动接入应用；七个受管理文件适配回放、幂等和语法通过，声明依赖未变。尚未安装或验证本机模型推理。",
     commit: MINIMAX_H3_PROMPT_WRITER_REVISION,
     checks: ["static"]
   }],
@@ -508,9 +508,9 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   appInstallable: true,
   runtimeRequirement: `要求 ComfyUI >=0.34.0；当前推荐 H3 Continuum package ${H3_CONTINUUM_RECOMMENDED_VERSION}（GitHub stable），保留 V3.8 兼容节点。旧 v5 Take 可读，但不能复用为新 v6 接续前缀；需要新 Run 或恢复兼容运行环境。公开运行面为 Sampler V3.8 + Core Video/Audio Decode + Finalize；安装后必须重启并通过 /object_info 与真实 H3 smoke 验证。旧 V3.7 Join/Finish/SaveState 图不属于当前支持路径。`,
   compatibilityEvidence: [{
-    verifiedAt: "2026-11-21",
+    verifiedAt: "2026-11-29",
     sourceUrl: `https://github.com/ukr8b3g-cmyk/ComfyUI-H3-Continuum/releases/tag/v${H3_CONTINUUM_RECOMMENDED_VERSION}`,
-    note: "修复外接固定种子、分段参考图分配及残留 Run 锁。保持 Run Storage v3 / Sampling v6 / Graph v4 与 V38 接口，Spectrum 复用审计沿用原实现。JointAV 双张量读写、官方尾状态和 Run 守卫通过 CPU 探针。正式实例升级后待验收在线 schema 与 GPU 生成。",
+    note: "修复 Core 0.46.0/0.46.2 配合受审计 KJ Preview Override 时的新 Take 续跑。保留 Run Storage v3 / Sampling v6 / Graph v4 和 V38/V39 接口。JointAV 双张量读写、官方尾状态和 Run 守卫通过候选包 CPU 探针。本应用 Full Run 不接入示例的 KJ Preview Override，正式实例待验在线 schema 与 GPU 生成。",
     commit: H3_CONTINUUM_REVISION,
     checks: ["static"]
   }],
@@ -537,9 +537,15 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
     description: "提供 H3SLAAttention 兼容 schema；现用 Turbo-SLA 的原生稀疏节点由应用自动配置。"
   }],
   compatibilityEvidence: [{
+    verifiedAt: "2026-11-28",
+    sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/b4570da666c991f8f1661dc0f6b84c550eba29e8",
+    commit: H3_SLA_ATTENTION_REVISION,
+    note: "固定源码1.6.8，无正式Release。改进Kitchen dtype/连续保护区开销，新增默认关闭的token_aug/ref_bias，并改为包装核心_run_blocks的缓存边界。实际核心0.46.0隔离CPU导入注册18节点，旧SLA输入保留，无新增声明依赖。应用现用稀疏策略、旧工作流和独立MMH3放大路径不变；未安装或验证GPU收益。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-11-27",
     sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/0ad29e48adc45ca2d9d7cb2b6bdfa577130f6ee0",
-    commit: H3_SLA_ATTENTION_REVISION,
+    commit: "0ad29e48adc45ca2d9d7cb2b6bdfa577130f6ee0",
     note: "固定源码1.6.5（无GitHub Release），修复根加载walker在未列包与同名模块上覆盖ComfyUI核心模块的问题，并修复Media Loader子目录查找与Vue/Nodes 2.0预览；SLA六个源文件与依赖声明未变。在ComfyUI 0.46.0隔离CPU进程导入注册18节点，H3SLAAttention及全部应用输入schema完整；应用仍用核心BlockSparseAttention与独立MMH3放大路径。待本机手动更新后验证在线schema与实跑。",
     checks: ["static"]
   }, {

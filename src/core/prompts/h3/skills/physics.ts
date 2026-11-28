@@ -1,3 +1,4 @@
+import { extractH3DialogueLocks } from "../../../h3-dialogue.js";
 import type { H3PromptSkill } from "./types.js";
 
 const fluidWeatherPattern = /(?:\b(?:water|rain(?:ing|drops?)?|splash(?:es|ing)?|pour(?:s|ing)?|spill(?:s|ing)?|wave(?:s)?|ocean|river|puddle|fire|flame(?:s)?|smoke|steam|mist|fog|snow(?:ing|flakes?)?|wind(?:y)?|breeze|gust|hair\s+blowing|dress\s+billowing)\b|雨水|下雨|泼水|倒水|倒茶|倒咖啡|溅起|水花|海浪|波浪|水流|火苗|火焰|燃烧|烟雾|蒸汽|大风|强风|微风吹|吹起头发|裙摆飘动|飘雪)/iu;
@@ -36,6 +37,18 @@ export const scenePhysicsOpticsSkill: H3PromptSkill = {
   }
 };
 
+const spatialTightTurnPattern = /(?:\b(?:between|squeez(?:e|es|ing)\s+between|wedg(?:e|es|ed|ing)\s+between|pressed\s+between|facing\s+each\s+other|turn(?:s|ing)?\s+inward|in\s+profile|side\s+profile)\b|之间|夹在|挤进|钻进[^。！？；;\n]{0,12}缝|面对面|相对|向内转|侧身)/iu;
+
+const postureTransitionPattern = /(?:\b(?:sit(?:s|ting)?\s+(?:down|up|back|on)|seat(?:s|ed|ing)\s+(?:down|on)|stand(?:s|ing)?\s+up|get(?:s|ting)?\s+up|ris(?:e|es|ing)\s+(?:from|up)|kneel(?:s|ing)?|crouch(?:es|ing)?|squat(?:s|ting)?|lie(?:s)?\s+down|lying\s+down)\b|坐下|坐上|坐回|起身|站起来|站起|起立|蹲下|下蹲|跪下|下跪|躺下|趴下)/iu;
+
+const occlusionPermanencePattern = /(?:\b(?:behind\s+(?:the\s+|a\s+|an\s+|her\s+|his\s+)?(?:pillar|column|wall|corner|door|tree|car|person|woman|man|furniture|desk|table|chair|curtain|leg|foot|hand|body)|pass(?:es|ing)?\s+behind|walk(?:s|ing)?\s+behind|step(?:s|ping)?\s+behind|disappear(?:s|ing)?\s+behind|emerg(?:e|es|ing)\s+from\s+behind|reappear(?:s|ing)?|occlud(?:ed|ing))\b|走到[^。！？；;\n]{0,12}(?:后面|背后|身后)|走过[^。！？；;\n]{0,12}(?:后面|背后|身后)|穿过[^。！？；;\n]{0,10}后面|被[^。！？；;\n]{0,10}遮挡|从[^。！？；;\n]{0,10}(?:后面|背后)走出|绕到[^。！？；;\n]{0,10}后面)/iu;
+
+const gripContactPattern = /(?:\b(?:hold(?:s|ing)?\s+(?:hands?|onto|the\s+|a\s+|her\s+|his\s+)|holding\s+hand|interlock(?:ed|ing)?\s+fingers|grip(?:s|ping)?|grasp(?:s|ing)?|grab(?:s|bing)?|pick(?:s|ing)?\s+up|put(?:s|ting)?\s+down|set(?:s|ting)?\s+down|carry(?:ing)?|slide(?:s|ing)?\s+(?:the\s+|a\s+)?(?:cup|mug|glass|plate|key|phone|book)|mug|cup|glass|bottle|phone|key|bag|pen|handle|knob|rail|rope)\b|牵手|拉手|握手|十指相扣|拿着|握着|握住|抓着|抓住|拿起|端起|放下|提着|拎着|扶着|推着)/iu;
+
+const quietFaceGazePattern = /(?:\b(?:close[- ]?up|portrait|face|eyes?|gaze|gaz(?:e|es|ing)|look(?:s|ing)?\s+(?:at|out|away|down|up|toward|sideways)|stare(?:s|ing)?|glanc(?:e|es|ing)|smile(?:s|ing)?|thinking|contemplat(?:e|es|ing))\b|脸|特写|近景|肖像|眼神|目光|看向|望着|看着|注视|凝视|微笑|沉默对视|发呆|思考)/iu;
+
+const locomotionTurnPattern = /(?:\b(?:walk(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|sprint(?:s|ing)?|jog(?:s|ging)?|crawl(?:s|ing)?|climb(?:s|ing)?|turn(?:s|ing)?|pivot(?:s|ing)?|away|behind|toward(?:s)?|enter(?:s|ing)?|cross(?:es|ing)?|mov(?:e|es|ing)|stroll(?:s|ing)?|strid(?:e|es|ing)|retreat(?:s|ing)?|head(?:s|ing)?)\b|走|跑|步|爬|转身|回头|背向|迈|进|过|移)/iu;
+
 export const physicalActionContinuitySkill: H3PromptSkill = {
   id: "physical-action-continuity",
   title: "Physical Causality & Motion Continuity",
@@ -43,11 +56,45 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
   sharedWithLongVideo: false,
   matches: (ctx) => !ctx.isLongVideo,
   guidance: (ctx) => {
+    const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const beats = ctx.durationSeconds <= 6.5 ? "1–2" : ctx.durationSeconds <= 11 ? "2–3" : "3–4";
-    return [
-      `- Grounded physics, human-motion integrity & action semantics: follow real weight transfer, reachable joints, continuous limb ownership across close passes/occlusion, and solid contact (feet plant before pushing off; hands reach, grip, lift; surfaces deform only under force). Preserve exact actor, target, verb meaning, direction, and repetition—never weaken repeated motion into one hold or replace subject A→B travel with camera-only motion.`,
-      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, WRONG → RIGHT): when moving from A to B is blocked by a closed barrier, rim, fabric seam, door, furniture, or height gap, NEVER teleport, clip through solid geometry, or cover an impossible distance at fast-forward speed. Stage the real physical sequence across ${beats} causal beats with believable speed and time budget: approach barrier → perform concrete clearing/bridging action (pull back elastic/pocket into a visible open gap, turn handle and open door, climb over rim/step, duck/sidestep around obstacle) → cross steadily through connected landmarks → settle naturally.`
-    ].join("\n");
+    const hasDialogue = extractH3DialogueLocks(ctx.sourcePrompt).length > 0
+      || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|whispers?|shouts?|sings?)\b|说|开口|对白|对话|喊|唱)/iu.test(text);
+    const lines = [
+      `- Grounded physics, cloth weight & sequential beats: real weight transfer, reachable joints, solid contact, distinct draped cloth over skin, period-separated beats. Preserve exact actor, target, verb meaning, direction, and repetition.`,
+      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): clear barriers physically at believable pace; align camera travel vector with subject direction.`
+    ];
+    if (ctx.inspectAll || locomotionTurnPattern.test(text)) {
+      lines.push(
+        "- Facing-to-travel pivot turn (beats front-to-back flip): IF Frame-0 facing opposes travel, BEFORE stepping away: (1) pivot on one planted foot, (2) swing head/shoulders through a clean 90° side-profile silhouette (shoulder briefly occluding face), (3) finish facing away with coherent back hair/cloth, THEN step forward."
+      );
+    }
+    if (ctx.inspectAll || postureTransitionPattern.test(text)) {
+      lines.push(
+        "- Posture transitions (sit/stand/kneel/crouch): stage center-of-mass sequentially—rising = lean forward → press feet/hands → extend knees/hips; lowering = plant feet → bend knees → settle full weight solidly."
+      );
+    }
+    if (ctx.inspectAll || occlusionPermanencePattern.test(text)) {
+      lines.push(
+        "- Object permanence across occlusion: enter behind occluder from one side → stay hidden briefly → re-emerge from opposite side in identical outfit, build, and stride."
+      );
+    }
+    if (ctx.inspectAll || gripContactPattern.test(text)) {
+      lines.push(
+        "- Grip, hand-holding & held-object permanence: fingers wrap visibly around handle/rim with pad contact; keep interlocked fingers distinct; resolve Frame-0 held items before switching hands; keep sliding props flush to surface."
+      );
+    }
+    if (ctx.inspectAll || (!hasDialogue && quietFaceGazePattern.test(text))) {
+      lines.push(
+        "- Silent lip stillness & gaze-target lock: for non-speaking visible characters, anchor softly closed lips with calm breathing and pin eye-line onto its real target off the lens."
+      );
+    }
+    if (ctx.inspectAll || spatialTightTurnPattern.test(text)) {
+      lines.push(
+        "- Screen-space 'between', chirality & 3D inward-profile deconstruction: name flanking sides by verified viewer side ('screen-left' vs 'screen-right' matching `<Picture 1>`), lock single-limb ownership, and break inward turns into Start → Axis rotation → strict side-profile."
+      );
+    }
+    return lines.join("\n");
   }
 };
 

@@ -19,6 +19,7 @@ import { StrataChatStream, StrataInferenceError } from "../../src/core/strata-ch
 import { deepSeekServerBootstrap } from "./strata-deepseek-server.js";
 import { deepSeekSourceDirectory } from "./strata-deepseek-source.js";
 import { strataTokenBudget } from "../../src/core/strata-token-budget.js";
+import { STRATA_GPU_SESSION_VISION_TOKENS } from "../../src/core/strata-vision-crop.js";
 import { applyStrataResourcePlan, knownStrataResourcePressure, planStrataResources, strataResourcePressure, type StrataResourcePlan } from "../../src/core/strata-resource-policy.js";
 import { readReliableStrataResources, readStrataResources, watchStrataResources, StrataProbeUnavailableError, type StrataResourceRetryPolicy } from "./strata-resources.js";
 import { FileReadResourcePressure } from "../../src/core/strata-residency-pressure.js";
@@ -215,7 +216,16 @@ export async function prepareStrataLaunch(
     if (nativeVramReserve) {
       runtimeConfig.args.splice(reserveIndex, 2);
       runtimeConfig.vision.gpu = false;
-    } else runtimeConfig.args[reserveIndex + 1] = String(resourcePlan.vramReserveMiB);
+    } else {
+      runtimeConfig.args[reserveIndex + 1] = String(resourcePlan.vramReserveMiB);
+      // Upgrade GPU vision resolution to 2048 tokens (~Full HD) in the session overlay
+      // without modifying or re-packing the verified 1024-token base pack on disk (+~142 MiB VRAM).
+      if (!isStrataDeepSeek(modelId) && runtimeConfig.vision && runtimeConfig.vision.gpu !== false
+        && Number(runtimeConfig.vision.max_tokens ?? 0) > 0
+        && Number(runtimeConfig.vision.max_tokens) < STRATA_GPU_SESSION_VISION_TOKENS) {
+        runtimeConfig.vision.max_tokens = STRATA_GPU_SESSION_VISION_TOKENS;
+      }
+    }
     runtimeConfig.args = applyStrataResourcePlan(runtimeConfig.args, resourcePlan, modelId);
   }
   // A long silent DeepSeek prefill while streaming experts is not a crash.

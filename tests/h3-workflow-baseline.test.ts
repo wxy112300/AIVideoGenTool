@@ -169,6 +169,20 @@ describe("H3 rendered workflow baseline", () => {
     }
   });
 
+  it("keeps ref_image_size set to max across every bundled H3 R2V workflow", () => {
+    for (const filename of [
+      "minimax_h3_r2v_api.json",
+      "minimax_h3_r2v_extend_api.json",
+      "minimax_h3_omni_r2v_api.json"
+    ]) {
+      const source = workflow(filename) as ApiWorkflow;
+      const r2vNode = Object.values(source).find((node) =>
+        node.class_type === "MiniMaxH3ReferenceToVideo"
+      );
+      expect(r2vNode?.inputs.ref_image_size, filename).toBe("max");
+    }
+  });
+
   it("captures the standard, accelerated, preview, and Motion Context node graphs", () => {
     const turboTask: GenerationQueueTask = {
       ...baseGenerationTask,

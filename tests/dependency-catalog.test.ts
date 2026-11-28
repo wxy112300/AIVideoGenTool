@@ -118,9 +118,9 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("minimax-h3-prompt-writer")).toMatchObject({
       runtimeEndpoint: "/h3studio/status",
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.4.8",
+      recommendedVersion: "0.4.9",
       compatibilityEvidence: [{
-        commit: "47514b86c573167f5d0cae2b9d5184c009e332e1",
+        commit: "be692a495ac347634fef9334502477c93f2ba86e",
         checks: ["static"]
       }],
       required: false
@@ -178,8 +178,8 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("plaguekind-h3-sla")).toMatchObject({
       nodeTypes: ["H3SLAAttention"],
       minimumVersion: "1.3.8",
-      recommendedVersion: "1.6.5",
-      installRevision: "0ad29e48adc45ca2d9d7cb2b6bdfa577130f6ee0",
+      recommendedVersion: "1.6.8",
+      installRevision: "b4570da666c991f8f1661dc0f6b84c550eba29e8",
       required: false
     });
     expect(customNodeDefinition("kjnodes")).toMatchObject({
@@ -229,7 +229,7 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("h3-continuum")).toMatchObject({
       repositoryUrl: "https://github.com/ukr8b3g-cmyk/ComfyUI-H3-Continuum.git",
       directoryName: "ComfyUI-H3-Continuum",
-      installRevision: "12bf61efe8e30a7a021d31689e741c9a3bad9337",
+      installRevision: "4ceec35e617b6f8b386ff27c3b326df6b39b61ce",
       license: "MIT",
       nodeTypes: [
         "H3ContinuumSamplerV38",
@@ -237,8 +237,8 @@ describe("dependency catalog", () => {
         "H3ContinuumAssembleSeamV35"
       ],
       minimumVersion: "3.8.0",
-      recommendedVersion: "3.10.3",
-      latestVersion: "3.10.3",
+      recommendedVersion: "3.10.4",
+      latestVersion: "3.10.4",
       bulkInstall: false,
       appInstallable: true,
       compatibilityEvidence: [{

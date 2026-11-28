@@ -6,8 +6,10 @@ const realismCuePattern = /(?:\b(?:photorealistic|photo[- ]?real|live[- ]action|
 
 const macroSkinCuePattern = /(?:\b(?:skin|pores?|peach\s+fuzz|vellus|subsurface|face|cheek|jawline|portrait|close[- ]?up|macro|thigh|belly|hand|palm|finger|foot|sole|tiny|giant(?:ess)?|body)\b|皮肤|肌肤|毛孔|绒毛|次表面|脸|脸颊|特写|近景|微距|大腿|腹部|手掌|手指|脚|小人|巨人)/iu;
 
-// Strictly require explicit facial-feature proximity words—never fire on generic "macro" / "close-up" of feet, hands, or objects.
-const macroLipsEyesCuePattern = /(?:\b(?:lips?|mouth|tongue|teeth|eye(?:s|lash|lid)?|iris|pupil|tear\s+film|waterline)\b|嘴唇|唇|唇纹|嘴|口腔|舌|眼|瞳孔|虹膜|睫毛|泪膜)/iu;
+// Split lip vs eye macro cues so oral/tongue/throat interior scenes NEVER inject eyeball/iris/waterline tokens!
+const macroLipsCuePattern = /(?:\blips?\b|嘴唇|唇纹)/iu;
+const macroEyesCuePattern = /(?:\b(?:eye(?:s|lash|lid)?|iris|pupil|tear\s+film|waterline)\b|眼|瞳孔|虹膜|睫毛|泪膜)/iu;
+const oralInteriorSuppressionPattern = /(?:\b(?:throat|gullet|esophagus|oral\s+cavity|inside\s+(?:the\s+|her\s+|his\s+)?mouth|tongue)\b|口腔|喉咙|咽喉|食道|舌头?|舌面)/iu;
 
 const tactileFabricCuePattern = /(?:\b(?:fabric|textile|cloth(?:ing|es)?|weave|denim|jeans|cotton|linen|wool|knit|sweater|shirt|skirt|dress|coat|jacket|sock|shoe|pocket|waistband|seam|fiber|thread)\b|布料|织物|衣料|衣服|牛仔|棉|麻|毛衣|针织|裙|外套|袜|鞋|口袋|裤腰|缝线|纤维|毛羽)/iu;
 
@@ -49,7 +51,7 @@ export const visualRealismSkill: H3PromptSkill = {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const lines: string[] = [
       "- Camera-distance & focal-plane gating (WRONG → RIGHT): WRONG: lens is at a sole/thigh/hand/cloth while a face sits far away -> writing lip lines, nostril pores, or iris detail on the distant face. | RIGHT: put micro-texture ONLY on the surface right in front of the lens; keep any distant face high-level (expression and gaze only).",
-      "- Real light over buzzwords: replace slogans ('8K, masterpiece, flawless skin') or jargon ('temporally locked') with soft directional light, gradual specular roll-off, bounce fill, contact shadows, and natural color."
+      "- Real light & anti-flicker exposure: replace slogans ('8K, masterpiece, flawless skin') or vague 'dramatic shifting light' with a steady physical light source (window daylight, fixed lamp), consistent exposure, gradual specular roll-off, bounce fill, and grounded contact shadows."
     ];
 
     if (ctx.inspectAll || macroSkinCuePattern.test(text)) {
@@ -57,14 +59,20 @@ export const visualRealismSkill: H3PromptSkill = {
         "- Unretouched skin micro-topography & subsurface scattering (ONLY on skin close to the lens): match the surface at the lens—creases/ridges on soles/palms, fine pores and subtle sheen on close limbs/cheeks, fine peach fuzz catching side light, and warm subsurface scattering on close lit edges."
       );
     }
-    if (ctx.inspectAll || macroLipsEyesCuePattern.test(text)) {
+    if (ctx.inspectAll || macroLipsCuePattern.test(text) || (macroEyesCuePattern.test(text) && !oralInteriorSuppressionPattern.test(text))) {
+      const wantLips = ctx.inspectAll || macroLipsCuePattern.test(text);
+      const wantEyes = ctx.inspectAll || (macroEyesCuePattern.test(text) && !oralInteriorSuppressionPattern.test(text));
+      const detailParts = [
+        wantLips ? "for close-up lips: fine vertical lip lines, organic pinkish-red undertones, subtle lower-lip moist sheen" : "",
+        wantEyes ? "for close-up eyes: multi-toned iris detail, moist lower-eyelid waterline, thin tear film, individual eyelashes, scene-matched catchlights" : ""
+      ].filter(Boolean).join("; ");
       lines.push(
-        "- Close-up lips, moisture & eye realism (ONLY when the camera is physically inches from the face/lips/eyes—NEVER on a distant background face): for close-up lips, describe natural fine vertical lip lines, organic pinkish-red undertones, and subtle moist sheen along the lower lip; for close-up eyes, describe intricate multi-toned iris detail, moist lower-eyelid waterline, thin wet tear film, individual eyelashes, and soft scene-matched catchlights. Keep extreme close-up facial movement subtle (gentle blink, slight lip parting, quiet breath) so fine surface detail stays crisp."
+        `- Close-up lips, moisture & eye realism (ONLY inches from a visible face—NEVER on a distant face or inside cavities): ${detailParts}. Keep extreme close-up facial movement subtle so surface detail stays crisp.`
       );
     }
     if (ctx.inspectAll || tactileFabricCuePattern.test(text)) {
       lines.push(
-        "- Tactile fabric weave & physical materiality (ONLY on visible in-focus garments/surfaces): render close fabric as real woven threads—interlocking cotton/denim/linen/knit weave, fine stray micro-fibers catching edge light, stitched seams, and natural cloth tension folds responding to motion."
+        "- Tactile fabric weave & physical materiality (ONLY on visible in-focus garments/surfaces): render close fabric as real woven threads—interlocking cotton/denim/linen/knit weave, stray micro-fibers catching edge light, stitched seams, realistic cloth weight, joint creases, and clean physical separation from skin during limb motion."
       );
     }
     if (ctx.inspectAll || opticalLensCuePattern.test(text)) {

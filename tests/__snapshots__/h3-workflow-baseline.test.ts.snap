@@ -255,7 +255,7 @@ detailed_description:
 The action continues naturally.
 overall_soundscape: Preserve source ambience.
 non_diegetic_music: N/A",
-        "ref_image_size": "match",
+        "ref_image_size": "max",
         "ref_video_audios.ref_video_audio_0": [
           "5",
           2,
@@ -562,7 +562,7 @@ detailed_description:
 The action continues naturally.
 overall_soundscape: Preserve source ambience.
 non_diegetic_music: N/A",
-        "ref_image_size": "match",
+        "ref_image_size": "max",
         "ref_video_audios.ref_video_audio_0": [
           "5",
           2,

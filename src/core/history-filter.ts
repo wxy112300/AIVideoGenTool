@@ -1,4 +1,5 @@
-import type { HistoryAsset, HistoryRating, ImageHistoryProject } from "../types.js";
+import type { AssetVersion, HistoryAsset, HistoryRating, ImageHistoryProject, PromptSource, VideoLoraSelection } from "../types.js";
+import { resolveHistoryPromptSource } from "./history-prompt.js";
 
 export type HistorySort =
   | "newest"
@@ -8,11 +9,15 @@ export type HistorySort =
   | "duration-desc"
   | "duration-asc";
 
+export type HistoryPromptSourceFilter = PromptSource;
+
 export interface HistoryFilterState {
   favoriteOnly: boolean;
   minRating: HistoryRating | null;
   maxRating: HistoryRating | null;
   minDuration: number | null;
+  promptSource?: HistoryPromptSourceFilter;
+  promptQuery?: string;
   modelIds: string[];
   /** Tags are matched as an intersection; every selected tag must be present. */
   tags: string[];
@@ -75,6 +80,29 @@ export function normalizeHistoryTags(value: unknown): string[] {
   return result;
 }
 
+function validPromptSource(value: unknown): value is HistoryPromptSourceFilter {
+  return value === "original" || value === "enhanced";
+}
+
+export function normalizeHistoryPromptQuery(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.normalize("NFKC").trim().replace(/\s+/gu, " ");
+  return normalized ? normalized : undefined;
+}
+
+function matchesPromptQuery(texts: ReadonlyArray<string | undefined>, query: string | undefined): boolean {
+  const normalizedQuery = normalizeHistoryPromptQuery(query);
+  if (!normalizedQuery) return true;
+  const haystack = texts
+    .filter((value): value is string => typeof value === "string" && value.length > 0)
+    .join("\n")
+    .normalize("NFKC")
+    .toLocaleLowerCase();
+  if (!haystack) return false;
+  const terms = normalizedQuery.toLocaleLowerCase().split(" ");
+  return terms.every((term) => haystack.includes(term));
+}
+
 function validSort(value: unknown): value is HistorySort {
   return typeof value === "string" && sortValues.includes(value as HistorySort);
 }
@@ -98,11 +126,14 @@ export function normalizeHistoryFilter(value: HistoryFilterInput | null | undefi
   const includedTagKeys = new Set(tags.map(historyTagKey));
   const excludedTags = normalizeHistoryTags(value?.excludedTags)
     .filter((tag) => !includedTagKeys.has(historyTagKey(tag)));
+  const promptQuery = normalizeHistoryPromptQuery(value?.promptQuery);
   return {
     favoriteOnly: value?.favoriteOnly === true,
     minRating,
     maxRating,
     minDuration: normalizedNumber(value?.minDuration),
+    ...(validPromptSource(value?.promptSource) ? { promptSource: value.promptSource } : {}),
+    ...(promptQuery ? { promptQuery } : {}),
     modelIds: [...new Set((Array.isArray(value?.modelIds)
       ? value.modelIds
       : typeof value?.modelId === "string" ? [value.modelId] : [])
@@ -118,7 +149,14 @@ export function historyFilterSignature(value: HistoryFilterInput | null | undefi
   const filter = normalizeHistoryFilter(value);
   const tags = filter.tags.map((tag) => historyTagKey(tag)).sort();
   const excludedTags = filter.excludedTags.map((tag) => historyTagKey(tag)).sort();
-  return JSON.stringify({ ...filter, modelIds: [...filter.modelIds].sort(), tags, excludedTags });
+  const promptQuery = filter.promptQuery?.toLocaleLowerCase();
+  return JSON.stringify({
+    ...filter,
+    ...(promptQuery ? { promptQuery } : {}),
+    modelIds: [...filter.modelIds].sort(),
+    tags,
+    excludedTags
+  });
 }
 
 export function historyFilterIsActive(filter: HistoryFilterState): boolean {
@@ -126,6 +164,8 @@ export function historyFilterIsActive(filter: HistoryFilterState): boolean {
     filter.minRating !== null ||
     filter.maxRating !== null ||
     filter.minDuration !== null ||
+    Boolean(filter.promptSource) ||
+    Boolean(filter.promptQuery) ||
     filter.modelIds.length > 0 ||
     filter.tags.length > 0 ||
     filter.excludedTags.length > 0 ||
@@ -135,7 +175,9 @@ export function historyFilterIsActive(filter: HistoryFilterState): boolean {
 /** Image browsing ignores video-only conditions without erasing the video selection. */
 export function historyFilterForKind(value: HistoryFilterInput, kind: "video" | "image"): HistoryFilterState {
   const filter = normalizeHistoryFilter(value);
-  return kind === "video" ? filter : { ...filter, minDuration: null, sort: filter.sort.startsWith("duration-") ? "newest" : filter.sort };
+  if (kind === "video") return filter;
+  const { promptSource: _ignored, ...rest } = filter;
+  return { ...rest, minDuration: null, sort: filter.sort.startsWith("duration-") ? "newest" : filter.sort };
 }
 
 export function isHistoryTimeSort(sort: HistorySort): boolean {
@@ -200,7 +242,14 @@ function matchesCommon(
   return true;
 }
 
-export function filterHistoryAssets<T extends Pick<HistoryAsset, "id" | "updatedAt" | "createdAt" | "favorite" | "rating" | "modelId" | "tags" | "duration">>(
+export function filterHistoryAssets<
+  T extends Pick<HistoryAsset, "id" | "updatedAt" | "createdAt" | "favorite" | "rating" | "modelId" | "tags" | "duration"> & {
+    prompt?: string;
+    promptSource?: PromptSource;
+    videoLoras?: VideoLoraSelection[];
+    versions?: ReadonlyArray<Pick<AssetVersion, "promptSource" | "longVideoExecution">>;
+  }
+>(
   history: ReadonlyArray<T>,
   rawFilter?: HistoryFilterInput
 ): T[] {
@@ -208,6 +257,25 @@ export function filterHistoryAssets<T extends Pick<HistoryAsset, "id" | "updated
   return history
     .filter((asset) => matchesCommon(asset, filter))
     .filter((asset) => filter.minDuration === null || asset.duration >= filter.minDuration)
+    .filter((asset) =>
+      !filter.promptSource ||
+      resolveHistoryPromptSource({
+        prompt: asset.prompt ?? "",
+        promptSource: asset.promptSource,
+        videoLoras: asset.videoLoras,
+        versions: asset.versions
+      }) === filter.promptSource
+    )
+    .filter((asset) =>
+      !filter.promptQuery ||
+      matchesPromptQuery([
+        asset.prompt,
+        ...(asset.versions ?? []).flatMap((version) => [
+          ...(version.longVideoExecution?.profile.prompts ?? []),
+          ...(version.longVideoExecution?.script.pages.map((page) => page.text) ?? [])
+        ])
+      ], filter.promptQuery)
+    )
     .sort((left, right) => compareHistoryItems(left, right, filter.sort));
 }
 
@@ -219,6 +287,7 @@ export function filterImageHistoryProjects(
   return projects
     .filter((project) => {
       if (!matchesCommon({ favorite: project.favorite, rating: project.rating, tags: project.tags }, { ...filter, modelIds: [] })) return false;
+      if (filter.promptQuery && !matchesPromptQuery(project.versions.map((version) => version.prompt), filter.promptQuery)) return false;
       return !filter.modelIds.length || project.versions.some((version) =>
         version.kind !== "source" && filter.modelIds.includes(version.modelId)
       );

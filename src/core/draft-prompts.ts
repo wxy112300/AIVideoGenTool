@@ -50,9 +50,15 @@ export function updateManualPromptVersion(
     return { promptVersions: versions, activePromptVersion: active };
   }
 
-  const version = { ...createVersion(), label: manualLabel, text };
+  const version: PromptVersion = {
+    ...createVersion(),
+    label: manualLabel,
+    text,
+    ...(current?.source === "enhanced" ? { source: "enhanced" as const } : {})
+  };
   if (versions.length === 1 && !current?.text.trim()) {
-    versions[0] = version;
+    const { source: _clearedSource, ...blankVersion } = version;
+    versions[0] = blankVersion;
     return { promptVersions: versions, activePromptVersion: 0 };
   }
 
@@ -129,7 +135,8 @@ export function clearPromptVersion(
   if (nextPromptVersions.length > 1) {
     nextPromptVersions.splice(safeActivePromptVersion, 1);
   } else if (nextPromptVersions[0]) {
-    nextPromptVersions[0] = { ...nextPromptVersions[0], text: "" };
+    const { source: _clearedSource, ...rest } = nextPromptVersions[0];
+    nextPromptVersions[0] = { ...rest, text: "" };
   }
   return {
     promptVersions: nextPromptVersions,

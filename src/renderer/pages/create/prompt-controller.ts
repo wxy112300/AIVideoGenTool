@@ -394,6 +394,7 @@ export function mountCreatePromptController(
           label: promptUi().t("expandedVersion", { count: nextPromptVersions.filter((item) => item.label.startsWith(promptUi().t("expandedVersion", { count: "" }).trim())).length + 1 }),
           text,
           createdAt: new Date().toISOString(),
+          source: "enhanced",
           ...(autoPromptSeed ? { autoPromptSeedId: autoPromptSeed.id } : {})
         });
         return promptPatchForDraft(nextDraft, versions, versions.length - 1);

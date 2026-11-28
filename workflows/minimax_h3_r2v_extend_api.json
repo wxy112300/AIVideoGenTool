@@ -48,7 +48,7 @@
       "width": "{{WIDTH}}",
       "height": "{{HEIGHT}}",
       "length": "{{FRAMES}}",
-      "ref_image_size": "match",
+      "ref_image_size": "max",
       "ref_images.ref_image_0": ["23", 0],
       "ref_images.ref_image_1": ["24", 0],
       "ref_images.ref_image_2": ["25", 0],

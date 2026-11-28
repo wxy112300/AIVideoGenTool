@@ -1,4 +1,4 @@
-import { defaultHistoryFilter, historyTagKey, normalizeHistoryFilter, type HistoryFilterState, type HistoryFilterTagMode } from "../../../core/history-filter";
+import { defaultHistoryFilter, historyTagKey, normalizeHistoryFilter, normalizeHistoryPromptQuery, type HistoryFilterState, type HistoryFilterTagMode } from "../../../core/history-filter";
 import type { RendererCleanup, RendererContext } from "../../contracts";
 import { positionFloating } from "../../shared/ui/floating";
 import { historyDurationStops } from "./filter-view";
@@ -9,6 +9,8 @@ export interface HistoryFilterControllerOptions {
   setFilter(filter: HistoryFilterState): void;
   getPanelOpen(): boolean;
   setPanelOpen(open: boolean): void;
+  getMoreOpen?(): boolean;
+  setMoreOpen?(open: boolean): void;
   getTagMode(): HistoryFilterTagMode;
   setTagMode(mode: HistoryFilterTagMode): void;
   clearBatchSelection?(): void;
@@ -21,6 +23,16 @@ export function mountHistoryFilterController(context: RendererContext, options: 
   const t = context.t;
   const fields = () => normalizeHistoryFilter(options.getFilter());
   const query = <T extends Element>(selector: string) => panel.querySelector<T>(selector);
+  const isVideoContext = () => panel.dataset.historyFilterContext?.startsWith("video:") !== false;
+  const secondaryCount = (f: HistoryFilterState) =>
+    Number(Boolean(f.promptQuery)) + f.modelIds.length + Number(isVideoContext() && f.minDuration !== null);
+  let fallbackMoreOpen = secondaryCount(fields()) > 0;
+  const getMoreOpen = () => options.getMoreOpen ? options.getMoreOpen() : fallbackMoreOpen;
+  const setMoreOpen = (open: boolean) => { fallbackMoreOpen = open; options.setMoreOpen?.(open); };
+  let searchTimer: number | undefined;
+  const clearSearchTimer = () => {
+    if (searchTimer !== undefined) { window.clearTimeout(searchTimer); searchTimer = undefined; }
+  };
   const picker = (kind: string) => query<HTMLElement>('[data-history-picker="' + kind + '"]');
   const trigger = (kind: string) => query<HTMLButtonElement>('[data-history-picker-trigger="' + kind + '"]');
   const paintRating = () => {
@@ -64,6 +76,26 @@ export function mountHistoryFilterController(context: RendererContext, options: 
     }
     const duration = query<HTMLElement>("[data-history-duration-label]");
     if (duration) duration.textContent = f.minDuration === null ? t("history.filter.durationAny") : t("history.list.seconds", { count: f.minDuration });
+    const promptSource = query<HTMLSelectElement>('[data-history-filter-field="promptSource"]');
+    if (promptSource) promptSource.value = f.promptSource ?? "all";
+    const promptSearch = query<HTMLInputElement>('[data-history-filter-field="promptQuery"]');
+    if (promptSearch && document.activeElement !== promptSearch) promptSearch.value = f.promptQuery ?? "";
+    const promptSearchClear = query<HTMLButtonElement>("[data-history-prompt-search-clear]");
+    if (promptSearchClear) promptSearchClear.hidden = !(promptSearch?.value.trim() || f.promptQuery);
+    const secCount = secondaryCount(f);
+    const isMoreOpen = getMoreOpen();
+    const secondary = query<HTMLElement>("[data-history-filter-secondary]");
+    if (secondary) secondary.hidden = !isMoreOpen;
+    const moreButton = query<HTMLButtonElement>("[data-history-filter-more]");
+    if (moreButton) {
+      moreButton.setAttribute("aria-expanded", String(isMoreOpen));
+      moreButton.setAttribute("aria-pressed", String(isMoreOpen || secCount > 0));
+    }
+    const moreBadge = query<HTMLElement>("[data-history-more-badge]");
+    if (moreBadge) {
+      moreBadge.textContent = secCount > 0 ? String(secCount) : "";
+      moreBadge.hidden = secCount === 0;
+    }
     const modelValue = query<HTMLElement>('[data-history-picker-value="models"]');
     if (modelValue) {
       const name = [...panel.querySelectorAll<HTMLInputElement>("[data-history-model]")].find(input => input.dataset.historyModel === f.modelIds[0])?.parentElement?.textContent?.trim();
@@ -133,18 +165,45 @@ export function mountHistoryFilterController(context: RendererContext, options: 
       const pop = picker(kind), open = pop?.hidden; close();
       if (pop && open) { pop.hidden = false; button.setAttribute("aria-expanded", "true"); position(); (pop.querySelector<HTMLInputElement>('input[type="search"]') ?? pop.querySelector<HTMLElement>("input, button"))?.focus({ preventScroll: true }); }
     } else if (button.hasAttribute("data-history-filter-favorite")) commit({ favoriteOnly: !fields().favoriteOnly });
-    else if (button.hasAttribute("data-history-model-clear")) commit({ modelIds: [] });
+    else if (button.hasAttribute("data-history-filter-more")) {
+      const next = !getMoreOpen();
+      setMoreOpen(next);
+      if (!next) close();
+      sync();
+      const gallery = root.querySelector<HTMLElement>("[data-history-virtual]");
+      if (gallery) refreshVirtualHistory(gallery);
+    } else if (button.hasAttribute("data-history-prompt-search-clear")) {
+      clearSearchTimer();
+      const input = query<HTMLInputElement>('[data-history-filter-field="promptQuery"]');
+      if (input) input.value = "";
+      commit({ promptQuery: undefined });
+      input?.focus({ preventScroll: true });
+    } else if (button.hasAttribute("data-history-model-clear")) commit({ modelIds: [] });
     else if (button.hasAttribute("data-history-tags-clear")) commit({ tags: [], excludedTags: [] });
     else if (button.dataset.historyFilterTag) tagOperation(button.dataset.historyFilterTag, button.dataset.historyTagOperation ?? "include");
     else if (button.hasAttribute("data-history-filter-clear")) {
-      options.setTagMode("include"); commit({ ...defaultHistoryFilter });
+      clearSearchTimer();
+      options.setTagMode("include"); commit({ ...defaultHistoryFilter, promptSource: undefined, promptQuery: undefined });
       const sort = query<HTMLSelectElement>('[data-history-filter-field="sort"]'); if (sort) { sort.value = "newest"; sort.dispatchEvent(new Event("change", { bubbles: true })); }
       const dur = query<HTMLInputElement>('[data-history-filter-field="minDuration"]'); if (dur) dur.value = "0";
+      const promptSource = query<HTMLSelectElement>('[data-history-filter-field="promptSource"]'); if (promptSource) promptSource.value = "all";
+      const promptSearch = query<HTMLInputElement>('[data-history-filter-field="promptQuery"]'); if (promptSearch) promptSearch.value = "";
     }
   }, { signal });
   panel.addEventListener("input", event => {
     const field = event.target as HTMLInputElement;
     if (field.hasAttribute("data-history-tag-search")) { sync(); return; }
+    if (field.dataset.historyFilterField === "promptQuery") {
+      const clearButton = query<HTMLButtonElement>("[data-history-prompt-search-clear]");
+      if (clearButton) clearButton.hidden = !field.value.trim();
+      clearSearchTimer();
+      const next = normalizeHistoryPromptQuery(field.value);
+      searchTimer = window.setTimeout(() => {
+        searchTimer = undefined;
+        if (fields().promptQuery !== next) commit({ promptQuery: next });
+      }, 120);
+      return;
+    }
     if (field.type !== "range") return;
     const name = field.dataset.historyFilterField;
     const min = query<HTMLInputElement>('[data-history-filter-field="minRating"]'), max = query<HTMLInputElement>('[data-history-filter-field="maxRating"]');
@@ -161,9 +220,28 @@ export function mountHistoryFilterController(context: RendererContext, options: 
     } else if (name === "minRating") commit({ minRating: Number(field.value) === 0 ? null : Number(field.value) as HistoryFilterState["minRating"] });
     else if (name === "maxRating") commit({ maxRating: Number(field.value) === 5 ? null : Number(field.value) as HistoryFilterState["maxRating"] });
     else if (name === "minDuration") commit({ minDuration: historyDurationStops[Number(field.value)] || null });
+    else if (name === "promptSource") commit({ promptSource: field.value === "original" || field.value === "enhanced" ? field.value : undefined });
     else if (name === "sort") commit({ sort: field.value as HistoryFilterState["sort"] });
   }, { signal });
   panel.addEventListener("keydown", event => {
+    const targetField = event.target as HTMLInputElement | null;
+    if (targetField?.dataset?.historyFilterField === "promptQuery") {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        clearSearchTimer();
+        const next = normalizeHistoryPromptQuery(targetField.value);
+        if (fields().promptQuery !== next) commit({ promptQuery: next });
+        return;
+      }
+      if (event.key === "Escape" && targetField.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        clearSearchTimer();
+        targetField.value = "";
+        commit({ promptQuery: undefined });
+        return;
+      }
+    }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(true); return; }
     const tags = picker("tags"); if (tags?.hidden || !tags?.contains(event.target as Node)) return;
     const rows = [...tags.querySelectorAll<HTMLElement>("[data-history-tag-row]")].filter(row => !row.hidden);
@@ -186,5 +264,5 @@ export function mountHistoryFilterController(context: RendererContext, options: 
   if (heading) resize?.observe(heading);
   measureHeading();
   sync();
-  return () => { events.abort(); resize?.disconnect(); };
+  return () => { clearSearchTimer(); events.abort(); resize?.disconnect(); };
 }

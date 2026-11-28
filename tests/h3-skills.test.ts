@@ -29,11 +29,11 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(ids).not.toContain("camera-threshold-entry");
 
     const rendered = formatH3PromptSkills(skills, ctx);
-    expect(rendered).toContain("Two-person identity isolation & locked handles");
-    expect(rendered).toContain("natural adult proportions");
-    expect(rendered).toContain("Reference localization & seam-healing");
+    expect(rendered).toContain("Two-person identity isolation & Inverse Scale Framing");
+    expect(rendered).toContain("7.5-head tall adult proportions");
+    expect(rendered).toContain("Reference localization, grounded Frame-0 contact & anti-cloning");
     expect(rendered).toContain("Centimeter-scale world");
-    expect(rendered).toContain("Gravity, solid contact & co-scaling camera lock");
+    expect(rendered).toContain("Gravity, solid contact & co-scaling anchor");
     expect(rendered).toContain("Psychoacoustic scale sound");
     expect(rendered).toContain("tilt-shift");
     // Only ONE example from scale-world-craft
@@ -159,7 +159,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(blockText).toContain("Eye-line coupling & turn-taking");
     expect(blockText).toContain("Single-object prop handoff");
     expect(blockText).toContain("Observable physiological beats");
-    expect(blockText).toContain("Natural reaction latency & gradual arc");
+    expect(blockText).toContain("Natural reaction latency, gaze lock & gradual arc");
 
     // Solo emotional scene triggers acting-micro-expressions without multi-subject-blocking
     const soloActing = selectH3PromptSkills({
@@ -238,7 +238,9 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     for (const brief of [
       "镜头平滑飞进她张开的嘴里，穿过口腔深入幽暗的喉咙内部。",
       "The camera glides smoothly into the open mouth and travels deeper inside the throat.",
-      "The lens pushes through the doorway into a dim stone tunnel."
+      "The lens pushes through the doorway into a dim stone tunnel.",
+      "The camera slides inside her socks and underwear waistband.",
+      "The tiny woman slips into the giantess's bra while the camera glides inside."
     ]) {
       const ctx = {
         sourcePrompt: brief,
@@ -283,7 +285,8 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       "dialogue-audio"
     ]));
     expect(parts.contract).toContain("Inside-looking-out 180° reverse orbit");
-    expect(parts.contract).toContain("the tiny adult woman");
+    expect(parts.contract).toContain("the scaled-down adult woman");
+    expect(parts.contract).toContain("7.5-head tall adult proportions");
     expect(parts.contract).toContain("moving tongue");
     expect(parts.contract).toContain("ROLE (TWO LAYERS):");
     expect(parts.contract).toContain("H3 PITFALLS — WRONG vs RIGHT");
@@ -420,11 +423,18 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imagePaths: ["first.png"]
     };
     const defaultParts = strataH3InstructionParts(req, settings, "", "en");
-    expect(defaultParts.contract.length + defaultParts.sourceData.length).toBeLessThan(10500);
+    expect(defaultParts.contract.length + defaultParts.sourceData.length).toBeLessThan(11000);
+    expect(defaultParts.contract).toContain("OPTIONAL HIGH-RES VISUAL ZOOM");
+    expect(defaultParts.contract).toContain("starting location/landmark named in the brief");
+    expect(defaultParts.task).toContain("starting location/landmark stated in the brief as your #1 visual search anchor");
+    const t2vaParts = strataH3InstructionParts({ ...req, h3PromptMode: "T2VA", imagePaths: undefined }, settings, "", "en");
+    expect(t2vaParts.contract).not.toContain("OPTIONAL HIGH-RES VISUAL ZOOM");
     expect(defaultParts.contract).toContain("ROLE (TWO LAYERS):");
     expect(defaultParts.contract).toContain("H3 PITFALLS — WRONG vs RIGHT");
     expect(defaultParts.contract).toContain("Blocked A→B shortcuts & casual brief wording");
     expect(defaultParts.contract).toContain("Passable A→B route, obstacle clearing & speed allocation");
+    expect(defaultParts.contract).toContain("Facing-to-travel pivot turn");
+    expect(defaultParts.contract).toContain("clean 90° side-profile silhouette");
     expect(defaultParts.contract).toContain("omit unknown age/details");
     expect(defaultParts.contract).toContain("Duration contract:");
     expect(defaultParts.contract).toContain("Strict single-take lock:");
@@ -432,7 +442,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(defaultParts.contract).toContain("Audio section mixing");
     expect(defaultParts.task).toContain("PRIVATE THINKING WORKSHEET");
     expect(defaultParts.task).toContain("IMAGE GROUND TRUTH");
-    expect(defaultParts.task).toContain("A→B ROUTE, OBSTACLES & TIME BUDGET");
+    expect(defaultParts.task).toContain("A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET");
     expect(defaultParts.contract).not.toContain("DETAILED CINEMATIC EXPANSION GATE");
     expect(strataH3WordGuidance("I2VA", 5, "detailed-cinematic")).toEqual({ min: 320, max: 480 });
     expect(strataH3WordGuidance("I2VA", 10, "detailed-cinematic")).toEqual({ min: 450, max: 680 });
@@ -484,11 +494,14 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       expect(skill.rulesText.trim().length).toBeGreaterThan(40);
     }
     const scaleInspected = inspected.find((s) => s.id === "scale-world-craft")!;
-    expect(scaleInspected.rulesText).toContain("Two-person identity isolation & locked handles");
+    expect(scaleInspected.rulesText).toContain("Two-person identity isolation & Inverse Scale Framing");
+    expect(scaleInspected.rulesText).toContain("Front-loaded 7.5-head adult anatomy lock");
     expect(scaleInspected.rulesText).toContain("Giant hand pickup");
     expect(scaleInspected.rulesText).toContain("moving tongue");
-    expect(scaleInspected.rulesText).toContain("Exact tight ratio & scale-true verbs");
-    expect(scaleInspected.rulesText).toContain("Bilateral opposing-plane press");
+    expect(scaleInspected.rulesText).toContain("Every-beat tight ratio against high-contrast landmarks");
+    expect(scaleInspected.rulesText).toContain("Giant cropped-body skeletal integrity");
+    expect(scaleInspected.rulesText).toContain("Bilateral sole-to-sole / palm-to-palm sandwich");
+    expect(scaleInspected.rulesText).toContain("Single-limb interdigital cleft");
     expect(scaleInspected.rulesText).toContain("Tight clothing, waistband & pocket entry");
     expect(scaleInspected.rulesText).toContain("Oral interior teeth & chewing spatial layering");
   });
@@ -512,12 +525,23 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(waistband.contract).toContain("Tight clothing, waistband & pocket entry (3D held-open V-gap");
     expect(waistband.contract).toContain("climbing OVER the top elastic rim");
 
-    // Case 3: Sole-to-sole bilateral sandwich + inverted subject typo self-correction
+    // Case 3: Sole-to-sole bilateral sandwich (chirality-safe 3D 90°-inward rotation + anti-fusion) + inverted subject typo self-correction
     const soles = makeParts(
       "Camera fly close to the tiny girl climbing on giant girl's toes with an extremely low angle. Then the giant girl get sandwiched by the giant soles and toes (sole to sole, two foot sandwiched the tiny girl)."
     );
-    expect(soles.contract).toContain("Bilateral opposing-plane press / sole-to-sole");
+    expect(soles.contract).toContain("Bilateral sole-to-sole / palm-to-palm sandwich");
+    expect(soles.contract).toContain("the giant foot on screen-left");
+    expect(soles.contract).toContain("curved outer edges, arches, heels, and toe profiles");
     expect(soles.contract).toContain("Silently fix draft typos/slips");
+
+    // Case 3b: Single-limb interdigital cleft ('between big toe and second toe' — chirality-safe anti symmetry & anti extra-toe)
+    const toeGap = makeParts(
+      "The tiny girl is climbing and squeezing between the gap of giant girl's big toe and second toe."
+    );
+    expect(toeGap.contract).toContain("Single-limb interdigital cleft");
+    expect(toeGap.contract).toContain("ONLY the giant foot on screen-left");
+    expect(toeGap.contract).toContain("big toe is on the INNER edge toward center frame");
+    expect(toeGap.contract).toContain("Screen-space 'between', chirality & 3D inward-profile deconstruction");
 
     // Case 4: Near eyebrow low-angle (anti-overhead, Frame-0 smooth push-in, anti-face-deformation & character isolation)
     const eyebrow = makeParts(
@@ -525,9 +549,9 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     );
     expect(eyebrow.contract).toContain("True surface-eye-level low angle & smooth push-in");
     expect(eyebrow.contract).toContain("open at `<Picture 1>`'s real framing");
-    expect(eyebrow.contract).toContain("NEVER the word 'figure'");
+    expect(eyebrow.contract).toContain("NEVER 'tiny girl' or 'figure'");
     expect(eyebrow.contract).toContain("Local-horizon macro framing on giant face/body (anti-face-deformation)");
-    expect(eyebrow.contract).toContain("Exact tight ratio & scale-true verbs");
+    expect(eyebrow.contract).toContain("Every-beat tight ratio against high-contrast landmarks");
 
     // Case 6: 5 mm ice cream + mouth entry + teeth chewing + reverse orbit retention + action semantics
     const oralChew = makeParts(
@@ -545,6 +569,42 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(oralChew.contract).toContain("late camera trajectory");
     expect(oralChew.contract).toContain("Exact arc shot / orbit");
     expect(oralChew.contract).toContain("Preserve exact actor, target, verb meaning, direction, and repetition");
+
+    // Case 7: Sock / enclosed shoe-interior physics & bare-foot weight-bearing craft
+    const shoeInterior = makeParts(
+      "Inside the giant woman's sneaker, the tiny adult woman stands on the insole as a white cotton socked foot slides in and curls its toes slowly."
+    );
+    expect(shoeInterior.contract).toContain("Giant foot, sole weight-bearing physics & lower-body stability");
+    expect(shoeInterior.contract).toContain("Sock tension & enclosed shoe-interior physics");
+    expect(shoeInterior.contract).toContain("ankle collar as the sole directional light opening");
+
+    // Case 8: Throat entry & swallowing 3-stage peristaltic physics + closing-mouth lighting causality + anti-eye-bleed + camera-threshold-entry adverb trigger
+    const swallowScene = makeParts(
+      "The tiny adult woman balances on the giant woman's wet tongue as the camera flies deep into her mouth and throat while the mouth slowly closes and the giant looks down during a slow swallow."
+    );
+    expect(swallowScene.activeSkillIds).toContain("camera-threshold-entry");
+    expect(swallowScene.contract).toContain("Viewport-only rule (beats eyeballs sprouting inside cavities/clothes)");
+    expect(swallowScene.contract).toContain("Oral interior teeth & chewing spatial layering, wet mucosal lighting & anti-hallucination");
+    expect(swallowScene.contract).toContain("NEVER write off-screen giant sensory words ('looks', 'watches', 'gaze', 'eyes', 'face')");
+    expect(swallowScene.contract).toContain("Throat entry & swallowing mechanics");
+    expect(swallowScene.contract).toContain("narrow frontal daylight smoothly into dim warm translucent glow");
+    expect(swallowScene.contract).toContain("Example (oral interior + wet lighting + tongue balance)");
+
+    // Case 9: Universal DiT failure-mode guards (posture sit/stand, occlusion permanence, grip contact, silent lip/gaze lock & anti-flicker exposure)
+    const ditGuardScene = makeParts(
+      "Close-up as a woman rises from the wooden chair, walks behind a concrete pillar and emerges on the right, holding a ceramic mug while gazing quietly out the window."
+    );
+    expect(ditGuardScene.contract).toContain("Posture transitions (sit/stand/kneel/crouch");
+    expect(ditGuardScene.contract).toContain("Object permanence across occlusion");
+    expect(ditGuardScene.contract).toContain("Grip, hand-holding & held-object permanence");
+    expect(ditGuardScene.contract).toContain("Silent lip stillness & gaze-target lock");
+    expect(ditGuardScene.contract).toContain("Real light & anti-flicker exposure");
+
+    // Silent lip stillness must NOT fire when the brief contains spoken dialogue
+    const speakingScene = makeParts(
+      'Close-up as the woman looks out the window and says: "I will be right back."'
+    );
+    expect(speakingScene.contract).not.toContain("Silent lip stillness & gaze-target lock");
   });
 
   it("injects community-proven camera sub-rules selectively (dolly vs zoom, static, tracking, crane, handheld, rack focus, whip pan, POV)", () => {
@@ -604,6 +664,15 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(soleRendered).toContain("Camera-distance & focal-plane gating");
     expect(soleRendered).toContain("Unretouched skin micro-topography & subsurface scattering");
     expect(soleRendered).not.toContain("Close-up lips, moisture & eye realism");
+
+    // Oral/throat interior must NEVER inject eyeball/iris/waterline realism tokens
+    const oralMacroCtx = {
+      ...base,
+      sourcePrompt: "Extreme macro realism on the giant woman's wet tongue as the camera glides deep into her throat while she looks down."
+    };
+    const oralRendered = formatH3PromptSkills(selectH3PromptSkills(oralMacroCtx), oralMacroCtx);
+    expect(oralRendered).not.toContain("Close-up lips, moisture & eye realism");
+    expect(oralRendered).not.toContain("eyelashes");
   });
 
   it("passes the Two-Layer H3 Harness Audit (Layer 1 Qwen teacher hygiene + Layer 2 MiniMax H3 output contract)", async () => {
@@ -621,7 +690,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     const badOutput = [
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
       "integrated_multimodal_description:",
-      "At 0.00 seconds, <Picture 1> (from [Shot 1]) is fully referenced. The camera Push In steadily on a giant 18-year-old woman and a tiny figure who squeezes through closed fabric as they enlarge together at the identical rate. The giant face with fine vertical lip lines looms in the deep upper background and pores remain temporally locked. [Push in] named speaker (S1) says: <d>[English] Hello</d>. NOT a toy, no jitter.",
+      "At 0.00 seconds, <Picture 1> (from [Shot 1]) is fully referenced. The camera Push In steadily on a giant 18-year-old woman and a tiny girl (tiny figure) with small legs and tiny feet hovering in mid-air before she drops down from mid-air onto the surface and squeezes through closed fabric as they enlarge together at the identical rate. The giant face with fine vertical lip lines looms in the deep upper background and pores remain temporally locked. [Push in] named speaker (S1) says: <d>[English] Hello</d>. NOT a toy, no jitter.",
       "overall_soundscape:",
       "Rain taps on glass. Her spoken line carries clear voice intimacy. No music.",
       "non_diegetic_music:",
@@ -645,14 +714,16 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       "l2-main-missing-shot1-start",
       "l2-soundscape-format-leak",
       "l2-soundscape-speech-leak",
-      "l2-cross-character-age-bleed"
+      "l2-cross-character-age-bleed",
+      "l2-tiny-token-chibi-spam",
+      "l2-unrequested-floating-drop"
     ]));
 
     // Layer 2: clean MiniMax H3 prompt passes with zero issues
     const goodOutput = [
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
       "integrated_multimodal_description:",
-      "[Shot 1] In one continuous unbroken shot, the lens opens at <Picture 1>'s framing and glides smoothly forward and downward to the tiny adult woman's eye level on the giant woman's bare thigh as she steps forward with crisp contact shadows.",
+      "[Shot 1] In one continuous unbroken shot, the lens opens at <Picture 1>'s framing and glides smoothly forward and downward to the eye level of the slender adult woman in the dark skirt—realistic 7.5-to-8-head tall adult proportions, long slender limbs—as she steps forward across the colossal expanse of the giant woman's bare thigh with crisp contact shadows.",
       "overall_soundscape:",
       "Delicate dry footsteps tapping against smooth skin beneath slow warm breathing.",
       "non_diegetic_music:",
@@ -664,6 +735,73 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     });
     expect(goodReport.issues).toEqual([]);
     expect(goodReport.passed).toBe(true);
+
+    // Layer 2: catches 'small figure' toy slip, 'No teeth, no lips' positive-only leak, and post-entry off-screen giant eyes inside enclosed throat
+    const enclosedEyeOutput = [
+      "integrated_multimodal_description:",
+      "[Shot 1] The camera glides deeper into the throat. No teeth, no lips, no outer air remain in frame as the giant woman's eyes look down at her small figure.",
+      "overall_soundscape:",
+      "Warm hollow breath.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const enclosedReport = auditH3Layer2Output(enclosedEyeOutput, {
+      mode: "T2VA",
+      sourcePrompt: "tiny girl stands on tongue, camera flies deep into giant girl mouth and throat while giant girl is looking down"
+    });
+    expect(enclosedReport.passed).toBe(false);
+    expect(enclosedReport.issues.map((i) => i.code)).toEqual(expect.arrayContaining([
+      "l2-negative-channel-leak",
+      "l2-toy-prior-leak",
+      "l2-enclosed-offscreen-eyes"
+    ]));
+
+    // Layer 2: catches 'smaller figure', literal 'Viewport-only.' / Chinese meta-rule leak, and shorthand timestamps in overall_soundscape
+    const realLiveSlips = [
+      "integrated_multimodal_description:",
+      "[Shot 1] 6.08–8.10s: Viewport-only. She becomes a smaller figure near the far edge. 巨人的面部与任何外部感官词完全不出现在画面或声音描述中。",
+      "overall_soundscape:",
+      "At 0s muffled breathing rises. From 2s soft footsteps echo.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const slipReport = auditH3Layer2Output(realLiveSlips, {
+      mode: "T2VA",
+      sourcePrompt: "tiny girl climbs inside clothing"
+    });
+    expect(slipReport.passed).toBe(false);
+    expect(slipReport.issues.map((i) => i.code)).toEqual(expect.arrayContaining([
+      "l2-leak-meta-boilerplate",
+      "l2-toy-prior-leak",
+      "l2-soundscape-format-leak"
+    ]));
+  });
+
+  it("parses ZOOM_CROP coordinates cleanly and pads full-resolution crop rects safely", async () => {
+    const { computePaddedCropRect, parseStrataZoomCropRequest } = await import("../src/core/strata-vision-crop.js");
+
+    expect(parseStrataZoomCropRequest("ZOOM_CROP: [420, 610, 470, 690]", 1)).toEqual({
+      imageIndex: 0,
+      box: { x1: 420, y1: 610, x2: 470, y2: 690 }
+    });
+    expect(parseStrataZoomCropRequest("<think>Tiny person on thigh is too small.</think>\n```text\nZOOM_CROP: Picture 2 [0.1, 0.2, 0.25, 0.35]\n```", 2)).toEqual({
+      imageIndex: 1,
+      box: { x1: 100, y1: 200, x2: 250, y2: 350 }
+    });
+    // Reject out-of-range attachment, degenerate/full-frame box, or real H3 output
+    expect(parseStrataZoomCropRequest("ZOOM_CROP: 3 [100, 100, 200, 200]", 2)).toBeNull();
+    expect(parseStrataZoomCropRequest("ZOOM_CROP: [0, 0, 980, 980]", 1)).toBeNull();
+    expect(parseStrataZoomCropRequest("ZOOM_CROP: [500, 500, 502, 502]", 1)).toBeNull();
+    expect(parseStrataZoomCropRequest("integrated_multimodal_description: [Shot 1] ZOOM_CROP: [100, 100, 200, 200]", 1)).toBeNull();
+
+    // Small 5% target on a 2048x1152 frame gets generous context padding and stays inside bounds
+    const rect = computePaddedCropRect({ x1: 450, y1: 880, x2: 490, y2: 960 }, 2048, 1152);
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(2048);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(1152);
+    expect(rect.width).toBeGreaterThanOrEqual(192);
+    expect(rect.height).toBeGreaterThanOrEqual(192);
   });
 
   it("does not let an opening output-language directive override Chinese dialogue language lock", async () => {

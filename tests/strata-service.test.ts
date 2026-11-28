@@ -50,7 +50,7 @@ it.each([
 ] as const)("reuses one compiler and automatic thinking/output policy on the final HTTP wire for $route", async ({ route, mode, images }) => {
   const f = fixture(); await f.service.start(plan()); f.load();
   const extension = ["boundary", "motion-context", "continuum"].includes(route), onThinking = vi.fn();
-  const expectedOutput = 32768 - 1000 - images * 1028 - 256;
+  const expectedOutput = 32768 - 1000 - images * 2052 - 256;
   f.fetchMock.mockResolvedValueOnce(new Response('{"input_tokens":1000}'));
   f.fetchMock.mockImplementationOnce(async (_url, options) => {
     const capture = (options!.body as string).slice(0, 262144);
@@ -573,6 +573,7 @@ describe("Strata lifecycle foundation (not prompt inference)", () => {
       const derived=JSON.parse(await fs.readFile(session.temporaryConfig!,"utf8"));
       expect(derived.args.includes("--resident-experts")).toBe(mode==="resident");
       expect(derived.args[derived.args.indexOf("--vram-reserve-mib")+1]).toBe("5120");
+      expect(derived.vision.max_tokens).toBe(2048);
       expect(session.env?.STRATA_VRAM_FREE).toBe(process.platform === "win32" ? "device" : undefined);
       expect(session.env?.STRATA_HC_Q8_TC).toBe(version === "0.2.20" ? "0" : undefined);
       expect(session.env?.STRATA_HC_Q8_BF16TC).toBe(version === "0.2.20" ? "0" : undefined);
@@ -612,6 +613,7 @@ describe("Strata lifecycle foundation (not prompt inference)", () => {
       expect(tight.resourcePlan).toMatchObject({ requiredMemoryBytes: 4 * 1024**3, requiredCommitBytes: 6 * 1024**3 });
       expect(tightConfig.args).not.toContain("--vram-reserve-mib");
       expect(tightConfig.vision.gpu).toBe(false);
+      expect(tightConfig.vision.max_tokens).toBe(1024);
       expect(tightConfig.args[tightConfig.args.indexOf("--max-context") + 1]).toBe("32768");
     }
     expect(await fs.readFile(config, "utf8")).toBe(before);

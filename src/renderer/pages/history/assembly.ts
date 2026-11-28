@@ -61,6 +61,7 @@ export interface HistoryAssemblyOptions {
   getHistoryLayout(): HistoryPageLayout;
   getHistoryFilter(): HistoryFilterState;
   isHistoryFilterPanelOpen(): boolean;
+  isHistoryFilterMoreOpen?(): boolean;
   getHistoryFilterTagMode(): HistoryFilterTagMode;
   isHistoryBatchMode(): boolean;
   getHistoryBatchSelectedIds(): ReadonlyArray<string>;
@@ -87,6 +88,7 @@ function createHistoryPageViewModel(
     historyLayout: options.getHistoryLayout(),
     historyFilter: options.getHistoryFilter(),
     historyFilterPanelOpen: options.isHistoryFilterPanelOpen(),
+    historyFilterMoreOpen: options.isHistoryFilterMoreOpen?.() ?? false,
     historyFilterTagMode: options.getHistoryFilterTagMode(),
     historyBatchMode: options.isHistoryBatchMode(),
     historyBatchSelectedIds: options.getHistoryBatchSelectedIds(),
@@ -154,6 +156,7 @@ export function createHistoryAssembly(
     historyLayout: HistoryPageLayout;
     historyFilterKey: string;
     historyFilterPanelOpen: boolean;
+    historyFilterMoreOpen: boolean;
     historyFilterTagMode: HistoryFilterTagMode;
     historyBatchMode: boolean;
     historyBatchSelectedKey: string;
@@ -169,6 +172,7 @@ export function createHistoryAssembly(
       const historyBatchMode = viewModel.historyBatchMode === true;
       const historyBatchSelectedKey = [...(viewModel.historyBatchSelectedIds ?? [])].sort().join("\u0000");
       const historyBatchTagsPanelOpen = viewModel.historyBatchTagsPanelOpen === true;
+      const historyFilterMoreOpen = viewModel.historyFilterMoreOpen === true;
       const historyFilterTagMode = viewModel.historyFilterTagMode ?? "include";
       const uiLocale = viewModel.state.settings.uiLocale;
       if (
@@ -178,6 +182,7 @@ export function createHistoryAssembly(
         cachedList.historyLayout === viewModel.historyLayout &&
         cachedList.historyFilterKey === historyFilterKey &&
         cachedList.historyFilterPanelOpen === viewModel.historyFilterPanelOpen &&
+        cachedList.historyFilterMoreOpen === historyFilterMoreOpen &&
         cachedList.historyFilterTagMode === historyFilterTagMode &&
         cachedList.historyBatchMode === historyBatchMode &&
         cachedList.historyBatchSelectedKey === historyBatchSelectedKey &&
@@ -196,6 +201,7 @@ export function createHistoryAssembly(
         historyLayout: viewModel.historyLayout,
         historyFilterKey,
         historyFilterPanelOpen: viewModel.historyFilterPanelOpen,
+        historyFilterMoreOpen,
         historyFilterTagMode,
         historyBatchMode,
         historyBatchSelectedKey,

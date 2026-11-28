@@ -8,6 +8,16 @@
 
 ## Unreleased
 
+## 0.71.2 — 2026-11-29
+
+- Strata 推荐（patch）：更新到 0.2.23／Qwen 引擎 0.1.70，保留旧版安装识别和兼容 pack 迁移；不自动替换本机运行库。
+
+- 提示词与历史（minor）：历史筛选支持提示词文字和视频提示词来源，旧记录按现有信息兼容识别；优化 H3 提示词规则、输出检查及 Strata 参考图细节处理。R2V 工作流参考图片尺寸选项调整为 max，实际生成效果以运行验收为准。
+
+- Continuum（patch）：推荐版本更新至 GitHub stable v3.10.4，加入新版审核的 KJ Preview Override 续跑组合。应用 Full Run 和 JointAV 继续使用原有采样图及文件协议。
+
+- 节点推荐（patch）：PlagueKind H3 SLA Attention 更新至源码 1.6.8，MiniMax H3 Prompt Writer 更新至 v0.4.9，并固定对应提交。保留现有工作流参数、共享 llama 运行库及本地适配；新增参考偏置、Aug Tokens 和上游图片提示词功能不自动启用。
+
 ## 0.71.1 — 2026-11-28（开发阶段补录）
 
 - H3 提示词（patch）：按消费模型拆分 Layer-1 编排指令与 MiniMax H3 Layer-2 正向视听提示，完善 Continuum 延续、镜头运动、人物尺度和材质细节规则；新增双层提示词审计工具及微距／85mm 快速插入项。

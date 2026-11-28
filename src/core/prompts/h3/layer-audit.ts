@@ -223,7 +223,7 @@ export function auditH3Layer1Instructions(settings: Settings): H3Layer1AuditResu
         h3DurationSeconds: 10,
         imagePaths: ["first.png"]
       },
-      maxChars: 10500,
+      maxChars: 11000,
       expectWorksheetImage: true
     },
     {
@@ -237,7 +237,7 @@ export function auditH3Layer1Instructions(settings: Settings): H3Layer1AuditResu
         h3DurationSeconds: 10,
         imagePaths: ["first.png"]
       },
-      maxChars: 18500,
+      maxChars: 19000,
       expectWorksheetImage: true
     },
     {
@@ -286,9 +286,20 @@ export function auditH3Layer1Instructions(settings: Settings): H3Layer1AuditResu
 
   let maxBaseI2vaChars = 0;
   let maxComplexI2vaChars = 0;
+  let baselineSystemContract: string | null = null;
 
   for (const sample of sampleRequests) {
     const parts = strataH3InstructionParts(sample.req, settings, "", "en");
+    if (baselineSystemContract === null) {
+      baselineSystemContract = parts.systemContract;
+    } else if (parts.systemContract !== baselineSystemContract) {
+      issues.push({
+        layer: "layer1-qwen",
+        code: "l1-non-static-system-prefix",
+        scope: `compiled:${sample.name}`,
+        message: "systemContract changed across requests; keep systemContract 100% static so Strata's --prompt-cache-root + image KV prefix stay cached."
+      });
+    }
     const totalChars = parts.contract.length + parts.sourceData.length;
     if (sample.name === "i2va-base") maxBaseI2vaChars = totalChars;
     if (sample.name === "i2va-complex-scale-camera") maxComplexI2vaChars = totalChars;
@@ -309,7 +320,7 @@ export function auditH3Layer1Instructions(settings: Settings): H3Layer1AuditResu
         message: "Compiled contract is missing explicit two-layer Qwen→H3 framing or WRONG vs RIGHT pitfall contrast."
       });
     }
-    if (!parts.task.includes("PRIVATE THINKING WORKSHEET") || !parts.task.includes("A→B ROUTE, OBSTACLES & TIME BUDGET")) {
+    if (!parts.task.includes("PRIVATE THINKING WORKSHEET") || !/A→B ROUTE(?:, ORIENTATION TURN)?, OBSTACLES & TIME BUDGET/u.test(parts.task)) {
       issues.push({
         layer: "layer1-qwen",
         code: "l1-missing-worksheet",
@@ -435,9 +446,9 @@ export function auditH3Layer2Output(
   // 1. Layer-1 meta/worksheet leakage into Layer-2 H3 output
   const layer1LeakChecks: Array<{ code: string; pattern: RegExp; label: string }> = [
     { code: "l2-leak-worksheet", pattern: /\b(?:PRIVATE THINKING WORKSHEET|IMAGE GROUND TRUTH|SELF-CHECK before outputting|ROLE \(TWO LAYERS\)|H3 PITFALLS)\b/iu, label: "Layer-1 worksheet or compiler heading" },
-    { code: "l2-leak-skill-heading", pattern: /(?:^|\n)\s*###\s*Skill:|^\s*LOAD_SKILLS\s*:/imu, label: "Layer-1 skill header or LOAD_SKILLS directive" },
+    { code: "l2-leak-skill-heading", pattern: /(?:^|\n)\s*###\s*Skill:|^\s*(?:LOAD_SKILLS|ZOOM_CROP)\s*:/imu, label: "Layer-1 skill header, LOAD_SKILLS, or ZOOM_CROP directive" },
     { code: "l2-leak-wrong-right", pattern: /\bWRONG:\s+[\s\S]{0,80}\|\s*RIGHT:/u, label: "Layer-1 WRONG/RIGHT teaching syntax" },
-    { code: "l2-leak-meta-boilerplate", pattern: /\b(?:Preserve the requested action, camera, lighting|enlarging or shrinking at identical rate|enlarge together at (?:the )?(?:identical|exact same) rate|temporally locked)\b/iu, label: "pasted draft/compiler meta-instruction or technical leakage" }
+    { code: "l2-leak-meta-boilerplate", pattern: /(?:\b(?:Preserve the requested action, camera, lighting|enlarging or shrinking at identical rate|enlarge together at (?:the )?(?:identical|exact same) rate|temporally locked|Viewport-only)\b|外部感官词|感官词|不出现在画面(?:或声音)?描述中|声音描述中)/iu, label: "pasted draft/compiler meta-instruction or technical leakage" }
   ];
   for (const check of layer1LeakChecks) {
     if (check.pattern.test(trimmed)) {
@@ -476,17 +487,17 @@ export function auditH3Layer2Output(
     });
   }
 
-  // 3. Negative-channel & toy-word leaks
-  const negMatch = /\b(?:not a figure|not a toy|not a baby|no music|no score|no talking|no jitter|no glitches|no artifacts|no extra limbs|no distortion)\b/iu.exec(trimmed);
+  // 3. Negative-channel & toy-word leaks (MiniMax H3 has NO negative-prompt channel—writing "no X" still activates X)
+  const negMatch = /\b(?:not a figure|not a toy|not a baby|no music|no score|no talking|no jitter|no glitches|no artifacts|no extra limbs|no distortion|no teeth|no lips|no eyes|no mouth|no face|no outside|no outer air|no opening|no second opening|without teeth|without lips|without eyes)\b/iu.exec(trimmed);
   if (negMatch) {
     issues.push({
       layer: "layer2-h3",
       code: "l2-negative-channel-leak",
       scope: "output",
-      message: `Negative phrase '${negMatch[0]}' leaked into positive-only MiniMax H3 prompt.`
+      message: `Negative phrase '${negMatch[0]}' leaked into positive-only MiniMax H3 prompt (H3 has no negative channel—writing 'no X' still renders X!). Delete the negation and describe ONLY what IS visibly present in frame.`
     });
   }
-  const toyMatch = /\b(?:tiny figure|miniature figure|figurine|doll-sized|tiny doll|tilt-shift|diorama)\b/iu.exec(mainText);
+  const toyMatch = /\b(?:tiny figure|small(?:er)? figure|little figure|miniature figure|figurine|doll-sized|tiny doll|tilt-shift|diorama)\b/iu.exec(mainText);
   if (toyMatch) {
     issues.push({
       layer: "layer2-h3",
@@ -494,6 +505,23 @@ export function auditH3Layer2Output(
       scope: mainField,
       message: `Toy/diorama trigger word '${toyMatch[0]}' leaked into MiniMax H3 prompt.`
     });
+  }
+  // Enclosed cavity / garment interior guard: once deep inside an enclosed mouth/throat/garment/shoe,
+  // off-screen giant ocular/facial verbs cause H3 to sprout eyeballs onto interior walls/organs.
+  if (options.sourcePrompt && /(?:\b(?:mouth|throat|esophagus|gullet|underwear|panties|bra|socks?|shoe|boot|pocket|clothing|clothes|waistband)\b|口腔|喉咙|咽喉|食道|内衣|内裤|文胸|袜子|鞋里|鞋内|衣服|口袋)/iu.test(options.sourcePrompt)) {
+    const deepEntryMatch = /\b(?:deep(?:er)?\s+into\s+(?:the\s+)?(?:throat|pharyngeal|esophagus|gullet|passage|garment|clothing|pocket|sock|shoe|bra|underwear)|enclosed\s+(?:pharyngeal|throat|garment|clothing|shoe|sock|pocket)\s+(?:passage|interior|space|cavity)|past\s+the\s+(?:posterior|uvula|waistband|collar|opening))\b/iu.exec(mainText);
+    if (deepEntryMatch) {
+      const afterEntry = mainText.slice(deepEntryMatch.index + deepEntryMatch[0].length);
+      const offscreenEyeMatch = /\b(?:giant(?:ess)?(?:'s|\s+woman(?:'s)?|\s+girl(?:'s)?)?\s+(?:eyes?|gaze|smiling\s+face|face|looks?\s+down|watches?)|looks?\s+down\s+(?:at|toward|into)\s+(?:her|him|the))\b/iu.exec(afterEntry);
+      if (offscreenEyeMatch) {
+        issues.push({
+          layer: "layer2-h3",
+          code: "l2-enclosed-offscreen-eyes",
+          scope: mainField,
+          message: `Off-screen giant ocular/facial phrase '${offscreenEyeMatch[0]}' appears AFTER entering an enclosed interior (causes H3 to sprout eyeballs on organs/walls); convey giant presence via muffled sound or wall motion only.`
+        });
+      }
+    }
   }
   const clipMatch = /\b(?:squeez(?:e|es|ing)\s+through\s+(?:the\s+)?closed\s+(?:fabric|cloth|waistband|door)|pass(?:es|ing)?\s+(?:straight\s+)?through\s+(?:the\s+)?solid|clips?\s+through|teleports?\s+(?:to|onto|into))\b/iu.exec(mainText);
   if (clipMatch) {
@@ -535,7 +563,7 @@ export function auditH3Layer2Output(
     }
   }
   if (soundMatch) {
-    if (/\[Shot\s+\d+\]|<d>|\b\d{2}:\d{2}\.\d{2,3}\b|\bno music\b/iu.test(soundText)) {
+    if (/\[Shot\s+\d+\]|<d>|\b\d{2}:\d{2}\.\d{2,3}\b|\b(?:at|from|past|by|around)\s+\d+(?:\.\d+)?\s*s\b|\b\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*s\b|\d+(?:\.\d+)?\s*至\s*\d+(?:\.\d+)?\s*秒|\bno music\b/iu.test(soundText)) {
       issues.push({
         layer: "layer2-h3",
         code: "l2-soundscape-format-leak",
@@ -553,7 +581,7 @@ export function auditH3Layer2Output(
     }
   }
 
-  // 5. Cross-character age bleed (when tiny character has an age note in sourcePrompt)
+  // 5. Cross-character age bleed & child/chibi-triggering 'tiny/small' token spam on shrunk adults
   if (options.sourcePrompt) {
     const tinyAgeMatch = /\b(?:tiny|shrunk(?:en)?|miniature)\s+(?:girl|woman|man|boy|person|adult)[^.!?\n]{0,90}\b(?:age\s*(\d{2})|(\d{2})[- ]?(?:year[- ]?old|years?\s+old))\b/iu.exec(options.sourcePrompt);
     const tinyAge = tinyAgeMatch?.[1] ?? tinyAgeMatch?.[2];
@@ -569,7 +597,50 @@ export function auditH3Layer2Output(
         });
       }
     }
+    const wantsShrunkAdult = /\b(?:tiny|shrunk(?:en)?|miniature)\s+(?:girl|woman|man|person|adult)\b/iu.test(options.sourcePrompt)
+      && !/\b(?:child|kid|toddler|baby|chibi)\b/iu.test(options.sourcePrompt);
+    if (wantsShrunkAdult) {
+      const chibiSpamMatches = mainText.match(/\b(?:tiny\s+girl|(?:tiny|small|little)\s+(?:legs?|feet|foot|arms?|hands?|body|soles?|head|steps?|stance))\b/giu) ?? [];
+      if (/\btiny\s+girl\b/iu.test(mainText) || chibiSpamMatches.length >= 4) {
+        issues.push({
+          layer: "layer2-h3",
+          code: "l2-tiny-token-chibi-spam",
+          scope: mainField,
+          message: `Found ${chibiSpamMatches.length} child/chibi-biasing 'tiny/small' body modifiers ('${chibiSpamMatches.slice(0, 3).join("', '")}'); use Inverse Scale Framing ('colossal/towering' on the giant/surface + 7.5-to-8-head adult anatomy on the woman).`
+        });
+      }
+      const wantsAirborne = /(?:\b(?:fly(?:ing)?|float(?:s|ing)?|hover(?:s|ing)?|fall(?:s|ing)?|drop(?:s|ping|ped)?|jump(?:s|ing)?|leap(?:s|ing)?|land(?:s|ing)?\s+from)\b|飞|悬空|漂浮|坠落|掉落|落下|跳下|降落)/iu.test(options.sourcePrompt);
+      if (!wantsAirborne) {
+        const floatingMatch = /\b(?:hover(?:s|ing)?\s+(?:in\s+mid[- ]?air|above\s+the)|float(?:s|ing)?\s+(?:in\s+mid[- ]?air|above\s+the)|suspended\s+in\s+(?:mid[- ]?)?air|(?:drops?|falls?|descends?)\s+(?:down\s+)?from\s+(?:mid[- ]?)?air\s+(?:onto|to\s+land))\b/iu.exec(mainText);
+        if (floatingMatch) {
+          issues.push({
+            layer: "layer2-h3",
+            code: "l2-unrequested-floating-drop",
+            scope: mainField,
+            message: `Unrequested floating/dropping phrase '${floatingMatch[0]}' invented for a grounded scale subject; anchor her in solid contact on the Frame-0 support surface at 0.00s.`
+          });
+        }
+      }
+    }
   }
 
   return { passed: issues.length === 0, issues };
+}
+
+/**
+ * Build a concise, single-turn silent repair prompt for Strata when the live
+ * Layer-2 audit catches concrete MiniMax H3 contract violations (chibi spam,
+ * distant-face macro hallucinations, negative/toy/worksheet leaks, etc.).
+ */
+export function strataH3Layer2RepairInstruction(
+  issues: readonly H3LayerAuditIssue[]
+): string {
+  if (!issues.length) return "";
+  const bullets = issues.slice(0, 6).map((issue) => `- [${issue.code}] ${issue.message}`);
+  return [
+    "SILENT QUALITY REPAIR: The candidate H3 prompt triggered these concrete MiniMax H3 defects:",
+    ...bullets,
+    "Rewrite ONLY what is needed to fix every listed defect while preserving all valid actions, camera trajectory, timing, exact dialogue tags, reference labels, and soundscape.",
+    "Output the COMPLETE corrected H3 prompt directly starting with the exact required alignment/field skeleton (zero commentary, zero markdown fences, zero negative phrases)."
+  ].join("\n");
 }

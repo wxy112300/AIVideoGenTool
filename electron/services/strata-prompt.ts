@@ -9,8 +9,16 @@ import { multimodalPromptInstruction, multimodalPromptTargetLanguage, normalizeM
 import type { StrataChatRequest, StrataContentPart } from "./strata-service.js";
 import { strataH3InstructionParts } from "../../src/core/prompts/h3/strata.js";
 import { formatH3PromptSkills, parseLazySkillLoadRequest, resolveH3SkillsByIds } from "../../src/core/prompts/h3/skills.js";
+import {
+  formatCachedStrataZoomCropNote,
+  parseStrataZoomCropRequest,
+  STRATA_GPU_SESSION_VISION_TOKENS,
+  type StrataNormalizedBox
+} from "../../src/core/strata-vision-crop.js";
+import { cropImageForStrataZoom, type StrataImageCropper } from "./strata-vision-crop.js";
+import { auditH3Layer2Output, strataH3Layer2RepairInstruction } from "../../src/core/prompts/h3/layer-audit.js";
 import { missingH3SourceTimepoints } from "../../src/core/h3-timing.js";
-import { h3TimelineDurationForRequest } from "../../src/core/h3-auto-prompter.js";
+import { h3ShotPolicyForRequest, h3TimelineDurationForRequest } from "../../src/core/h3-auto-prompter.js";
 import { normalizeStrataH3PromptOutput, unwrapH3ModelOutput } from "../../src/core/h3-prompt.js";
 import { h3PromptModeForRequest, isH3NativeStateContinuationRequest } from "../../src/core/h3-auto-prompter.js";
 import { extractH3DialogueLocks, extractH3VisibleTextLocks } from "../../src/core/h3-dialogue.js";
@@ -25,6 +33,55 @@ import { strataQwenImage21InstructionParts, STRATA_QWEN_IMAGE21_PROFILE } from "
 
 /** Completed, healthy inference whose text fails product validation; not a transport/resource failure. */
 export class StrataPromptValidationError extends Error { override name = "StrataPromptValidationError"; }
+
+interface CachedStrataZoomCrop {
+  box: StrataNormalizedBox;
+  cropPart: StrataContentPart;
+}
+
+const MAX_STRATA_ZOOM_CACHE_ENTRIES = 16;
+const strataZoomCropCache = new Map<string, CachedStrataZoomCrop>();
+
+export function clearStrataZoomCropCache(): void {
+  strataZoomCropCache.clear();
+}
+
+async function strataImageFingerprint(filename: string): Promise<string | null> {
+  try {
+    const stat = await fs.stat(filename);
+    if (!stat.isFile()) return null;
+    return `${path.resolve(filename)}|${stat.size}|${Math.trunc(stat.mtimeMs)}`;
+  } catch {
+    return null;
+  }
+}
+
+async function lookupCachedStrataZoomCrop(filename: string): Promise<CachedStrataZoomCrop | null> {
+  const key = await strataImageFingerprint(filename);
+  if (!key) return null;
+  const hit = strataZoomCropCache.get(key);
+  if (!hit) return null;
+  // Refresh LRU order.
+  strataZoomCropCache.delete(key);
+  strataZoomCropCache.set(key, hit);
+  return hit;
+}
+
+async function rememberStrataZoomCrop(
+  filename: string,
+  box: StrataNormalizedBox,
+  cropPart: StrataContentPart
+): Promise<void> {
+  const key = await strataImageFingerprint(filename);
+  if (!key) return;
+  strataZoomCropCache.delete(key);
+  strataZoomCropCache.set(key, { box, cropPart });
+  while (strataZoomCropCache.size > MAX_STRATA_ZOOM_CACHE_ENTRIES) {
+    const oldest = strataZoomCropCache.keys().next().value;
+    if (oldest === undefined) break;
+    strataZoomCropCache.delete(oldest);
+  }
+}
 function usesQwenImage21Profile(request: EnhanceRequest): boolean {
   return request.mode === "image-edit" && (!request.promptStrategy || request.promptStrategy === "rewrite")
     && isQwenImage21TargetModel(request.imageTargetModelId);
@@ -93,24 +150,49 @@ export async function buildStrataPromptRequest(
   const reasoning = evaluation?.reasoning ?? (effort === "off" ? undefined : { effort, budgetTokens: 0 });
   const imageParts = usesQwenImage21Profile(request)
     ? strataQwenImage21InstructionParts(request) : undefined;
-  const parts = imageParts ?? (profile?.layout === "structured"
-    ? strataH3InstructionParts(request, settings, profile.dossier, multimodalPromptTargetLanguage(request, settings)) : undefined);
+  const h3Parts = !imageParts && profile?.layout === "structured"
+    ? strataH3InstructionParts(request, settings, profile.dossier, multimodalPromptTargetLanguage(request, settings)) : undefined;
+  const parts = imageParts ?? h3Parts;
+  const systemText = h3Parts ? h3Parts.systemContract : parts?.contract;
+  const dynamicTail = h3Parts?.dynamicRules ?? "";
   const instruction = parts ? parts.sourceData : multimodalPromptInstruction(request, settings);
   const maxTokens = request.mode === "image-edit" ? 4096 : 8192;
-  const content: StrataContentPart[] = imageParts ? [] : [{ type: "text", text: instruction }];
-  let encodedBytes = instruction.length;
-  for (const filename of paths) {
+  // Place static system + stable image(s) BEFORE dynamic matched skills and the mutable brief so
+  // editing the brief or switching skills on the same reference image preserves Strata's
+  // [--prompt-cache-root + image(s)] KV prefix AND gives Qwen Hybrid/IQ3_XXS recency focus on skills.
+  const imagesFirst = Boolean(parts);
+  const content: StrataContentPart[] = imagesFirst ? [] : [{ type: "text", text: instruction }];
+  let encodedBytes = instruction.length + dynamicTail.length;
+  const cachedZoomNotes: string[] = [];
+  const cachedZoomParts: StrataContentPart[] = [];
+  for (let index = 0; index < paths.length; index += 1) {
+    const filename = paths[index]!;
     const image = await encodeImage(filename, signal, t);
     encodedBytes += image.type === "image_url" ? image.image_url.url.length : 0;
     if (encodedBytes > 48 * 1024 ** 2) throw new Error(t(uiKeys.strataPrompt.requestTooLarge));
     content.push(image);
+    if (parts && !imageParts && paths.length <= 5 && cachedZoomParts.length < 2) {
+      const cached = await lookupCachedStrataZoomCrop(filename);
+      if (cached && cached.cropPart.type === "image_url") {
+        const nextBytes = encodedBytes + cached.cropPart.image_url.url.length;
+        if (nextBytes <= 48 * 1024 ** 2) {
+          encodedBytes = nextBytes;
+          cachedZoomParts.push(cached.cropPart);
+          cachedZoomNotes.push(formatCachedStrataZoomCropNote(index + 1, cached.box));
+        }
+      }
+    }
   }
-  if (imageParts) content.push({ type: "text", text: instruction });
+  for (const zoomPart of cachedZoomParts) content.push(zoomPart);
+  const finalInstruction = [cachedZoomNotes.join("\n"), dynamicTail, instruction].filter(Boolean).join("\n\n");
+  if (imagesFirst) content.push({ type: "text", text: finalInstruction });
   if (parts) content.push({ type: "text", text: parts.task });
   signal.throwIfAborted();
+  const totalImages = paths.length + cachedZoomParts.length;
+  const visionTokensPerImage = totalImages <= 6 ? STRATA_GPU_SESSION_VISION_TOKENS : policy.visionTokens;
   return { modelId: settings.promptModelId, messages: [
-    ...(parts ? [{ role: "system" as const, content: parts.contract }] : []), { role: "user", content }],
-    maxTokens, contextSize: policy.maxContext, visionTokensPerImage: policy.visionTokens, automaticOutputBudget: true,
+    ...(systemText ? [{ role: "system" as const, content: systemText }] : []), { role: "user", content }],
+    maxTokens, contextSize: policy.maxContext, visionTokensPerImage, automaticOutputBudget: true,
     uncensored: strataUncensoredMode(settings) !== "off" && supportsStrataUncensored(settings.promptModelId),
     uncensoredMode: supportsStrataUncensored(settings.promptModelId) ? strataUncensoredMode(settings) : "off",
     // Use the model's official profile without changing saved creativity for other backends.
@@ -122,7 +204,8 @@ export async function buildStrataPromptRequest(
 export async function enhancePromptWithStrata(
   request: EnhanceRequest, settings: Settings, owner: Pick<StrataRuntimeOwner, "chat">,
   signal: AbortSignal, onProgress: PromptProgressReporter,
-  beforeChat?: (chat: StrataChatRequest) => Promise<void>
+  beforeChat?: (chat: StrataChatRequest) => Promise<void>,
+  cropZoom: StrataImageCropper = cropImageForStrataZoom
 ): Promise<string> {
   const t = createNativeTranslator(settings.uiLocale).t;
   onProgress("uploading", null, usesQwenImage21Profile(request)
@@ -154,27 +237,65 @@ export async function enhancePromptWithStrata(
         ? t(uiKeys.strataPrompt.planning, { budget: chat.reasoning.budgetTokens ? t(uiKeys.strataPrompt.reasoningBudget, { tokens: chat.reasoning.budgetTokens }) : t(uiKeys.strataPrompt.automaticReasoning) })
         : t(uiKeys.strataPrompt.generating)
     );
-    // Optional progressive-disclosure lazy skill load (max 1 append-only follow-up; preserves prefix KV cache).
+    // Optional progressive-disclosure follow-ups (at most 1 LOAD_SKILLS + at most 1 ZOOM_CROP; append-only to preserve prefix KV cache).
     if (prepared.mode === "h3-vision" && prepared.promptStrategy !== "targeted-revision" && chat.messages[0]?.role === "system") {
       const h3Parts = strataH3InstructionParts(prepared, settings, undefined, multimodalPromptTargetLanguage(prepared, settings));
-      const requestedSkillIds = parseLazySkillLoadRequest(output, h3Parts.unloadedSkillIds);
-      if (requestedSkillIds?.length) {
-        const extraSkills = resolveH3SkillsByIds(requestedSkillIds, false);
-        if (extraSkills.length) {
-          const loadedBlock = formatH3PromptSkills(extraSkills, h3Parts.skillContext, { maxExamples: 1 });
-          chat = {
-            ...chat,
-            messages: [
-              ...chat.messages,
-              { role: "assistant", content: output },
-              {
-                role: "user",
-                content: `${loadedBlock}\n\nNow write the complete final H3 prompt directly following the contract, references, and loaded skills. Do not emit LOAD_SKILLS again.`
-              }
-            ]
-          };
-          output = await runChatTurn(chat, t(uiKeys.strataPrompt.generating));
+      const attachedPaths = [...new Set(prepared.imagePaths ?? (prepared.imagePath ? [prepared.imagePath] : []))].filter(Boolean);
+      let usedSkillLoad = false;
+      let usedZoomCrop = false;
+      for (let step = 0; step < 2; step += 1) {
+        if (!usedSkillLoad) {
+          const requestedSkillIds = parseLazySkillLoadRequest(output, h3Parts.unloadedSkillIds);
+          if (requestedSkillIds?.length) {
+            const extraSkills = resolveH3SkillsByIds(requestedSkillIds, false);
+            if (extraSkills.length) {
+              usedSkillLoad = true;
+              const loadedBlock = formatH3PromptSkills(extraSkills, h3Parts.skillContext, { maxExamples: 1 });
+              chat = {
+                ...chat,
+                messages: [
+                  ...chat.messages,
+                  { role: "assistant", content: output },
+                  {
+                    role: "user",
+                    content: `${loadedBlock}\n\nNow write the complete final H3 prompt directly following the contract, references, and loaded skills. Do not emit LOAD_SKILLS again.`
+                  }
+                ]
+              };
+              output = await runChatTurn(chat, t(uiKeys.strataPrompt.generating));
+              continue;
+            }
+          }
         }
+        if (!usedZoomCrop && attachedPaths.length > 0) {
+          const zoom = parseStrataZoomCropRequest(output, attachedPaths.length);
+          if (zoom) {
+            usedZoomCrop = true;
+            const targetPath = attachedPaths[zoom.imageIndex]!;
+            const cropped = await cropZoom(targetPath, zoom.box, signal);
+            if (cropped) await rememberStrataZoomCrop(targetPath, zoom.box, cropped);
+            const followUpContent: StrataContentPart[] | string = cropped
+              ? [
+                  cropped,
+                  {
+                    type: "text",
+                    text: `ZOOMED VISUAL INSPECTION CROP (enhancer-only, NOT a new <Picture N> reference): this high-resolution crop magnifies Attachment ${zoom.imageIndex + 1} around [${zoom.box.x1}, ${zoom.box.y1}, ${zoom.box.x2}, ${zoom.box.y2}]. Inspect the small subject's REAL visible appearance, clothing, pose, orientation, and exact contact surface here—omit anything still unclear rather than guessing or borrowing from another character. Now write the complete final H3 prompt directly. Do not emit ZOOM_CROP or LOAD_SKILLS again.`
+                  }
+                ]
+              : "High-resolution crop is unavailable for this attachment. Proceed directly with the full attached image(s), omitting any tiny detail that cannot be verified cleanly rather than guessing or borrowing from another character. Output the complete final H3 prompt now without emitting ZOOM_CROP again.";
+            chat = {
+              ...chat,
+              messages: [
+                ...chat.messages,
+                { role: "assistant", content: output },
+                { role: "user", content: followUpContent }
+              ]
+            };
+            output = await runChatTurn(chat, t(uiKeys.strataPrompt.generating));
+            continue;
+          }
+        }
+        break;
       }
     }
     onProgress("validating", null, t(uiKeys.strataPrompt.validating));
@@ -195,6 +316,42 @@ export async function enhancePromptWithStrata(
         result = validatedOutput(output, request, settings.uiLocale);
         const remaining = missingH3SourceTimepoints(request.prompt, unwrapH3ModelOutput(output, mode), mode, duration, h3TimelineDurationForRequest(request));
         if (remaining.length) throw new StrataPromptValidationError(t(uiKeys.strataPrompt.timesStillMissing, { times: remaining.join(t(uiKeys.nodeInstaller.listSeparator)) }));
+      }
+    }
+    // Sub-millisecond live Layer-2 quality guard: zero overhead when clean; at most 1 silent
+    // prefix-cached repair turn when concrete MiniMax H3 defects (chibi spam, distant-face
+    // macro hallucinations, negative/toy/worksheet leaks, etc.) are detected.
+    if (chat.messages[0]?.role === "system" && prepared.mode === "h3-vision" && prepared.promptStrategy !== "targeted-revision") {
+      const h3Mode = h3PromptModeForRequest(prepared);
+      const source = stripPromptAnnotations(prepared.prompt);
+      const allowMultiShot = h3ShotPolicyForRequest(prepared) === "allow-multiple";
+      const audit = auditH3Layer2Output(result, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
+      if (!audit.passed) {
+        const repairPrompt = strataH3Layer2RepairInstruction(audit.issues);
+        if (repairPrompt) {
+          onProgress("generating", null, t(uiKeys.strataPrompt.generating));
+          const repairChat: StrataChatRequest = {
+            ...chat,
+            messages: [
+              ...chat.messages,
+              { role: "assistant", content: output },
+              { role: "user", content: repairPrompt }
+            ]
+          };
+          try {
+            const repairedOutput = await owner.chat(repairChat, signal, undefined, (tokens) =>
+              onProgress("generating", null, t(uiKeys.strataPrompt.repairBudget, { tokens })));
+            signal.throwIfAborted();
+            const repairedResult = validatedOutput(repairedOutput, request, settings.uiLocale);
+            const repairedAudit = auditH3Layer2Output(repairedResult, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
+            if (repairedAudit.issues.length < audit.issues.length) {
+              result = repairedResult;
+            }
+          } catch (error) {
+            if (signal.aborted) throw error;
+            // Keep the already-validated candidate if the optional silent polish pass fails.
+          }
+        }
       }
     }
     return result;

@@ -12,16 +12,22 @@ import type { RendererContext } from "../src/renderer/contracts";
 let cleanup: (() => void) | undefined;
 afterEach(() => { cleanup?.(); document.body.replaceChildren(); });
 function setup() {
-  let filter = normalizeHistoryFilter(defaultHistoryFilter), open = true;
-  const view = { historyFilter: filter, historyFilterPanelOpen: true, historyKind: "video" } as HistoryPageViewModel;
+  let filter = normalizeHistoryFilter(defaultHistoryFilter), open = true, moreOpen = false;
+  const view = { historyFilter: filter, historyFilterPanelOpen: true, historyFilterMoreOpen: moreOpen, historyKind: "video" } as HistoryPageViewModel;
   const options = { t: createTranslator("zh-CN").t, escapeHtml: (s: string) => s, icon: () => "", modelName: (id: string) => id } as HistoryPageOptions;
   const root = document.createElement("main"); document.body.append(root);
   root.innerHTML = renderHistoryFilterToggle(view, options) + '<div data-history-context>' + renderHistoryFilterPanel(view, options, ["h3", "moss"], ["scene", "draft"]) + '</div>';
   const requestRender = vi.fn(), clearBatchSelection = vi.fn();
   const context = { root, t: options.t, requestRender, reportUserAction: vi.fn() } as unknown as RendererContext;
-  cleanup = mountHistoryFilterController(context, { getFilter: () => filter, setFilter: f => { filter = f; }, getPanelOpen: () => open, setPanelOpen: value => { open = value; }, getTagMode: () => "include", setTagMode: vi.fn(), clearBatchSelection });
+  const mount = () => mountHistoryFilterController(context, {
+    getFilter: () => filter, setFilter: f => { filter = f; },
+    getPanelOpen: () => open, setPanelOpen: value => { open = value; },
+    getMoreOpen: () => moreOpen, setMoreOpen: value => { moreOpen = value; },
+    getTagMode: () => "include", setTagMode: vi.fn(), clearBatchSelection
+  });
+  cleanup = mount();
   const click = (s: string) => root.querySelector<HTMLButtonElement>(s)!.click();
-  return { root, context, click, requestRender, clearBatchSelection, filter: () => filter };
+  return { root, context, click, requestRender, clearBatchSelection, filter: () => filter, remount: () => { cleanup?.(); cleanup = mount(); } };
 }
 describe("History prototype filter controls", () => {
   it("reconciles the visible history window when filters close without a scroll event or page render", () => {
@@ -119,5 +125,59 @@ describe("History prototype filter controls", () => {
     h.click('[data-history-filter-toggle]');
     expect(h.root.querySelector<HTMLElement>('[data-history-filter-panel]')!.hidden).toBe(true);
     expect(h.filter().minRating).toBe(3.5);
+  });
+  it("commits promptSource dropdown changes and resets on Clear All", () => {
+    const h = setup();
+    const select = h.root.querySelector<HTMLSelectElement>('[data-history-filter-field="promptSource"]')!;
+    expect(select.value).toBe("all");
+    select.value = "original";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(h.filter().promptSource).toBe("original");
+    expect(h.clearBatchSelection).toHaveBeenCalledTimes(1);
+    h.click('[data-history-filter-clear]');
+    expect(h.filter().promptSource).toBeUndefined();
+    expect(select.value).toBe("all");
+  });
+  it("collapses low-frequency filters by default, expands More, and searches/clears prompt keywords", () => {
+    const h = setup();
+    const secondary = h.root.querySelector<HTMLElement>('[data-history-filter-secondary]')!;
+    const more = h.root.querySelector<HTMLButtonElement>('[data-history-filter-more]')!;
+    const badge = h.root.querySelector<HTMLElement>('[data-history-more-badge]')!;
+    const search = h.root.querySelector<HTMLInputElement>('[data-history-filter-field="promptQuery"]')!;
+    const clearSearch = h.root.querySelector<HTMLButtonElement>('[data-history-prompt-search-clear]')!;
+
+    expect(secondary.hidden).toBe(true);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(badge.hidden).toBe(true);
+
+    more.click();
+    expect(secondary.hidden).toBe(false);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+
+    // Re-mounting the controller on page refresh keeps More open even with empty search.
+    h.remount();
+    expect(secondary.hidden).toBe(false);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+
+    search.value = "海边 微笑";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(clearSearch.hidden).toBe(false);
+    search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(h.filter().promptQuery).toBe("海边 微笑");
+    expect(badge.hidden).toBe(false);
+    expect(badge.textContent).toBe("1");
+
+    // Collapsing More keeps the active filter and shows its badge count.
+    more.click();
+    expect(secondary.hidden).toBe(true);
+    expect(more.getAttribute("aria-pressed")).toBe("true");
+    expect(badge.textContent).toBe("1");
+
+    more.click();
+    clearSearch.click();
+    expect(h.filter().promptQuery).toBeUndefined();
+    expect(search.value).toBe("");
+    expect(clearSearch.hidden).toBe(true);
+    expect(badge.hidden).toBe(true);
   });
 });

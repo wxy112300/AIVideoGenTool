@@ -7,15 +7,21 @@ const bodyTraversalPattern = /(?:\b(?:climb(?:s|ing|ed)?|scale(?:s|d|ing)?|scram
 
 const giantHandPattern = /(?:\b(?:pick(?:s|ing|ed)?\s+up|pinch(?:es|ing|ed)?|scoop(?:s|ing|ed)?|cradl(?:e|es|ing|ed)|lift(?:s|ing|ed)?|hold(?:s|ing)?|held|grab(?:s|bing|bed)?|grasp(?:s|ing|ed)?|set(?:s|ting)?\s+down|plac(?:e|es|ing|ed)|drop(?:s|ping|ped)?|pok(?:e|es|ing|ed)|nudg(?:e|es|ing|ed)|press(?:es|ing|ed)?|strok(?:e|es|ing|ed)|pet(?:s|ting|ted)?|palm|fingertip|finger(?:s)?|thumb|cupped\s+hand)\b|捏起|捏住|抓起|拎起|托起|捧起|捧在手心|放在掌心|手心|掌心|手掌|巨手|手指|指尖|拇指|食指|戳|拨弄|轻点|轻按|按住|抚摸|举起|放下)/iu;
 
-const giantFootPattern = /(?:\b(?:footstep(?:s)?|stomp(?:s|ing|ed)?|step(?:s|ping|ped)?\s+(?:over|down|forward|near|beside)|sole|heel|toes?|barefoot|sock(?:s)?|sandal(?:s)?|shoe(?:s)?|boot(?:s)?|sneaker(?:s)?|high\s+heel|ankle|shadow\s+looms?|looming\s+shadow|towering\s+(?:over|above))\b|巨脚|巨足|巨鞋|脚步|踩|踏|跨过|迈过|脚掌|脚底|脚背|脚趾|赤脚|光脚|袜子|丝袜|鞋底|鞋尖|高跟鞋|运动鞋|靴子|脚下|鞋边|阴影笼罩|巨影)/iu;
+const giantFootPattern = /(?:\b(?:footstep(?:s)?|stomp(?:s|ing|ed)?|step(?:s|ping|ped)?\s+(?:over|down|forward|near|beside)|sole|heel|arch|toes?|barefoot|sock(?:s)?|stocking(?:s)?|tights|pantyhose|sandal(?:s)?|shoe(?:s)?|boot(?:s)?|sneaker(?:s)?|high\s+heel|insole|toe\s+box|ankle|shadow\s+looms?|looming\s+shadow|towering\s+(?:over|above))\b|巨脚|巨足|巨鞋|脚步|踩|踏|跨过|迈过|脚掌|脚底|脚心|足弓|脚跟|脚背|脚趾|赤脚|光脚|袜子|丝袜|裤袜|鞋底|鞋垫|鞋内|鞋尖|高跟鞋|运动鞋|靴子|脚下|鞋边|阴影笼罩|巨影)/iu;
+
+const footwearInteriorPattern = /(?:\b(?:sock(?:s)?|stocking(?:s)?|tights|pantyhose|nylon|shoe(?:s)?|boot(?:s)?|sneaker(?:s)?|sandal(?:s)?|high\s+heel|insole|toe\s+box|inside\s+(?:her|his|the|a)\s+(?:shoe|boot|sneaker|sock))\b|袜子|棉袜|丝袜|裤袜|鞋内|鞋里|鞋垫|鞋尖|靴子|高跟鞋|运动鞋|凉鞋)/iu;
 
 const giantFaceBreathPattern = /(?:\b(?:lean(?:s|ing|ed)?\s+(?:in|down|close)|look(?:s|ing|ed)?\s+(?:down|up)|peer(?:s|ing|ed)?\s+(?:down|closely)|stare(?:s|d)?\s+down|giant(?:['’]?s)?\s+(?:girl['’]?s\s+)?(?:eye|eyes|eyebrow|face|cheek|nose|lips?|mouth|tongue|teeth)|exhal(?:e|es|ing)|blow(?:s|ing)?\s+(?:air|breath|gently)|warm\s+breath|whisper(?:s|ing)?|giantess\s+pov|tiny\s+pov|looking\s+straight\s+up)\b|凑近|俯视|低头看|低头凝视|仰视|抬头看|巨眼|巨脸|巨大的脸|巨大的眼睛|眉骨|眉毛|鼻梁|鼻尖|嘴唇|吹气|呼气|呼吸声|热气|气浪)/iu;
 
-const clothingGapPattern = /(?:\b(?:underwear|panties|waistband|elastic(?:\s+band)?|pocket|collar|sleeve|fabric\s+wall|skin\s+wall|squeez(?:e|es|ing)\s+(?:in|into|inside|under)|pull(?:s|ed|ing)?\s+back\s+(?:the\s+)?(?:elastic|waistband|collar|pocket|fabric))\b|内衣|内裤|腰带|松紧带|口袋|衣领|袖口|钻进(?:衣服|内衣|裤腰|口袋)|拉开(?:腰带|松紧|衣领))/iu;
+const clothingGapPattern = /(?:\b(?:underwear|panties|bra|lingerie|briefs|boxers|waistband|elastic(?:\s+band)?|cleavage|pocket|collar|sleeve|fabric\s+wall|skin\s+wall|squeez(?:e|es|ing)\s+(?:in|into|inside|under)|pull(?:s|ed|ing)?\s+back\s+(?:the\s+)?(?:elastic|waistband|collar|bra|underwear|panties|pocket|sock|fabric)|(?:inside|into|under)\s+(?:(?:the|a|an|her|his|their)\s+)?(?:clothing|clothes|garment|shirt|blouse|sweater|hoodie|jacket|skirt|shorts|pants|trousers|jeans|leggings|dress|bra|underwear|panties|socks?|stockings?|tights|pantyhose))\b|内衣|内裤|文胸|胸罩|腰带|裤腰|松紧带|口袋|衣领|领口|袖口|裙底|钻进(?:衣服|衣物|上衣|内衣|内裤|文胸|胸罩|裤腰|口袋|袜子|丝袜|裤袜|裙底)|拉开(?:腰带|松紧|衣领|领口|内衣|文胸|袜口))/iu;
 
-const bilateralPressPattern = /(?:\b(?:sandwich(?:ed|ing)?|sole\s+to\s+sole|between\s+(?:her|his|their|the|two)\s+(?:feet|soles|toes|hands|palms|fingers)|two\s+(?:feet|foot|soles|hands|palms)\b[^.!?\n]{0,35}\b(?:press|rub|wiggle|hold|trap|pin|squeeze|sandwich)|clap(?:ping|ped)?\s+(?:her|him|them)|pin(?:ned|ning)?\s+between)\b|双脚夹|脚底相对|脚掌相对|两脚夹|夹住|夹在(?:两脚|双脚|双手|掌心)之间|双手合拢|夹扁)/iu;
+const bilateralPressPattern = /(?:\b(?:sandwich(?:ed|ing)?|sole\s+to\s+sole|between\s+(?:her|his|their|the|two)\s+(?:feet|soles|hands|palms)|two\s+(?:feet|foot|soles|hands|palms)\b[^.!?\n]{0,35}\b(?:press|rub|wiggle|hold|trap|pin|squeeze|sandwich)|clap(?:ping|ped)?\s+(?:her|him|them)|pin(?:ned|ning)?\s+between)\b|双脚夹|脚底相对|脚掌相对|两脚夹|夹住|夹在(?:两脚|双脚|双手|掌心)之间|双手合拢|夹扁)/iu;
 
-const oralHazardPattern = /(?:\b(?:teeth|tooth|molar|chew(?:s|ing)?|bit(?:e|es|ing)|jaw|tongue|lips?|mouth|palate)\b|牙齿|门牙|臼齿|咀嚼|咬|舌头?|舌面|口腔|嘴唇)/iu;
+const interdigitalCleftPattern = /(?:\b(?:between\s+(?:the\s+)?(?:gap\s+of\s+)?(?:[a-z'’-]+\s+){0,4}(?:big\s+toe|second\s+toe|toes?|fingers?|thumb)|big\s+toe\s+and\s+(?:the\s+)?second\s+toe|toe\s+(?:gap|cleft|crack|crevice)|finger\s+(?:gap|cleft|crevice)|squeez(?:e|es|ing)\s+between\s+[^.!?\n]{0,45}\b(?:toe|toes|finger|fingers))\b|脚趾缝|趾缝|指缝|大脚趾[^。！？；;\n]{0,12}二脚趾|两(?:根)?(?:脚趾|手指)之间|脚趾(?:间|之间)|手指(?:间|之间))/iu;
+
+const oralHazardPattern = /(?:\b(?:teeth|tooth|molar|chew(?:s|ing)?|bit(?:e|es|ing)|jaw|tongue|lips?|mouth|palate|oral\s+cavity|uvula|saliva|drool|lick(?:s|ing|ed)?|throat|gullet|esophagus|swallow(?:s|ing|ed)?|vore)\b|牙齿|门牙|臼齿|咀嚼|咬|舌头?|舌面|舔|舔舐|口腔|嘴里|口中|嘴唇|上颚|悬雍垂|小舌|唾液|口水|喉咙|咽喉|食道|吞|吞咽|咽下)/iu;
+
+const oralSwallowThroatPattern = /(?:\b(?:throat|gullet|esophagus|swallow(?:s|ing|ed)?|uvula|peristalsis|pharynx|vore)\b|喉咙|咽喉|食道|吞|吞咽|咽下|小舌|悬雍垂|蠕动)/iu;
 
 const shrinkingTransformPattern = /(?:\b(?:shrink(?:s|ing)?\s+(?:down|smaller|in\s+real\s+time|gradually|suddenly)|grow(?:s|ing)?\s+(?:bigger|taller|giant|huge|enormous)|oversized\s+cloth(?:es|ing)|clothes?\s+(?:collaps|pool|slip|droop)|shrinking\s+process|growth\s+sequence)\b|正在缩小|慢慢缩小|逐渐缩小|突然缩小|变小过程|缩小过程|正在变大|慢慢变大|巨大化过程|衣服变大|衣服滑落|宽大衣物)/iu;
 
@@ -51,77 +57,99 @@ export const scaleWorldCraftSkill: H3PromptSkill = {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const intent = extractH3ScaleIntent(ctx.sourcePrompt, ctx.supplementalContext);
     const scaleTierLine = millimeterScalePattern.test(text)
-      ? "- Millimeter-scale world (~1–5mm): ordinary micro-textures become monumental terrain—carpet yarn loops act like twisted cables, cotton weave like a coarse rope lattice with waist-high lint, skin pores/fingerprint ridges like rolling hills, a water droplet like a trembling surface-tension boulder, dust motes like drifting snowballs, and gentle drafts like stiff wind."
+      ? "- Millimeter-scale world (~1–5mm): carpet loops act like cables, cotton weave like coarse rope, skin pores/ridges like rolling hills, water droplets like boulders, dust like drifting snowballs, gentle drafts like stiff wind."
       : centimeterScalePattern.test(text)
-        ? "- Centimeter-scale world (match the exact tier—never mix 1mm and 10cm worlds): at ~1–4cm (fingertip/thumb height), shoelaces are climbing ropes, sneaker rims are two-story walls, and palm lifelines loom huge; at ~8–15cm (palm/mug height), a mug or can towers like a silo and keyboard keys are stepping tiles; at ~20–40cm (shoe/shin height), floorboards read as wide flagstones."
-        : "- Scale-tier world calibration (1mm vs 2cm vs 10cm are distinct worlds): match texture magnification, droplet/dust physics, wind sensitivity, and terrain landmarks strictly to the exact visual scale in the reference or brief without inventing arbitrary numbers.";
+        ? "- Centimeter-scale world (never mix 1mm and 10cm): ~1–4cm = shoelaces as climbing ropes, sneaker rims as two-story walls; ~8–15cm = mug as silo, keys as stepping tiles; ~20–40cm = floorboards as flagstones."
+        : "- Scale-tier world calibration (1mm vs 2cm vs 10cm are distinct): match texture scale, droplet/dust physics, wind sensitivity, and landmarks strictly to the visual scale in the reference or brief.";
 
     const lines = [
-      "- Two-person identity isolation & locked handles (WRONG → RIGHT): the tiny human and giant human are TWO SEPARATE PEOPLE. WRONG: writing 'she walks on her thigh', calling the shrunk person 'figure'/'tiny figure'/'figurine', or copying '(age 18)' onto the giant. | RIGHT: keep TWO distinct, scale-explicit handles in every clause—e.g. `the tiny adult woman` (plus 2–3 words of her own look if needed) vs `the giant woman`—and describe her body/silhouette, NEVER the word 'figure'.",
-      "- Positive adult realism & clean macro optics: describe natural adult proportions, slender mature limbs, living skin, flexible clothing, and grounded weight in wide-angle close-focus macro optics with readable deep background (never toy/doll/tilt-shift words or 'not a toy/baby' bans).",
+      "- Two-person identity isolation & Inverse Scale Framing: repeating 'tiny/small/girl' on limbs triggers chibi bias. Put size words on the GIANT/surfaces ('colossal sole', 'towering toe', 'the giant woman') and call the shrunk adult `the scaled-down adult woman` or `the woman in [2-word look]` (NEVER 'tiny girl' or 'figure').",
+      "- Front-loaded 7.5-head adult anatomy lock: anchor balanced 7.5-head tall adult proportions, mature face, slender build, living skin in wide-angle close-focus macro optics (zero bare '18-year-old'/'girl', toy/doll/tilt-shift, or negative bans).",
       ...(ctx.hasReferenceMedia ? [
-        "- Reference localization & seam-healing: find the tiny adult's ACTUAL spot and size in `<Picture 1>` (including corners, thighs, hands, shoes, or folds). Anchor each character briefly (<=1 sentence total—never recite full outfits or room decor) and ground the tiny adult with shared room light, bounce light, and crisp contact shadows directly under moving soles and palms (never mention Photoshop/compositing)."
+        "- Reference localization, grounded Frame-0 contact & anti-cloning: unless asked to fly/fall/jump, treat her as ALREADY grounded at 0.00s with dark contact shadows (never invent floating/dropping); use ONE definite handle ('the ...') per person, exact headcount, and in cropped limb macro name ONLY the visible limb (never put 'the giant woman/face' in background)."
       ] : []),
       scaleTierLine,
-      "- Exact tight ratio & scale-true verbs (WRONG → RIGHT): H3 cannot measure bare numbers ('5 mm', 'keep size unchanged') and inflates loose bounds ('no greater than the span of her thigh'). RIGHT: pin ONE tight ratio against the nearest SMALL giant landmark ('shorter than one front tooth', 'half the length of one giant thumb joint', 'about a quarter the height of her kneecap') matching `<Picture 1>` or the brief; translate normal verbs into scale-true full-body contact (WRONG: 'hugging her tongue' | RIGHT: 'pressing her entire body flat against the towering wet side of the tongue').",
-      "- Gravity, solid contact & co-scaling camera lock: alternating planted footsteps, real climbing holds, and crisp shadows (zero hovering/clipping). Keep ONE giant landmark visible in frame with the tiny adult so both scale together during camera moves (never isolate the tiny adult in an anchorless close-up or echo meta-rules like 'enlarging at identical rate').",
-      "- Psychoacoustic scale sound: crisp dry high-mid tiny footsteps/rustles (zero low-end weight) vs colossal giant sub-bass thuds, low-pass hand/shoe air whooshes, warm breath gusts, and deep room-reverb giant voice."
+      "- Every-beat tight ratio against high-contrast landmarks: pin ONE tight ratio against a nearby small high-contrast landmark (toe edge, nail, knuckle crease, seam) at start, mid, and end; use scale-true full-body contact (e.g. 'pressing her whole body flat against the towering wet tongue side', never 'hugging her tongue').",
+      "- Gravity, solid contact & co-scaling anchor: planted footsteps, crisp contact shadows, and ONE distinct giant landmark (never blank skin) kept in frame during push-ins.",
+      "- Giant cropped-body skeletal integrity (beats missing arms, 3rd leg & fused toes): lock Frame-0 posture (strictly two legs → two five-toed feet, resting arms calm); omit out-of-frame limbs and favor slow single-axis or locked-off camera when heavily foreshortened.",
+      "- Psychoacoustic scale sound: crisp dry high-mid tiny footsteps/rustles vs colossal giant sub-bass thuds, low-pass whooshes, warm breath, and deep room-reverb voice."
     ];
 
     if (ctx.inspectAll || giantHandPattern.test(text)) {
       lines.push(
-        "- Giant hand pickup, pinch, palm scoop & finger nudge (3-stage contact—never merge into fingers): (1) descending hand casts an expanding shadow dimming light on the tiny human; (2) oversized fingerprint whorls and warm skin pads press against clothing or slide flat beside feet with slight pad flattening and cloth compression (zero clipping); (3) gravity-true lift/tilt—pinched legs dangle/kick naturally while hands brace against finger pads, or on a rising palm they bend knees and plant palms into lifelines to balance."
+        "- Giant hand pickup, pinch, palm scoop & finger nudge (3-stage contact): (1) expanding shadow dims light; (2) fingerprint whorls/warm pads press cloth or slide beside feet with pad flattening (zero clipping); (3) gravity-true lift/tilt with legs dangling or knees bent bracing palms into lifelines."
       );
     }
     if (ctx.inspectAll || giantFootPattern.test(text)) {
       lines.push(
-        "- Looming giant foot, shoe & ground-level arrival: anchor the lens near floor level; lead with the expanding overhead shadow, strong low-angle foreshortening up sole/sock/shoe/ankle, subtle floor micro-vibration and stirred dust motes on heel/ball impact, and a bracing stagger against displaced air—paired with deep sub-bass thud and floor creak."
+        "- Giant foot, sole weight-bearing physics & lower-body stability (3 stages): (1) low ground anchor with expanding shadow, dust drift, low-pass air whoosh; (2) soft sole-pad flattening, dermal ridges, arch crease compression, slow deliberate toe curl/spread (calm motion, zero frantic wiggling) + sub-bass thud; (3) strictly two distinct legs/ankles/feet with five natural toes each and steady resting arms."
+      );
+    }
+    if (ctx.inspectAll || footwearInteriorPattern.test(text)) {
+      lines.push(
+        "- Sock tension & enclosed shoe-interior physics: on socks, ribbed knit/sheer nylon stretches taut over flexing toes/arch with heel creases (zero toe clipping). Inside a shoe/boot, ground insole as floor, stitched lining as curved walls, and the ankle collar as the sole directional light opening spilling into a dark closed toe-box with muffled leather/fabric acoustics."
       );
     }
     if (ctx.inspectAll || bilateralPressPattern.test(text)) {
       lines.push(
-        "- Bilateral opposing-plane press / sole-to-sole or palm-to-palm sandwich (explicit 3D planes—never rely on the bare word 'sandwiched'): stage two opposing limbs entering from frame-left and frame-right like two towering vertical soft walls facing each other (e.g., left sole on frame-left facing right sole on frame-right, toes curling softly inward). Hold the scaled-down adult caught inside the narrowing vertical gap between the two opposing skin planes, bracing palms against one sole/palm and back against the opposite sole/palm as both surfaces press, wiggle, and shift gently around them without merging."
+        "- Bilateral sole-to-sole / palm-to-palm sandwich (chirality-safe 90°-inward rotation): name by viewer side ('the giant foot on screen-left' & 'on screen-right', strictly two five-toed feet, clear ankles, steady arms). Both ankles rotate smoothly 90° inward so curved outer edges, arches, heels, and toe profiles close calmly toward each other while keeping her head/upper body visible in the channel."
+      );
+    }
+    if (ctx.inspectAll || interdigitalCleftPattern.test(text)) {
+      lines.push(
+        "- Single-limb interdigital cleft ('between big toe and second toe', chirality-safe): pick ONE single foot by viewer side ('ONLY the giant foot on screen-left' or 'screen-right', keeping the other foot apart); check `<Picture 1>` for that foot's real big-toe side (facing camera, big toe is on the INNER edge toward center frame) and flank her between those two adjacent toes with five natural toes intact."
       );
     }
     if (ctx.inspectAll || clothingGapPattern.test(text)) {
       lines.push(
-        "- Tight clothing, waistband & pocket entry (3D held-open V-gap—beats fabric clipping): NEVER describe 'squeezing through/under closed fabric' (which causes cloth-mesh clipping). Explicitly stage giant fingers pulling the elastic waistband or garment rim clearly outward away from bare skin to form a wide, visible, shaded V-shaped pocket opening; show the scaled-down adult climbing OVER the top elastic rim and stepping/dropping down into that open gap, keeping distinct woven fabric on one vertical side wall and warm bare skin on the opposite wall while the camera looks into or glides inside the open channel."
+        "- Tight clothing, waistband & pocket entry (3D held-open V-gap): never 'squeeze through closed fabric'. Giant fingers pull the elastic waistband/garment/bra/sock rim clearly outward away from skin into a visible shaded V-gap; show her climbing OVER the top elastic rim between woven fabric wall and warm skin wall. Inside, keep single-opening top light fading to a dark closed bottom (zero off-screen giant eyes/looks)."
       );
     }
     if (ctx.inspectAll || bodyTraversalPattern.test(text)) {
       lines.push(
-        `- Giant-body climbing/walking & shifting biological surface physics (${ctx.durationSeconds.toFixed(1)}s): advance sequentially through connected anatomical/clothing landmarks (sole rim → shoelaces → trouser twill seams → knee fold → waistband → knit shirt → shoulder → hair strands; cover 1–2 adjacent zones in short clips). Match grip to material—warm bare skin and soft moist undulating surfaces (such as a moving tongue or breathing torso) dimple visibly beneath planted soles and palms, causing realistic micro-slips and balance shifts that motivate smooth knee-bends into hands-and-knees crawling; cloth seams/yarn loops hook and compress; socks stretch subtly around shoe edges; hair strands part and sway—while the giant reacts as a living body.`
+        `- Giant-body climbing/walking & shifting biological surface physics (${ctx.durationSeconds.toFixed(1)}s): traverse 1–2 adjacent landmarks sequentially; warm skin and shifting moist surfaces (like a moving tongue or breathing torso) dimple under soles/palms, motivating micro-slips or knee-bends into crawling; cloth seams compress naturally.`
       );
     }
-    if (ctx.inspectAll || giantFaceBreathPattern.test(text) || oralHazardPattern.test(text)) {
+    if (ctx.inspectAll || giantFaceBreathPattern.test(text)) {
       lines.push(
-        "- Local-horizon macro framing on giant face/body (anti-face-deformation): at close macro on a giant's face/torso, frame ONLY the local horizon (one colossal blinking eye, curved nose bridge, lip ridge, skin pores)—NEVER squeeze the full face into a macro shot beside a 5mm person. When the full giant face sits in the distant background above far landmarks like toes or soles, keep it high-level (expression and gaze only—zero macro lip lines or nostril pores). Mention warm exhaled breath ruffling hair/sleeves ONLY when the giant leans close or exhales near the tiny subject."
+        "- Local-horizon macro framing on giant face/body (anti-face-deformation): at close macro, frame ONLY the local horizon (one eye, nose bridge, lip ridge); keep distant background faces high-level (expression/gaze only—zero lip lines or nostril pores); mention warm breath ONLY when leaning close."
       );
     }
     if (ctx.inspectAll || oralHazardPattern.test(text)) {
       lines.push(
-        "- Oral interior teeth & chewing spatial layering: when teeth or chewing appear inside the mouth, keep upper and lower rows of towering white enamel teeth clearly separated along the outer/side perimeter walls moving smoothly up and down in rhythmic jaw motion, while the scaled-down adult remains strictly on the central moist undulating tongue ridge, dodging falling food crumbs without intersecting tooth geometry."
+        "- Oral interior teeth & chewing spatial layering, wet mucosal lighting & anti-hallucination: at entrance/looking out, keep teeth ONLY along the outer front perimeter rim while she balances on the central wet pink tongue (glossy papillae, SSS, thin saliva strands); as lips close, narrow frontal daylight smoothly into dim warm translucent glow with resonant wet acoustics. Once deep inside facing inward, follow viewport-only dead-end rules (stop teeth/lips/outside and off-screen giant eyes/looks)."
+      );
+    }
+    if (ctx.inspectAll || oralSwallowThroatPattern.test(text)) {
+      lines.push(
+        "- Throat entry & swallowing mechanics (3 stages): (1) tongue arches upward like a slick ramp toward the dark closed throat past the uvula; (2) wet pink walls contract in ONE slow smooth peristaltic wave (viewport-only, no teeth/lips/eyes); (3) ONE clean camera vector in dim warm SSS light + deep hollow gulp audio."
       );
     }
     if (ctx.inspectAll || shrinkingTransformPattern.test(text)) {
       lines.push(
-        "- Dynamic shrinking/growing transformation: keep surrounding room, furniture, and floor grain 100% rigid and unchanged while ONLY the subject scales smoothly along a continuous trajectory; keep clothing physics explicit (collapsing into oversized pooling folds or scaling smoothly together as requested)."
+        "- Dynamic shrinking/growing transformation: keep room/furniture/floor grain 100% rigid and unchanged while ONLY the subject scales smoothly; state clothing response explicitly (pooling oversized folds or scaling together)."
       );
     }
     if (intent.morphologyChangeRequested) {
-      lines.push("- Preserve the user's explicitly requested stylized/proportion change while still locking relative world scale against visible anchors.");
+      lines.push("- Preserve requested proportion/stylized change while locking relative world scale to visible anchors.");
     }
     return lines.join("\n");
   },
   example: (ctx) => {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     if (bodyTraversalPattern.test(text)) {
-      return "Example (body climb + tactile contact): Close wide-angle macro tracking shot following a fully proportioned adult climber ascending the massive denim trouser leg of a seated giant woman. Fingers hook firmly into thick diagonal indigo twill seams while sneakers press into deep fabric folds with tight contact shadows. Reaching her bare knee, palms press into warm fine-pored skin that dimples faintly under each quick handhold; far above, her torso rises gently with slow breathing as her heavy gaze lowers toward the tug along her leg.";
+      return "Example (body climb + tactile contact): Close wide-angle macro track following a proportioned adult woman climbing a seated giant woman's massive indigo denim leg—fingers hooking thick twill seams, sneakers pressing folds with tight contact shadows, palms dimpling warm knee skin as the giant torso breathes gently above.";
     }
     if (giantHandPattern.test(text)) {
-      return "Example (giant palm scoop + shadow): Low macro shot at tabletop level as a broad moving shadow dims sunlit oak grain over a tiny fully proportioned adult man. A giant woman's open hand glides flat beside him, oversized palm lifelines and warm skin pores looming like terrain; he steps onto her palm with crisp contact shadows under his sneakers. As her massive fingers curl loosely and her wrist lifts smoothly, he bends his knees and braces one palm against the ridged skin to keep balance while a slow warm exhale gently ruffles his hair.";
+      return "Example (giant palm scoop): Low macro on sunlit oak grain as an expanding shadow dims the wood over a proportioned adult man (7.5-head tall). A giant open palm glides flat beside him, ridges looming like terrain; he steps onto the palm with crisp shadows and braces one hand against lifelines as fingers curl loosely and lift.";
     }
-    return "Example (scale anchor + co-scaling camera): In one continuous unbroken low macro shot, positioned in the lower-left foreground on sunlit oak floorboards beside a towering sneaker's rubber sole, a tiny adult woman in a dark sweater and jeans—natural adult head-to-body ratio, room-matched bounce light—stands barely as tall as the white rubber rim. Her sneakers plant firmly with dark contact shadows directly beneath each sole as she takes three alternating steps; as the camera glides smoothly closer, both her small body and the towering rubber sole edge remain framed together in natural shared depth, keeping her full height pinned below the rim.";
+    if (oralHazardPattern.test(text)) {
+      return "Example (oral interior + wet lighting + tongue balance): Unbroken low wide-macro inside a parted giant mouth: a proportioned adult woman (7.5-head tall) balances across the central wet pink tongue ridge, knees bent on glossy papillae as thin saliva strands catch frontal daylight. Towering teeth stay along the outer perimeter rim while the wet palate curves into shadowed throat depth; as lips close, daylight narrows into warm translucent glow with hollow breathing.";
+    }
+    if (giantFootPattern.test(text)) {
+      return "Example (giant foot descent): Unbroken ground-level wide-macro as an expanding shadow sweeps oak planks under a descending giant bare foot—two distinct legs, five natural toes, calm posture. The ball and arch press down with soft-pad flattening, dermal ridges, and a sub-bass thud beside a proportioned adult woman bracing with crisp contact shadows as giant toes curl slowly.";
+    }
+    return "Example (scale anchor + co-scaling): Unbroken low macro in lower-left foreground on sunlit oak planks beside a towering giant sneaker sole: a proportioned adult woman (7.5-head tall, dark sweater/jeans) stands below the white rubber rim, planting sneakers with dark contact shadows for three steps as the camera glides closer keeping her and the sole rim co-framed.";
   }
 };
 
@@ -158,7 +186,7 @@ export const microCameraTransitionsSkill: H3PromptSkill = {
     }
     if (microThirdPersonLowAnglePattern.test(text) || hasScaleIntent(ctx)) {
       lines.push(
-        "- True surface-eye-level low angle & smooth push-in (WRONG → RIGHT): WRONG: teleporting into macro at 0.00s when `<Picture 1>` is wider, or writing bare 'camera flies close' (which tilts H3 into a top-down overhead swoop). | RIGHT: open at `<Picture 1>`'s real framing, glide smoothly forward and downward until the lens settles at the tiny adult's own waist-to-eye height on the surface, tracking horizontally with a slight upward tilt so the tiny adult's sharp body sits in the lower foreground while the giant woman's massive body and distant face rise vertically above with deep readable context. For giant downward POV, frame a subtle giant foreground edge (chin, shoulder, or cupped hands) looking clearly down at the tiny adult."
+        "- True surface-eye-level low angle & smooth push-in (WRONG → RIGHT): WRONG: teleporting into macro at 0.00s when `<Picture 1>` is wider, writing bare 'camera flies close' (tilts H3 overhead), or claiming the giant exits frame while still describing her distant arms/face. | RIGHT: open at `<Picture 1>`'s real framing, glide gently forward and downward to the scaled-down adult's eye height, tracking horizontally with a slight upward tilt so her sharp body sits in the lower foreground while genuinely visible giant landmarks (and upper body/face ONLY if still in frame) stay solidly anchored with unbroken limbs. For giant downward POV, frame one subtle foreground edge (chin, shoulder, or cupped hands)."
       );
     }
     if (hasTransition) {

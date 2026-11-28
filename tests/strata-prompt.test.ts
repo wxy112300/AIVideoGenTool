@@ -9,7 +9,7 @@ import { strataPreparationProfiles } from "../src/core/strata-preparation.js";
 import { createLongVideoLayout } from "../src/core/long-video/layout.js";
 import { createLongVideoScript } from "../src/core/long-video/script.js";
 import { longVideoPromptRequest } from "../src/core/long-video/enhancement.js";
-import { buildStrataPromptRequest, enhancePromptWithStrata, strataImageContent, strataPromptPolicy } from "../electron/services/strata-prompt.js";
+import { buildStrataPromptRequest, clearStrataZoomCropCache, enhancePromptWithStrata, strataImageContent, strataPromptPolicy } from "../electron/services/strata-prompt.js";
 import { withPromptExtensionMedia } from "../electron/services/prompt-extension-media.js";
 import { PromptApplicationService } from "../electron/services/prompt-application-service.js";
 import { PromptRuntimeManager } from "../electron/services/prompt-runtime-manager.js";
@@ -23,7 +23,7 @@ vi.mock("../electron/services/environment.js", async (original) => ({
   ...await original<typeof import("../electron/services/environment.js")>(), scanEnvironment: vi.fn()
 }));
 const roots: string[] = [];
-afterEach(async () => { vi.restoreAllMocks(); await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true }))); });
+afterEach(async () => { clearStrataZoomCropCache(); vi.restoreAllMocks(); await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true }))); });
 beforeEach(() => vi.mocked(scanEnvironment).mockReset());
 const modelId = "strata/qwen3.8-flash-next-iq3_xxs";
 const request: EnhanceRequest = { prompt: "Change the red car to blue.", modelId: "qwen-image-edit", mode: "image-edit", origin: "image-edit" };
@@ -335,13 +335,13 @@ describe("Strata Pack, image and output contracts", () => {
     expect(chat).toMatchObject({ temperature: 1, reasoning: { effort: "medium", budgetTokens: 0 }, automaticOutputBudget: true, contextSize: 32768 });
     expect(chat.messages[0].role).toBe("system");
     const content = chat.messages[1].content as Array<{ type: string; text?: string }>;
-    expect(content.map(part => part.type)).toEqual(["text", "image_url", "text"]);
-    expect(content[0].text).toContain(req.prompt);
-    expect(content[0].text).toContain("exact final");
-    expect(content[0].text).not.toContain("sampled frame");
+    expect(content.map(part => part.type)).toEqual(["image_url", "text", "text"]);
+    expect(content[1].text).toContain(req.prompt);
+    expect(content[1].text).toContain("exact final");
+    expect(content[1].text).not.toContain("sampled frame");
     expect(content[2].text).toContain(`15.00-second ${native ? "T2VA" : mode}`);
-    expect(chat.messages[0].content).toContain("visible NEW segment from 0.00 to 15.00");
-    expect(chat.messages[0].content).toContain(native ? "CONTINUUM CHUNK AUTHORING CONTRACT" : "EXTENSION CONTINUITY CONTRACT");
+    expect(content[1].text).toContain("visible NEW segment from 0.00 to 15.00");
+    expect(content[1].text).toContain(native ? "CONTINUUM CHUNK AUTHORING CONTRACT" : "EXTENSION CONTINUITY CONTRACT");
     expect(result).toContain(`${field}:`);
     if (native || mode === "R2V") expect(result).not.toContain("<Picture 1>");
     else expect(result).toMatch(/^For the target video, at 0.00 seconds/);
@@ -358,12 +358,14 @@ describe("Strata Pack, image and output contracts", () => {
       async filename => ({ type: "image_url", image_url: { url: filename } }));
     expect(chat).toMatchObject({ reasoning: { effort: "medium", budgetTokens: 0 }, maxTokens: 8192 });
     expect(chat.messages[0].role).toBe("system");
-    expect(chat.messages[0].content).toContain("subject_definitions");
-    expect(chat.messages[0].content).toContain("detailed_description");
-    expect(chat.messages[0].content).toContain("attribute_transfer");
-    expect(chat.messages[0].content).toContain("R2V FULL-REFERENCE CONTRACT");
+    expect(chat.messages[0].content).toContain("ROLE (TWO LAYERS):");
+    const content = chat.messages[1].content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+    const tailText = content.filter(part => part.type === "text").map(part => part.text ?? "").join("\n");
+    expect(tailText).toContain("subject_definitions");
+    expect(tailText).toContain("detailed_description");
+    expect(tailText).toContain("attribute_transfer");
+    expect(tailText).toContain("R2V FULL-REFERENCE CONTRACT");
     expect(JSON.stringify(chat.messages)).toContain(req.referenceContext);
-    const content = chat.messages[1].content as Array<{ type: string; image_url?: { url: string } }>;
     expect(content.filter(part => part.type === "image_url").map(part => part.image_url?.url)).toEqual(req.imagePaths);
   });
   it.each([true, false])("makes at most one real-model correction for missing explicit times, success=%s", async success => {
@@ -417,7 +419,8 @@ describe("Strata Pack, image and output contracts", () => {
     const chat = await buildStrataPromptRequest(req, settings, new AbortController().signal, encode);
     expect(encode.mock.calls.map(([filename]) => filename)).toEqual(["first.png", "last.png"]);
     expect(chat.messages[0].role).toBe("system");
-    expect(chat.messages[0].content).toContain("FL2VA keyframe bridge");
+    expect(chat.messages[0].content).toContain("ROLE (TWO LAYERS):");
+    expect(JSON.stringify(chat.messages[1])).toContain("FL2VA keyframe bridge");
     expect(JSON.stringify(chat.messages)).toContain("FINAL TASK");
     expect(chat.maxTokens).toBe(8192);
     expect(JSON.stringify(chat.messages)).toContain("大丈夫？");
@@ -442,9 +445,9 @@ describe("Strata Pack, image and output contracts", () => {
       { layout: "structured", dossier, reasoning: { effort: "medium", budgetTokens: 2048 } });
     expect(chat.messages[0].role).toBe("system");
     const content = chat.messages[1].content as Array<{ type: string; text?: string }>;
-    expect(content.map(part => part.type)).toEqual(["text", "image_url", "text"]);
-    expect(content[0].text).toContain(dossier);
-    expect(content[0].text).toContain(req.prompt);
+    expect(content.map(part => part.type)).toEqual(["image_url", "text", "text"]);
+    expect(content[1].text).toContain(dossier);
+    expect(content[1].text).toContain(req.prompt);
     expect(content[2].text).toContain("FINAL TASK");
     expect(chat).toMatchObject({ maxTokens: 8192, temperature: 1, reasoning: { effort: "medium", budgetTokens: 2048 } });
     expect(settings.promptModelId).toBe(modelId);
@@ -492,8 +495,10 @@ describe("Strata Pack, image and output contracts", () => {
     };
     const chat = await buildStrataPromptRequest(req, settings, new AbortController().signal);
     expect(chat.presencePenalty).toBe(0.2);
-    expect(chat.messages[0].content).toContain("Scale Difference, World Physics & Giant Interaction");
-    expect(chat.messages[0].content).toContain("Camera Threshold Entry & Interior Transition");
+    expect(chat.messages[0].content).toContain("ROLE (TWO LAYERS):");
+    const userPayload = JSON.stringify(chat.messages[1]);
+    expect(userPayload).toContain("Scale Difference, World Physics & Giant Interaction");
+    expect(userPayload).toContain("Camera Threshold Entry & Interior Transition");
     const modelReply = "integrated_multimodal_description: [Shot 1] A fully proportioned adult woman stands beside a towering ceramic cup while the lens glides smoothly forward past the parted rim into a dimly lit curved passage.\noverall_soundscape: Soft room tone.\nnon_diegetic_music: N/A";
     const result = await enhancePromptWithStrata(req, settings, { chat: vi.fn(async () => modelReply) }, new AbortController().signal, vi.fn());
     expect(result).toContain("dimly lit curved passage");
@@ -553,5 +558,159 @@ describe("Strata Pack, image and output contracts", () => {
     const directResult = await enhancePromptWithStrata(req, settings, { chat: directChat }, new AbortController().signal, vi.fn());
     expect(directChat).toHaveBeenCalledOnce();
     expect(directResult).toContain("sunlit floor");
+  });
+
+  it("supports append-only ZOOM_CROP high-res visual inspection while preserving prefix KV cache and 2048 GPU vision budget", async () => {
+    const img = await imageFixture(9);
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
+    const req: EnhanceRequest = {
+      prompt: "Camera moves down to the tiny adult woman standing on the giant woman's bare sole.",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: [img]
+    };
+
+    const built = await buildStrataPromptRequest(req, settings, new AbortController().signal);
+    expect(built.visionTokensPerImage).toBe(2048);
+
+    const seenMessages: unknown[][] = [];
+    const zoomChat = vi.fn(async (body) => {
+      seenMessages.push(structuredClone(body.messages));
+      if (seenMessages.length === 1) {
+        return "<think>The tiny adult woman on the sole is too small to verify her outfit.</think>\nZOOM_CROP: [460, 720, 520, 810]";
+      }
+      return "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\nintegrated_multimodal_description: [Shot 1] In one continuous unbroken shot, the camera glides smoothly down to the tiny adult woman in a dark skirt stepping steadily across the giant woman's bare sole.\noverall_soundscape: Crisp light footsteps against warm skin.\nnon_diegetic_music: N/A";
+    });
+    const fakeCrop = vi.fn(async (imagePath, box) => {
+      expect(imagePath).toBe(img);
+      expect(box).toEqual({ x1: 460, y1: 720, x2: 520, y2: 810 });
+      return { type: "image_url" as const, image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } };
+    });
+
+    const result = await enhancePromptWithStrata(req, settings, { chat: zoomChat }, new AbortController().signal, vi.fn(), undefined, fakeCrop);
+    expect(fakeCrop).toHaveBeenCalledOnce();
+    expect(zoomChat).toHaveBeenCalledTimes(2);
+    expect(seenMessages[0]).toHaveLength(2);
+    expect(seenMessages[1]).toHaveLength(4);
+    expect(seenMessages[1]![0]).toEqual(seenMessages[0]![0]);
+    expect(seenMessages[1]![1]).toEqual(seenMessages[0]![1]);
+    const followUpParts = (seenMessages[1]![3] as { content: Array<{ type: string; text?: string; image_url?: { url: string } }> }).content;
+    expect(followUpParts[0]?.type).toBe("image_url");
+    expect(followUpParts[0]?.image_url?.url).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(followUpParts[1]?.text).toContain("ZOOMED VISUAL INSPECTION CROP (enhancer-only, NOT a new <Picture N> reference)");
+    expect(result).toContain("dark skirt");
+
+    // Second iteration on the SAME unchanged image reuses the cached ZOOM_CROP on Turn 1
+    // (skipping an entire roundtrip) while placing images BEFORE the mutable brief for KV cache reuse.
+    const secondSeen: unknown[][] = [];
+    const secondChat = vi.fn(async (body) => {
+      secondSeen.push(structuredClone(body.messages));
+      return "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\nintegrated_multimodal_description: [Shot 1] In one continuous unbroken shot, the scaled-down adult woman in the dark skirt raises a hand and steps gently forward on the colossal bare sole.\noverall_soundscape: Light dry footsteps against warm skin.\nnon_diegetic_music: N/A";
+    });
+    const secondResult = await enhancePromptWithStrata(
+      { ...req, prompt: "Camera stays low while the tiny adult woman waves and steps forward on the giant woman's bare sole." },
+      settings,
+      { chat: secondChat },
+      new AbortController().signal,
+      vi.fn(),
+      undefined,
+      fakeCrop
+    );
+    expect(secondChat).toHaveBeenCalledOnce();
+    expect(fakeCrop).toHaveBeenCalledOnce();
+    const secondUserParts = (secondSeen[0]![1] as { content: Array<{ type: string; text?: string; image_url?: { url: string } }> }).content;
+    expect(secondUserParts.map((part) => part.type)).toEqual(["image_url", "image_url", "text", "text"]);
+    expect(secondUserParts[1]?.image_url?.url).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(secondUserParts[2]?.text).toContain("CACHED HIGH-RES ZOOM CROP");
+    expect(secondResult).toContain("raises a hand");
+  });
+
+  it("runs a single silent Layer-2 quality repair pass only when concrete H3 defects leak, and adds zero calls on clean output", async () => {
+    const img = await imageFixture(11);
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
+    const req: EnhanceRequest = {
+      prompt: "tiny girl(note: age 18, NOT a figure) walking on giant girl's bare sole while the giant face is in the far background",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: [img]
+    };
+
+    const repairedSeen: unknown[][] = [];
+    const repairChat = vi.fn(async (body) => {
+      repairedSeen.push(structuredClone(body.messages));
+      if (repairedSeen.length === 1) {
+        return [
+          "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+          "integrated_multimodal_description:",
+          "[Shot 1] The camera Push In on the tiny girl (NOT a figure) with tiny legs and tiny feet walking across the giant 18-year-old woman's bare sole while fine vertical lip lines glint on the distant smiling giant face in the far background.",
+          "overall_soundscape:",
+          "Soft footsteps. No music.",
+          "non_diegetic_music:",
+          "N/A"
+        ].join("\n");
+      }
+      return [
+        "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+        "integrated_multimodal_description:",
+        "[Shot 1] In one continuous unbroken shot, the camera pushes in smoothly toward the scaled-down adult woman—balanced 7.5-to-8-head tall adult proportions—as she steps firmly across the colossal bare sole while the giant woman's distant face looks calmly down from the far background.",
+        "overall_soundscape:",
+        "Crisp light footsteps against warm skin beneath quiet room ambience.",
+        "non_diegetic_music:",
+        "N/A"
+      ].join("\n");
+    });
+
+    const fixed = await enhancePromptWithStrata(req, settings, { chat: repairChat }, new AbortController().signal, vi.fn());
+    expect(repairChat).toHaveBeenCalledTimes(2);
+    expect(repairedSeen[1]).toHaveLength(4);
+    expect(repairedSeen[1]![0]).toEqual(repairedSeen[0]![0]);
+    expect(repairedSeen[1]![1]).toEqual(repairedSeen[0]![1]);
+    expect(String((repairedSeen[1]![3] as { content: string }).content)).toContain("SILENT QUALITY REPAIR");
+    expect(fixed).toContain("7.5-to-8-head tall adult proportions");
+    expect(fixed).not.toContain("NOT a figure");
+    expect(fixed).not.toContain("fine vertical lip lines");
+  });
+
+  it("keeps [static system + image] KV prefix byte-identical across brief edits that swap active skills on the same reference image", async () => {
+    const img = await imageFixture(19);
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "medium" as const };
+    const footChat = await buildStrataPromptRequest({
+      prompt: "tiny adult woman stands between big toe and second toe of giantess bare foot, then turns around",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: [img]
+    }, settings, new AbortController().signal);
+    const mouthBraChat = await buildStrataPromptRequest({
+      prompt: "tiny adult woman stands on tongue as camera flies deep into giant mouth and throat, then slips inside bra",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: [img]
+    }, settings, new AbortController().signal);
+
+    // System prompt is 100% static across different active skills (Strata --prompt-cache-root hits permanently)
+    expect(footChat.messages[0]).toEqual(mouthBraChat.messages[0]);
+    expect(String(footChat.messages[0]!.content).length).toBeLessThan(3500);
+    // Image part immediately follows static system prompt and is byte-identical across edits
+    const footParts = footChat.messages[1]!.content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+    const mouthParts = mouthBraChat.messages[1]!.content as Array<{ type: string; text?: string; image_url?: { url: string } }>;
+    expect(footParts[0]).toEqual(mouthParts[0]);
+    expect(footParts[0]?.type).toBe("image_url");
+    // Dynamic matched skills appear AFTER the image in the user turn (recency position)
+    expect(footParts[1]?.text).toContain("<active_skills>");
+    expect(footParts[1]?.text).toContain("Single-limb interdigital cleft");
+    expect(mouthParts[1]?.text).toContain("<active_skills>");
+    expect(mouthParts[1]?.text).toContain("Viewport-only rule (beats eyeballs sprouting inside cavities/clothes)");
   });
 });

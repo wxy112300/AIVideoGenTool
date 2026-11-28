@@ -1,5 +1,6 @@
 import type { Translate } from "../../i18n.js";
 import { uiKeys } from "../../i18n-keys.js";
+import { H3_CONTINUUM_RECOMMENDED_VERSION } from "./nodes.js";
 
 const requirementKeys: Readonly<Record<string, string>> = {
   "comfyui-gguf": uiKeys.nodeRequirement.comfyuiGguf,
@@ -19,5 +20,7 @@ const requirementKeys: Readonly<Record<string, string>> = {
 
 export function localizeNodeRuntimeRequirement(id: string, fallback: string, t: Translate): string {
   const key = requirementKeys[id];
-  return key && fallback ? t(key) : fallback;
+  if (!key || !fallback) return fallback;
+  return id === "h3-continuum" || id === "local-video-studio-h3-av"
+    ? t(key, { continuumVersion: H3_CONTINUUM_RECOMMENDED_VERSION }) : t(key);
 }

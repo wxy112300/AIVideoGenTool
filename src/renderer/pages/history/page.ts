@@ -27,6 +27,7 @@ import {
   historyBatchCommonTags
 } from "../../../core/history-batch";
 import { historyVideoPrompt } from "../../../core/history-video";
+import { countPromptWords } from "../../../core/prompt-count";
 import {
   h3MotionContextHistoryFileForPath,
   isH3MotionContextHistoryFile
@@ -56,6 +57,7 @@ export interface HistoryPageViewModel {
   historyLayout: HistoryPageLayout;
   historyFilter: HistoryFilterState;
   historyFilterPanelOpen: boolean;
+  historyFilterMoreOpen?: boolean;
   historyFilterTagMode?: HistoryFilterTagMode;
   historyBatchMode?: boolean;
   historyBatchSelectedIds?: ReadonlyArray<string>;
@@ -821,7 +823,11 @@ export function renderHistoryDetailPage(
       }, options)}
     </section>
       <article class="panel history-record history-detail-prompt">
-        <div class="history-record-heading"><h2>${options.t(uiKeys.history.page.promptHeading)}</h2><span class="history-prompt-meta">${version.promptVersion == null && asset.promptVersion == null ? "" : options.t(uiKeys.history.version, { version: version.promptVersion ?? asset.promptVersion ?? 0 })}${performanceStats?.h3TokenCount == null ? "" : ` · ${performanceStats.h3TokenCount} tokens`}</span><button class="ghost button-with-icon" data-copy-prompt>${options.icon("copy")}${options.t(uiKeys.history.page.copyPrompt)}</button></div>
+        <div class="history-record-heading"><h2>${options.t(uiKeys.history.page.promptHeading)}</h2><span class="history-prompt-meta">${[
+          version.promptVersion == null && asset.promptVersion == null ? "" : options.t(uiKeys.history.version, { version: version.promptVersion ?? asset.promptVersion ?? 0 }),
+          countPromptWords(executionPrompt) > 0 ? options.t(uiKeys.history.page.wordCountValue, { count: countPromptWords(executionPrompt) }) : "",
+          performanceStats?.h3TokenCount == null ? "" : `${performanceStats.h3TokenCount} tokens`
+        ].filter(Boolean).join(" · ")}</span><button class="ghost button-with-icon" data-copy-prompt>${options.icon("copy")}${options.t(uiKeys.history.page.copyPrompt)}</button></div>
         <div class="history-prompt-scroll" tabindex="0" aria-label="${options.t(uiKeys.history.page.fullPrompt)}"><p class="history-prompt">${options.escapeHtml(executionPrompt)}</p></div>
         ${promptHistory ? `<details class="history-record-disclosure"><summary>${options.t(uiKeys.history.page.promptHistory)}</summary>${promptHistory}</details>` : ""}
       </article>
@@ -832,6 +838,7 @@ export function renderHistoryDetailPage(
         ${videoRecordHeading(options.t(uiKeys.history.page.generation), "cpu", options, options.escapeHtml(options.modelName(version.modelId)))}
         ${videoRecordStats([
           ...(version.kind === "original" ? [[options.t(uiKeys.history.page.samplingSteps), version.steps ?? options.t(uiKeys.history.page.workflowDefault)] as [string, string | number]] : []),
+          ...(countPromptWords(executionPrompt) > 0 ? [[options.t(uiKeys.history.page.wordCount), countPromptWords(executionPrompt)] as [string, string | number]] : []),
           ...(performanceStats?.h3TokenCount == null ? [] : [[options.t(uiKeys.history.page.tokenCount), performanceStats.h3TokenCount] as [string, string | number]]),
           [options.t(uiKeys.history.page.promptVersion), version.promptVersion ?? asset.promptVersion ?? options.t(uiKeys.history.detail.legacyNotSaved)]
         ], options)}
@@ -1003,7 +1010,7 @@ export function renderImageHistoryDetailPage(
         <section class="history-side-zone history-side-danger">${imageDeleteProjectAction}</section>
       </aside>
     </section>
-    ${version.kind === "source" ? "" : `<article class="panel history-record history-detail-prompt"><div class="history-record-heading"><h2>${options.t(uiKeys.history.page.editRequirements)}</h2><button class="secondary button-with-icon" data-copy-image-prompt>${options.icon("copy")}${options.t(uiKeys.history.page.copyPrompt)}</button></div><div class="history-prompt-scroll" tabindex="0" aria-label="${options.t(uiKeys.history.page.editRequirements)}"><p class="history-prompt">${options.escapeHtml(version.prompt || options.t(uiKeys.history.page.unsavedEditPrompt))}</p></div></article>`}
+    ${version.kind === "source" ? "" : `<article class="panel history-record history-detail-prompt"><div class="history-record-heading"><h2>${options.t(uiKeys.history.page.editRequirements)}</h2>${countPromptWords(version.prompt || "") > 0 ? `<span class="history-prompt-meta">${options.t(uiKeys.history.page.wordCountValue, { count: countPromptWords(version.prompt || "") })}</span>` : ""}<button class="secondary button-with-icon" data-copy-image-prompt>${options.icon("copy")}${options.t(uiKeys.history.page.copyPrompt)}</button></div><div class="history-prompt-scroll" tabindex="0" aria-label="${options.t(uiKeys.history.page.editRequirements)}"><p class="history-prompt">${options.escapeHtml(version.prompt || options.t(uiKeys.history.page.unsavedEditPrompt))}</p></div></article>`}
     <section class="history-record-section" aria-labelledby="history-generation-record-title">
       <div class="history-record-section-heading"><h2 id="history-generation-record-title">${options.t(uiKeys.history.page.generationRecord)}</h2><span class="history-record-section-meta">${options.t(uiKeys.history.version, { version: version.versionNumber })} · ${options.escapeHtml(version.kind === "source" ? options.t(uiKeys.history.card.originalImage) : options.modelName(version.modelId))}</span></div>
       <section class="history-record-grid image-history-record-grid" data-history-record-flow>

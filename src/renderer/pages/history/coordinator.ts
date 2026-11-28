@@ -228,6 +228,7 @@ export function createHistoryWorkspaceCoordinator(
     getHistoryLayout: () => historyLayoutController.getLayout(),
     getHistoryFilter: () => deps.ui.historyFilter,
     isHistoryFilterPanelOpen: () => deps.ui.historyFilterPanelOpen,
+    isHistoryFilterMoreOpen: () => deps.ui.historyFilterMoreOpen,
     getHistoryFilterTagMode: () => deps.ui.historyFilterTagMode,
     isHistoryBatchMode: () => deps.ui.historyBatchMode,
     getHistoryBatchSelectedIds: () => deps.ui.historyBatchSelectedIds,
@@ -339,8 +340,8 @@ export function createHistoryWorkspaceCoordinator(
     setHistoryKind: (kind) => {
       deps.setHistoryKind(kind);
       clearBatchSelection();
-      if (kind === "image" && deps.ui.historyFilter.minDuration !== null) {
-        deps.ui.historyFilter = normalizeHistoryFilter({ ...deps.ui.historyFilter, minDuration: null });
+      if (kind === "image" && (deps.ui.historyFilter.minDuration !== null || Boolean(deps.ui.historyFilter.promptSource))) {
+        deps.ui.historyFilter = normalizeHistoryFilter({ ...deps.ui.historyFilter, minDuration: null, promptSource: undefined });
       }
     },
     clearBatchSelection,
@@ -423,6 +424,10 @@ export function createHistoryWorkspaceCoordinator(
         getPanelOpen: () => deps.ui.historyFilterPanelOpen,
         setPanelOpen: (open) => {
           deps.ui.historyFilterPanelOpen = open;
+        },
+        getMoreOpen: () => deps.ui.historyFilterMoreOpen,
+        setMoreOpen: (open) => {
+          deps.ui.historyFilterMoreOpen = open;
         },
         getTagMode: () => deps.ui.historyFilterTagMode,
         setTagMode: (mode) => {

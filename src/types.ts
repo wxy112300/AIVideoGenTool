@@ -58,11 +58,14 @@ export interface ComfyRuntimeState {
 
 export type UiLocale = "zh-CN" | "zh-TW" | "en-US";
 
+export type PromptSource = "original" | "enhanced";
+
 export interface PromptVersion {
   id: string;
   label: string;
   text: string;
   createdAt: string;
+  source?: PromptSource;
   autoPromptSeedId?: string;
 }
 
@@ -694,6 +697,7 @@ export interface GenerationQueueTask extends VideoQueueTaskBase {
   taskType: "generation";
   prompt: string;
   promptVersion: number;
+  promptSource?: PromptSource;
   h3ReferenceSlots?: H3ReferenceSlot[];
   h3TimedGuides?: H3TimedGuide[];
   startImagePath: string;
@@ -965,6 +969,7 @@ export interface ExtensionQueueTask extends VideoQueueTaskBase {
   taskType: "extension";
   prompt: string;
   promptVersion: number;
+  promptSource?: PromptSource;
   sourceVideoPath: string;
   sourceVideoDuration: number;
   trimStartSeconds: number;
@@ -1430,6 +1435,7 @@ export interface AssetVersion {
   height: number;
   duration: number;
   promptVersion?: number;
+  promptSource?: PromptSource;
   steps?: H3StepCount;
   attentionMode?: Settings["h3AttentionMode"];
   h3SparseAttentionMode?: H3SparseAttentionMode;
@@ -1571,6 +1577,7 @@ export interface HistoryAsset {
   frameInterpolation?: Draft["frameInterpolation"];
   ratio?: Draft["ratio"];
   promptVersion?: number;
+  promptSource?: PromptSource;
   attentionMode?: Settings["h3AttentionMode"];
   h3SparseAttentionMode?: H3SparseAttentionMode;
   h3RuntimeMode?: H3RuntimeMode;
