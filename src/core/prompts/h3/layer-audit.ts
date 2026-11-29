@@ -601,7 +601,7 @@ export function auditH3Layer2Output(
       && !/\b(?:child|kid|toddler|baby|chibi)\b/iu.test(options.sourcePrompt);
     if (wantsShrunkAdult) {
       const chibiSpamMatches = mainText.match(/\b(?:tiny\s+girl|(?:tiny|small|little)\s+(?:legs?|feet|foot|arms?|hands?|body|soles?|head|steps?|stance))\b/giu) ?? [];
-      if (/\btiny\s+girl\b/iu.test(mainText) || chibiSpamMatches.length >= 4) {
+      if (/\btiny\s+girl\b/iu.test(mainText) || chibiSpamMatches.length >= 6) {
         issues.push({
           layer: "layer2-h3",
           code: "l2-tiny-token-chibi-spam",
@@ -628,9 +628,77 @@ export function auditH3Layer2Output(
 }
 
 /**
+ * Zero-millisecond deterministic local sanitizer for purely mechanical surface slips
+ * (copied 'Viewport-only.' header, 'small/smaller/tiny figure' noun slip, or stray
+ * shorthand timestamps / 'No music.' inside overall_soundscape). Fixing these locally
+ * avoids burning an extra 40-80s LLM repair roundtrip and prevents repair-pass brevity loss.
+ */
+export function sanitizeH3Layer2MechanicalSlips(
+  output: string,
+  options: H3Layer2AuditOptions = {}
+): string {
+  const mode = options.mode ?? "T2VA";
+  const mainField = mode === "R2V" ? "detailed_description" : "integrated_multimodal_description";
+  const mainHeaderPattern = new RegExp(`(${mainField}:\\s*)([\\s\\S]*?)(?=\\noverall_soundscape:|$)`, "i");
+  const soundHeaderPattern = /(overall_soundscape:\s*)([\s\S]*?)(?=\nnon_diegetic_music:|$)/i;
+
+  let next = output;
+  next = next.replace(mainHeaderPattern, (_full, head: string, body: string) => {
+    let cleaned = body
+      .replace(/(?:^|(?<=[\s:]))Viewport-only[.:;,\s-]+/giu, "")
+      .replace(/\b(?:a\s+)?(?:tiny|smaller?|little|miniature)\s+figure\b/giu, (match) =>
+        /^a\s+/iu.test(match) ? "a scaled-down adult" : "scaled-down adult"
+      );
+    // Clean any double spaces left behind without touching intentional newlines.
+    cleaned = cleaned.replace(/[ \t]{2,}/gu, " ");
+    return `${head}${cleaned}`;
+  });
+
+  next = next.replace(soundHeaderPattern, (_full, head: string, body: string) => {
+    let cleaned = body
+      .replace(/\b(?:At|From|Past|By|Around)\s+\d+(?:\.\d+)?\s*s\s*,?\s*/giu, "")
+      .replace(/\b\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*s\s*[:：,，]?\s*/giu, "")
+      .replace(/\d+(?:\.\d+)?\s*至\s*\d+(?:\.\d+)?\s*秒\s*[:：,，]?\s*/gu, "")
+      .replace(/(?:^|\s)No\s+music\.?(?=\s|$)/giu, "")
+      .replace(/[ \t]{2,}/gu, " ")
+      .trim();
+    if (!cleaned) cleaned = body.trim();
+    return `${head}${cleaned}`;
+  });
+
+  return next;
+}
+
+const severeH3Layer2RepairCodes = new Set<string>([
+  "l2-leak-worksheet",
+  "l2-leak-skill-heading",
+  "l2-leak-wrong-right",
+  "l2-leak-meta-boilerplate",
+  "l2-literal-named-speaker",
+  "l2-ungrammatical-camera-token",
+  "l2-legacy-hailuo-bracket-tag",
+  "l2-negative-channel-leak",
+  "l2-impossible-shortcut-clipping",
+  "l2-distant-face-macro-hallucination",
+  "l2-enclosed-offscreen-eyes",
+  "l2-main-missing-shot1-start",
+  "l2-unexpected-multi-shot",
+  "l2-cross-character-age-bleed",
+  "l2-tiny-token-chibi-spam",
+  "l2-unrequested-floating-drop"
+]);
+
+/** Only trigger a 2nd LLM turn for genuine semantic/structural H3 defects that local cleanup cannot fix. */
+export function filterSevereH3Layer2RepairIssues(
+  issues: readonly H3LayerAuditIssue[]
+): H3LayerAuditIssue[] {
+  return issues.filter((issue) => severeH3Layer2RepairCodes.has(issue.code));
+}
+
+/**
  * Build a concise, single-turn silent repair prompt for Strata when the live
- * Layer-2 audit catches concrete MiniMax H3 contract violations (chibi spam,
- * distant-face macro hallucinations, negative/toy/worksheet leaks, etc.).
+ * Layer-2 audit catches severe MiniMax H3 contract violations (chibi spam,
+ * distant-face macro hallucinations, enclosed off-screen eyes, negative/worksheet leaks, etc.).
  */
 export function strataH3Layer2RepairInstruction(
   issues: readonly H3LayerAuditIssue[]
@@ -638,9 +706,9 @@ export function strataH3Layer2RepairInstruction(
   if (!issues.length) return "";
   const bullets = issues.slice(0, 6).map((issue) => `- [${issue.code}] ${issue.message}`);
   return [
-    "SILENT QUALITY REPAIR: The candidate H3 prompt triggered these concrete MiniMax H3 defects:",
+    "SILENT QUALITY REPAIR: The candidate H3 prompt triggered these severe MiniMax H3 defects:",
     ...bullets,
-    "Rewrite ONLY what is needed to fix every listed defect while preserving all valid actions, camera trajectory, timing, exact dialogue tags, reference labels, and soundscape.",
+    "Fix ONLY the listed defects while KEEPING the FULL cinematic word count, rich body/surface/camera/audio detail, and EVERY chronological timestamp anchor—NEVER shorten, summarize, or drop timestamps during repair.",
     "Output the COMPLETE corrected H3 prompt directly starting with the exact required alignment/field skeleton (zero commentary, zero markdown fences, zero negative phrases)."
   ].join("\n");
 }

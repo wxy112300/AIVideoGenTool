@@ -712,5 +712,39 @@ describe("Strata Pack, image and output contracts", () => {
     expect(footParts[1]?.text).toContain("Single-limb interdigital cleft");
     expect(mouthParts[1]?.text).toContain("<active_skills>");
     expect(mouthParts[1]?.text).toContain("Viewport-only rule (beats eyeballs sprouting inside cavities/clothes)");
+    // Target length & chronological timestamp guidance live in the recency task block (not buried before skills)
+    expect(footParts[2]?.text).toContain("TARGET LENGTH & TIMELINE PROGRESSION");
+    expect(footParts[2]?.text).toContain("explicit increasing timestamps");
+  });
+
+  it("sanitizes mechanical surface slips locally in 0ms without triggering an extra LLM repair turn", async () => {
+    const img = await imageFixture(23);
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
+    const req: EnhanceRequest = {
+      prompt: "tiny adult woman climbs inside giantess clothing waistband",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: [img]
+    };
+    const singleTurnChat = vi.fn(async () => [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] 6.08–8.10s: Viewport-only. She becomes a smaller figure walking deeper along the dark channel between warm skin and ribbed fabric.",
+      "overall_soundscape:",
+      "At 0s muffled sub-bass rumbles. From 2s soft footsteps rustle against fabric. No music.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n"));
+
+    const cleaned = await enhancePromptWithStrata(req, settings, { chat: singleTurnChat }, new AbortController().signal, vi.fn());
+    expect(singleTurnChat).toHaveBeenCalledOnce();
+    expect(cleaned).not.toContain("Viewport-only");
+    expect(cleaned).not.toContain("smaller figure");
+    expect(cleaned).toContain("scaled-down adult");
+    expect(cleaned).not.toContain("At 0s");
+    expect(cleaned).not.toContain("No music");
   });
 });

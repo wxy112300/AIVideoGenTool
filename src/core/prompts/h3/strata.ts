@@ -122,7 +122,8 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
   const activeSkills = selectH3PromptSkills(skillContext);
   const activeSkillIds = activeSkills.map((skill) => skill.id);
   const skillsBlock = formatH3PromptSkills(activeSkills, skillContext, { maxExamples: 1 });
-  const unloadedCatalogSkills = hasReferenceMedia ? unloadedH3SkillCatalog(activeSkillIds, false) : [];
+  // Avoid tempting Qwen into an unnecessary Turn-1 LOAD_SKILLS roundtrip when 4+ specialized skills are already active.
+  const unloadedCatalogSkills = hasReferenceMedia && activeSkills.length < 4 ? unloadedH3SkillCatalog(activeSkillIds, false) : [];
   const unloadedSkillIds = unloadedCatalogSkills.map((skill) => skill.id);
   const attachedImageCount = request.imagePaths?.filter(Boolean).length || (request.imagePath ? 1 : 0) || (request.extensionSource ? 1 : 0);
   const lazyCatalogBlock = unloadedSkillIds.length ? formatH3SkillCatalogForLazyLoad(activeSkillIds, false) : "";
@@ -130,11 +131,14 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
 
   const wordRange = strataH3WordGuidance(mode, duration, preset, source);
   const detailedExpansionRule = preset === "detailed-cinematic"
-    ? " Expand EVERY requested beat with concrete anticipation, balance/weight transfer, limb mechanics, surface response, reaction, smooth camera motion, and synced sound."
+    ? " Develop EVERY user-requested beat into rich, full-bodied cinematic execution—anticipation, balance and weight transfer, limb/footwork mechanics, surface/skin/fabric response, subtle reaction, smooth continuous camera travel, and causally synced sound—NEVER compress into a short summary."
+    : "";
+  const timestampGuidance = preset === "detailed-cinematic" || duration >= 7
+    ? ` Mark chronological phase progression clearly with explicit increasing timestamps spanning 0.00s through key action transitions to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (e.g. 0.00–2.50s / 2.50–6.00s / 6.00–${duration.toFixed(2)}s or 'At 2.5s ...'), while keeping motion continuous.`
     : "";
   const densityLine = language === "en"
-    ? `Target length (advisory): ~${wordRange.min}–${wordRange.max} English words for ${duration.toFixed(2)}s.${detailedExpansionRule} Spend >=80% on action, contact, camera, and sound.`
-    : `Target length (advisory): ~${Math.round(wordRange.min * 1.8)}–${Math.round(wordRange.max * 1.8)} Chinese chars for ${duration.toFixed(2)}s.${detailedExpansionRule} Spend >=80% on action, contact, camera, and sound.`;
+    ? `TARGET LENGTH & TIMELINE PROGRESSION (must follow): write ~${wordRange.min}–${wordRange.max} rich grounded English words in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance} Spend >=80% on active motion, contact, camera, and sound.`
+    : `TARGET LENGTH & TIMELINE PROGRESSION (must follow): write ~${Math.round(wordRange.min * 1.8)}–${Math.round(wordRange.max * 1.8)} rich grounded Chinese characters in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance} Spend >=80% on active motion, contact, camera, and sound.`;
 
   // 100% STATIC immutable system prefix so Strata's --prompt-cache-root AND
   // [system + image(s)] KV prefix stay cached across brief edits, skill swaps, and repair turns.
@@ -168,14 +172,13 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
       shotPolicyLine,
       h3DurationPlan(mode, duration, preset, duration),
       strataModeContract(mode, duration, native, Boolean(request.extensionSource), request.continuumPreviousChunk, request.referenceContext),
-      densityLine,
       "Required output skeleton (exact English ASCII headings once; alignment line ONLY at top; start `integrated_multimodal_description:` directly with `[Shot 1] `):",
       h3PromptSectionSkeleton(mode, duration, native),
       "</mode_contract>"
     ].filter(Boolean).join("\n"),
-    skillsBlock ? `<active_skills>\n${skillsBlock}\n</active_skills>` : "",
     lazyCatalogBlock,
-    zoomCatalogBlock
+    zoomCatalogBlock,
+    skillsBlock ? `<active_skills>\n${skillsBlock}\n</active_skills>` : ""
   ].filter(Boolean).join("\n\n");
 
   const contract = [systemContract, dynamicRules].filter(Boolean).join("\n\n");
@@ -210,6 +213,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
 
   const task = [
     worksheet,
+    densityLine,
     `FINAL TASK: Write ONLY the final ${duration.toFixed(2)}-second ${mode} H3 prompt starting with the exact required alignment/field skeleton.`,
     h3PromptOutputLanguageInstruction(request, { uiLocale: settings.uiLocale, promptLanguage: language }),
     "Keep dialogue, lyrics, and visible text verbatim in their original language (English language tag inside `<d>[Chinese] ...</d>`)."

@@ -16,7 +16,12 @@ import {
   type StrataNormalizedBox
 } from "../../src/core/strata-vision-crop.js";
 import { cropImageForStrataZoom, type StrataImageCropper } from "./strata-vision-crop.js";
-import { auditH3Layer2Output, strataH3Layer2RepairInstruction } from "../../src/core/prompts/h3/layer-audit.js";
+import {
+  auditH3Layer2Output,
+  filterSevereH3Layer2RepairIssues,
+  sanitizeH3Layer2MechanicalSlips,
+  strataH3Layer2RepairInstruction
+} from "../../src/core/prompts/h3/layer-audit.js";
 import { missingH3SourceTimepoints } from "../../src/core/h3-timing.js";
 import { h3ShotPolicyForRequest, h3TimelineDurationForRequest } from "../../src/core/h3-auto-prompter.js";
 import { normalizeStrataH3PromptOutput, unwrapH3ModelOutput } from "../../src/core/h3-prompt.js";
@@ -318,16 +323,25 @@ export async function enhancePromptWithStrata(
         if (remaining.length) throw new StrataPromptValidationError(t(uiKeys.strataPrompt.timesStillMissing, { times: remaining.join(t(uiKeys.nodeInstaller.listSeparator)) }));
       }
     }
-    // Sub-millisecond live Layer-2 quality guard: zero overhead when clean; at most 1 silent
-    // prefix-cached repair turn when concrete MiniMax H3 defects (chibi spam, distant-face
-    // macro hallucinations, negative/toy/worksheet leaks, etc.) are detected.
+    // Sub-millisecond live Layer-2 quality guard:
+    // 1) Fix mechanical surface slips locally in 0ms (no extra LLM roundtrip, zero brevity loss);
+    // 2) Only run at most 1 prefix-cached silent repair turn when severe semantic/structural H3 defects remain.
     if (chat.messages[0]?.role === "system" && prepared.mode === "h3-vision" && prepared.promptStrategy !== "targeted-revision") {
       const h3Mode = h3PromptModeForRequest(prepared);
       const source = stripPromptAnnotations(prepared.prompt);
       const allowMultiShot = h3ShotPolicyForRequest(prepared) === "allow-multiple";
+      const sanitized = sanitizeH3Layer2MechanicalSlips(result, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
+      if (sanitized !== result) {
+        try {
+          result = validatedOutput(sanitized, request, settings.uiLocale);
+        } catch {
+          // Keep original validated result if sanitization ever alters envelope boundaries.
+        }
+      }
       const audit = auditH3Layer2Output(result, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
-      if (!audit.passed) {
-        const repairPrompt = strataH3Layer2RepairInstruction(audit.issues);
+      const severeIssues = filterSevereH3Layer2RepairIssues(audit.issues);
+      if (severeIssues.length) {
+        const repairPrompt = strataH3Layer2RepairInstruction(severeIssues);
         if (repairPrompt) {
           onProgress("generating", null, t(uiKeys.strataPrompt.generating));
           const repairChat: StrataChatRequest = {
@@ -339,12 +353,16 @@ export async function enhancePromptWithStrata(
             ]
           };
           try {
-            const repairedOutput = await owner.chat(repairChat, signal, undefined, (tokens) =>
-              onProgress("generating", null, t(uiKeys.strataPrompt.repairBudget, { tokens })));
+            const repairedOutput = await runChatTurn(repairChat, t(uiKeys.strataPrompt.generating));
             signal.throwIfAborted();
-            const repairedResult = validatedOutput(repairedOutput, request, settings.uiLocale);
+            const repairedCandidate = sanitizeH3Layer2MechanicalSlips(
+              validatedOutput(repairedOutput, request, settings.uiLocale),
+              { mode: h3Mode, sourcePrompt: source, allowMultiShot }
+            );
+            const repairedResult = validatedOutput(repairedCandidate, request, settings.uiLocale);
             const repairedAudit = auditH3Layer2Output(repairedResult, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
-            if (repairedAudit.issues.length < audit.issues.length) {
+            const repairedSevere = filterSevereH3Layer2RepairIssues(repairedAudit.issues);
+            if (repairedSevere.length < severeIssues.length) {
               result = repairedResult;
             }
           } catch (error) {
