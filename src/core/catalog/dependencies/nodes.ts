@@ -46,11 +46,11 @@ export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.4.9";
 export const MINIMAX_H3_PROMPT_WRITER_REVISION = "be692a495ac347634fef9334502477c93f2ba86e";
 export const MULTIMODAL_PROMPT_NODES_MINIMUM_VERSION = "1.0.15";
 export const H3_MOTION_CONTEXT_MINIMUM_VERSION = "0.3.1";
-export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.7.1";
+export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.8.0";
 export const H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION = COMFYUI_RECOMMENDED_VERSION;
 export const H3_SLA_ATTENTION_MINIMUM_VERSION = "1.3.8";
-export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.8";
-export const H3_SLA_ATTENTION_REVISION = "b4570da666c991f8f1661dc0f6b84c550eba29e8";
+export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.10";
+export const H3_SLA_ATTENTION_REVISION = "f30339eb697c5d82ff227eac209bda0538122520";
 export const H3_MEMORY_MINIMUM_VERSION = "0.2.16";
 export const H3_MEMORY_RECOMMENDED_VERSION = "0.2.20";
 export const H3_MEMORY_LATEST_VERSION = H3_MEMORY_RECOMMENDED_VERSION;
@@ -440,8 +440,17 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   minimumVersion: H3_MOTION_CONTEXT_MINIMUM_VERSION,
   recommendedVersion: H3_MOTION_CONTEXT_RECOMMENDED_VERSION,
   latestVersion: H3_MOTION_CONTEXT_RECOMMENDED_VERSION,
-  runtimeRequirement: "v0.7.1 需要 ComfyUI 0.34.0+、Python 3.10+；旧核心保留 v0.3.1。本应用仍使用四个基础节点；更新后重启 ComfyUI。",
+  runtimeRequirement: "v0.8.0 需要 ComfyUI 0.34.0+、Python 3.10+。旧核心请使用 v0.3.1。更新后重启 ComfyUI。",
   compatibilityEvidence: [{
+    verifiedAt: "2026-11-30",
+    sourceUrl: "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.8.0",
+    note: "按已注册 schema 补齐旧 API 图缺少的 hold、geiru_drop 和 sound_release，保留 pinned 接续、旧节点参数和时长。新版 Trim 默认校正接缝首帧。Masked Hold、Geiru Drop 和 Chain Upscale 未接入应用。",
+    comfyUi: "0.34.0",
+    python: ">=3.10",
+    commit: "81f782e09f509c990fc141dbb316db2132440699",
+    workflowIds: ["minimax_h3_r2v_extend_api"],
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-10-25",
     sourceUrl: "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.7.1",
     note: "v0.7.1 保留四个基础节点；Save 增加 ui.latents，Load 新增可选 folder=output/input 和 stock_format=false。无新增 pip 依赖，仍需 ComfyUI 0.34.0+、Python 3.10+ 及已有 torch/safetensors。新增的 Join Match、Refine Blend、Sigmas Tail 未接入应用图；上游建议音频上下文 18，本应用保持显式 24。官方无 GPU mock/layout smoke 通过，尚未安装新版或验证真实续写。",
@@ -537,9 +546,15 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
     description: "提供 H3SLAAttention 兼容 schema；现用 Turbo-SLA 的原生稀疏节点由应用自动配置。"
   }],
   compatibilityEvidence: [{
+    verifiedAt: "2026-11-30",
+    sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/f30339eb697c5d82ff227eac209bda0538122520",
+    commit: H3_SLA_ATTENTION_REVISION,
+    note: "固定源码1.6.10。新增RefMod Master及参考模块处理，包内放大器更新低显存分块/face_pass/预览；SLA本体、根入口和声明依赖与1.6.8完全相同。实际核心隔离CPU注册19节点，旧节点及SLA schema完整保留。应用现用稀疏/独立MMH3放大路径不变；未安装或验证GPU生成。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-11-28",
     sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/b4570da666c991f8f1661dc0f6b84c550eba29e8",
-    commit: H3_SLA_ATTENTION_REVISION,
+    commit: "b4570da666c991f8f1661dc0f6b84c550eba29e8",
     note: "固定源码1.6.8，无正式Release。改进Kitchen dtype/连续保护区开销，新增默认关闭的token_aug/ref_bias，并改为包装核心_run_blocks的缓存边界。实际核心0.46.0隔离CPU导入注册18节点，旧SLA输入保留，无新增声明依赖。应用现用稀疏策略、旧工作流和独立MMH3放大路径不变；未安装或验证GPU收益。",
     checks: ["static"]
   }, {

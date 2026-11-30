@@ -12,7 +12,9 @@ import type { LongVideoExecutionSnapshot, LongVideoMediaEvidence } from "../src/
 import type { LongVideoExecutionPorts } from "../electron/services/long-video-execution";
 import { executeQueuedLongVideo, LongVideoPausedError } from "../electron/services/long-video-queue";
 import { compileContinuumGroupWorkflow } from "../src/core/long-video/group-workflow";
+import { estimateQueueTaskSeconds } from "../src/core/queue-estimator";
 import { PI_H3_CONTINUUM_ADAPTERS, PI_H3_MODEL_ID } from "../src/core/catalog/models/minimax_h3_pi/definition";
+import type { HistoryFile, TaskPerformanceStats } from "../src/types";
 
 const execution = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock("../electron/services/long-video-execution.js", () => ({ runLongVideoExecution: execution.run, continuumParentTransport: () => ({}) }));
@@ -32,7 +34,7 @@ async function fixture() {
     script: task.longVideoPlan, profile: { diffusionModel: "model", textEncoder: "clip", videoVae: "vae", width: 256, height: 256, seed: 42,
       steps: 20, sampler: "euler", scheduler: "simple", chunkSeconds: 5, prompts: ["Action 0", "Action 1"], firstImage: "first.png", attention: "sdpa" } };
   const movie = path.join(directory, "movie.mp4"); await fs.writeFile(movie, "validated fixture bytes");
-  const file = { filename: "movie.mp4", absolutePath: movie, subfolder: "", type: "output" as const };
+  const file: HistoryFile = { filename: "movie.mp4", absolutePath: movie, subfolder: "", type: "output" };
   const bytes = await fs.readFile(movie);
   const media: LongVideoMediaEvidence = { files: [{ path: movie, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") }],
     videoFrames: 240, audioContentSamples: 480000, audioSampleRate: 48000, codecPaddingSamples: 0, fullDecode: true };
@@ -180,29 +182,54 @@ it.each([1, 2, 4] as const)("publishes %sx delivery with stable duration and IDs
   }
   execution.run.mockImplementation(async (_root: string, snapshot: LongVideoExecutionSnapshot, ports: LongVideoExecutionPorts, signal: AbortSignal) => {
     await ports.assertLease();
-    const final = { receipt: { accepted_chunks: 2, final_output: true }, outputs: {} } as Parameters<LongVideoExecutionPorts["publish"]>[4];
+    const final = { receipt: { accepted_chunks: 2, final_output: true }, outputs: {}, executionSeconds: 90,
+      sampling: [{ physicalGroup: 2, seconds: 72 }] } as Parameters<LongVideoExecutionPorts["publish"]>[4];
+    const intermediate = { receipt: { physical_group: { index: 1 } }, outputs: { preview: {} }, executionSeconds: 110,
+      sampling: [{ physicalGroup: 1, seconds: 83 }] } as Parameters<LongVideoExecutionPorts["publish"]>[4];
     const identity = { assetId: snapshot.taskId, versionId: snapshot.executionId };
-    await ports.publish(snapshot, f.media, identity, signal, final);
-    await ports.publish(snapshot, f.media, identity, signal, final); // persisted success with lost caller acknowledgement
+    await ports.publish(snapshot, f.media, identity, signal, final, [intermediate]);
+    await ports.publish(snapshot, f.media, identity, signal, final, [intermediate]); // persisted success with lost caller acknowledgement
     return { phase: "published" };
   });
-  await executeQueuedLongVideo(f.task, f.deps.store.get().settings, f.deps, f.signal);
+  const movieFiles = await f.deps.requireExistingVideoOutput();
+  f.deps.requireExistingVideoOutput.mockResolvedValueOnce(movieFiles).mockResolvedValueOnce([
+    { filename: "preview.mp4", absolutePath: path.join(f.directory, "preview.mp4"), subfolder: "", type: "output", sizeBytes: 12 }
+  ]);
+  await executeQueuedLongVideo(f.task, f.deps.store.get().settings, f.deps, f.signal,
+    () => ({ durationSeconds: 25, gpuSampleCount: 5 }) as TaskPerformanceStats);
   const restored = await new JsonStore(f.filename).load();
   expect(restored.queue).toEqual([]); expect(restored.history).toHaveLength(1);
   const asset = restored.history[0]!; expect(asset.id).toBe(f.task.id); expect(asset.taskId).toBe(f.task.id);
   expect(asset.versions).toHaveLength(1); expect(asset.versions[0]!.id).toBe(f.task.id); expect(asset.versions[0]!.duration).toBe(10);
   expect(asset.versions[0]!.longVideoExecution).toEqual(f.task.longVideoExecution);
   expect(asset.versions[0]!.longVideoReceipt?.final_output).toBe(true);
+  expect(asset.versions[0]!.performanceStats).toMatchObject({ durationSeconds: 200, sampleDurationSeconds: 25, gpuSampleCount: 5 });
+  expect(asset.versions[0]!.longVideoSampling).toEqual([{ physicalGroup: 1, seconds: 83 }, { physicalGroup: 2, seconds: 72 }]);
+  expect(asset.versions[0]!.longVideoProcessFiles).toMatchObject([{ physicalGroup: 1, file: { filename: "preview.mp4" } }]);
   expect(asset.versions[0]!.h3ContinuationData).toBeUndefined();
   expect(asset.fps).toBe(24 * multiplier); expect(asset.versions[0]!.fps).toBe(24 * multiplier);
 });
 it("refuses publication if a validated movie was replaced, leaving the task recoverable", async () => {
   const f = await fixture(); await fs.writeFile(f.media.files[0]!.path, "replaced fixture bytes");
   execution.run.mockImplementation(async (_root: string, snapshot: LongVideoExecutionSnapshot, ports: LongVideoExecutionPorts, signal: AbortSignal) => {
-    await ports.publish(snapshot, f.media, { assetId: snapshot.taskId, versionId: snapshot.executionId }, signal, { receipt: {}, outputs: {} } as Parameters<LongVideoExecutionPorts["publish"]>[4]);
+    await ports.publish(snapshot, f.media, { assetId: snapshot.taskId, versionId: snapshot.executionId }, signal, { receipt: {}, outputs: {} } as Parameters<LongVideoExecutionPorts["publish"]>[4], []);
   });
   await expect(executeQueuedLongVideo(f.task, f.deps.store.get().settings, f.deps, f.signal)).rejects.toThrow(/changed/);
   expect(f.deps.store.get().history).toEqual([]); expect(f.deps.store.get().queue).toHaveLength(1);
+});
+it("publishes a Full Run's measured statistics as an estimate sample after restart", async () => {
+  const f = await fixture();
+  f.task.longVideoExecution!.profile.executionMode = "full_run";
+  const stats = { durationSeconds: 180, gpuSampleCount: 30, vramPeakBytes: 7_000_000_000 } as TaskPerformanceStats;
+  execution.run.mockImplementation(async (_root: string, snapshot: LongVideoExecutionSnapshot, ports: LongVideoExecutionPorts, signal: AbortSignal) => {
+    await ports.publish(snapshot, f.media, { assetId: snapshot.taskId, versionId: snapshot.executionId }, signal,
+      { receipt: { execution_mode: "full_run", final_output: true }, outputs: {} } as Parameters<LongVideoExecutionPorts["publish"]>[4], []);
+    return { phase: "published" };
+  });
+  await executeQueuedLongVideo(f.task, f.deps.store.get().settings, f.deps, f.signal, () => stats);
+  const restored = await new JsonStore(f.filename).load();
+  expect(restored.history[0]?.versions[0]?.performanceStats).toEqual(stats);
+  expect(estimateQueueTaskSeconds(f.task, { video: restored.history })).toBe(180);
 });
 it("stops before executing another group after the existing Queue pause flag", async () => {
   const f = await fixture(); await f.deps.store.update(s => { s.queueRunning = false; });

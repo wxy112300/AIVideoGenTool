@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AssetVersion, HistoryAsset, QueueTask, TaskPerformanceStats } from "../src/types";
+import { createLongVideoLayout } from "../src/core/long-video/layout";
 import {
   estimateQueueRemainingSeconds,
   estimateQueueTaskRemainingSeconds,
@@ -82,6 +83,26 @@ function task(overrides: Partial<QueueTask> = {}): QueueTask {
 }
 
 describe("queue duration estimator", () => {
+  it("matches Full Runs by layout using measured time and keeps short-video history separate", () => {
+    const layout = createLongVideoLayout(60, 6);
+    const matching = videoHistory(900, {
+      duration: 59.9, fps: 48,
+      longVideoExecution: { profile: { executionMode: "full_run", steps: 20 }, script: { layout } } as AssetVersion["longVideoExecution"]
+    });
+    const otherLayout = videoHistory(2100, {
+      duration: 60, fps: 48,
+      longVideoExecution: {
+        profile: { executionMode: "full_run", steps: 20 }, script: { layout: createLongVideoLayout(60, 5) }
+      } as AssetVersion["longVideoExecution"]
+    });
+    const legacy = structuredClone(matching);
+    legacy.versions[0]!.performanceStats = undefined;
+    const native = videoHistory(40);
+    const fullRun = task({ duration: 60, steps: 20, fps: 24, longVideoPlan: { layout, pages: [], revision: 0, sharedPreamble: false } });
+    expect(estimateQueueTaskSeconds(fullRun, { video: [legacy, native] })).toBeNull();
+    expect(estimateQueueTaskSeconds(fullRun, { video: [legacy, native, otherLayout, matching] })).toBe(900);
+    expect(estimateQueueTaskSeconds(task(), { video: [legacy, otherLayout, matching, native] })).toBe(40);
+  });
   it("matches the closest model and generation parameters instead of averaging all history", () => {
     const history = {
       video: [

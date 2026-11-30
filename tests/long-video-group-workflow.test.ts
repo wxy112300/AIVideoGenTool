@@ -16,6 +16,15 @@ const profile: ContinuumGroupProfile = { diffusionModel: "model.safetensors", te
 afterEach(() => vi.restoreAllMocks());
 
 describe("internal Continuum group adapter", () => {
+  it("uses the standard delivery filename for new Full Runs and isolates each Review output", () => {
+    const filename = "H3-720p-10s-20261129-190002-v01.mp4";
+    expect(compileContinuumGroupWorkflow(template(), { ...request, execution_mode: "full_run" },
+      { ...profile, executionMode: "full_run" }, filename)["17"].inputs.filename_prefix).toBe(filename.slice(0, -4));
+    expect(compileContinuumGroupWorkflow(template(), request, profile, filename)["17"].inputs.filename_prefix)
+      .toBe(`long-video/execution/step-1-attempt-1/${filename.slice(0, -4)}`);
+    expect(compileContinuumGroupWorkflow(template(), request, profile, "../unsafe.mp4")["17"].inputs.filename_prefix)
+      .toBe("long-video/execution/step-1-attempt-1");
+  });
   it("connects a native tail independently from the opening frame", () => {
     const graph = compileContinuumGroupWorkflow(template(), { ...request, execution_mode: "full_run" },
       { ...profile, executionMode: "full_run", lastImage: "native-tail.png" });

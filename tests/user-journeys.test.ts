@@ -570,6 +570,47 @@ describe("user journeys: actual Create DOM + coordinator + snapshot (synthetic p
     expect(h.state().draft.h3ReferenceSlots.map((slot) => slot.id)).toEqual([firstId, secondId]);
   });
 
+  it("reorders Image mode picture slots via sortable handle and updates base/picture numbers", async () => {
+    const h = journey = await createJourney();
+    h.element('[data-input-mode="image-edit"]').click();
+    await settle();
+    h.element("#add-image-slot").click();
+    await settle();
+    h.element("#add-image-slot").click();
+    await settle();
+    const initial = h.state().imageDraft.pictures;
+    expect(initial).toHaveLength(2);
+    const [firstId, secondId] = initial.map((picture) => picture.id);
+    expect(h.root.querySelectorAll("[data-image-picture-grip]")).toHaveLength(2);
+
+    const cards = Array.from(h.root.querySelectorAll<HTMLElement>(".image-picture-card"));
+    const list = h.element<HTMLElement>(".image-picture-list");
+    list.getBoundingClientRect = () => ({ top: 0, bottom: 400, left: 0, right: 300, width: 300, height: 400, x: 0, y: 0, toJSON: () => ({}) });
+    cards[0]!.getBoundingClientRect = () => ({ top: 0, bottom: 160, left: 0, right: 300, width: 300, height: 160, x: 0, y: 0, toJSON: () => ({}) });
+    Object.defineProperty(cards[0]!, "offsetHeight", { value: 160, configurable: true });
+    cards[1]!.getBoundingClientRect = () => ({ top: 172, bottom: 332, left: 0, right: 300, width: 300, height: 160, x: 0, y: 172, toJSON: () => ({}) });
+    Object.defineProperty(cards[1]!, "offsetHeight", { value: 160, configurable: true });
+
+    const pointerEvent = (type: string, clientY: number) =>
+      Object.assign(new MouseEvent(type, { button: 0, clientY, bubbles: true, cancelable: true }), { pointerId: 1 });
+    const secondGrip = h.element<HTMLButtonElement>(`[data-image-picture-grip="${secondId}"]`);
+    secondGrip.dispatchEvent(pointerEvent("pointerdown", 200));
+    list.dispatchEvent(pointerEvent("pointermove", 30));
+    expect(cards[0]!.dataset.sortDrop).toBe("before");
+    list.dispatchEvent(pointerEvent("pointerup", 30));
+    await settle();
+
+    expect(h.root.querySelector("[data-sort-drop]")).toBeNull();
+    expect(h.state().imageDraft.pictures.map((picture) => ({
+      id: picture.id,
+      pictureNumber: picture.pictureNumber,
+      role: picture.role
+    }))).toEqual([
+      { id: secondId, pictureNumber: 1, role: "base" },
+      { id: firstId, pictureNumber: 2, role: "auto" }
+    ]);
+  });
+
   it("appends dropped video and pasted image through the trailing R2V tile without replacing earlier Slots", async () => {
     const h = journey = await createJourney({ modelId: "minimax_h3_ref2va" });
     const before = structuredClone(h.state().draft.h3ReferenceSlots);

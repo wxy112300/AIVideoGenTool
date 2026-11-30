@@ -11,6 +11,7 @@ import { mountPromptInsertMenu } from "./insert-menu";
 import { mountImageOutput } from "./image-output";
 import { mountLoraMenu } from "./lora-menu";
 import { paintRangeFill } from "../../shared/ui/runtime";
+import { mountSortable, moveListItem } from "../../shared/ui/sortable";
 
 export interface ImageEditControllerOptions {
   setState(nextState: AppState): void;
@@ -536,6 +537,34 @@ export function mountImageEditController(
     }
   }, { signal });
 
+  const pictureList = root.querySelector<HTMLElement>(".image-picture-list");
+  const disposePictureSort = pictureList
+    ? mountSortable(pictureList, (from, to) => {
+        const draft = getDraft();
+        if (!draft) return;
+        const movedId = draft.pictures[from]?.id;
+        const pictures = moveListItem(draft.pictures, from, to).map((picture, index) => ({
+          ...picture,
+          pictureNumber: index + 1,
+          role: index === 0
+            ? "base" as const
+            : picture.role === "base"
+              ? "auto" as const
+              : picture.role ?? "auto"
+        }));
+        options.patchImageDraft({ pictures });
+        context.requestRender();
+        if (movedId) {
+          queueMicrotask(() => {
+            const safeId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+              ? CSS.escape(movedId)
+              : movedId.replace(/["\\]/gu, "\\$&");
+            root.querySelector<HTMLButtonElement>(`[data-image-picture-grip="${safeId}"]`)?.focus({ preventScroll: true });
+          });
+        }
+      })
+    : undefined;
+
   const disposeInsertMenu = mountPromptInsertMenu(root, id => {
     if (!snippetSelect || !insertSnippet) return;
     snippetSelect.value = id; syncSnippetButton(); insertSnippet.click();
@@ -545,5 +574,5 @@ export function mountImageEditController(
     const source = root.querySelector<HTMLSelectElement>("#image-lora-to-add");
     if (source) { source.value = id; root.querySelector<HTMLButtonElement>("#add-image-lora")?.click(); }
   }, true);
-  return () => { disposeLoraMenu(); disposeOutput(); disposeInsertMenu(); events.abort(); };
+  return () => { disposePictureSort?.(); disposeLoraMenu(); disposeOutput(); disposeInsertMenu(); events.abort(); };
 }

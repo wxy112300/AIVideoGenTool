@@ -4,6 +4,10 @@
 
 用户为切换对话要求记录进度；本节为当前接手入口，下方阶段记录保留历史。当前目标是「真实历史单图＋一句故事方向→Strata/QwenFlash整片规划与分段详稿→Continuum完整短剧」，最新验收范围为至少60秒。技术闭环已通过，画面叙事质量仍需改善；不把早期120秒及已有Run Extend标为完成。
 
+- **Full Run 运行统计（2026-11-30）**：历史复用普通视频的运行统计面板，队列完成日志使用同一统计字段。估时区分 Full Run、Review 和普通生成，使用实测耗时及队列冻结的分段计划。未保存实测耗时的早期 Continuum 记录不作为估时样本。
+
+- **Full Run 交付与历史（2026-11-29）**：长视频完成时保存运行统计。重连后结合已接受的 ComfyUI 执行时长，监控采样窗口单独记录。采样阶段耗时按成功收据的物理组归属，末尾合并组共享耗时。Full Run 用队列分配的标准成片名前缀。历史详情显示每段实际提示词、已有版本、组内帧数、已保存的过程视频及校验后的 Run 清单和潜变量。107 项定向检查、完整 verify（3,634 项测试及 440 项对比度检查）和隔离 Electron 历史实点均通过。真实 GPU 生成待验，已有任务和媒体用原记录读取。
+
 - **Continuum 3.10.4（2026-11-29）**：应用推荐和安装器固定到 GitHub stable `4ceec35e617b6f8b386ff27c3b326df6b39b61ce`。正式安装仍为 3.10.3。候选版与原版均离线加载 12 个节点，V38、V39、V39 参考图、视频加载及 Finalize 输入输出一致。14 项 AV/状态探针及 34 项 Python 回归通过，涵盖 JointAV 双张量和旧文件、Full Run 最终收据与旧 Run 守卫。应用 Full Run 沿用原图。发布新增的 KJ Preview Override 复用受源码哈希约束，本机 KJ 1.5.5 未匹配该档。未改写历史或运行采样。 [官方发布说明](https://github.com/ukr8b3g-cmyk/ComfyUI-H3-Continuum/releases/tag/v3.10.4)
 
 - **Pi-H3 多段（2026-11-24）**：2／4 步 Full Run 复用 FL2VA INT8 基模、Euler 和 pi-Flow，选择对应的官方 VAE 版 adapter，由 Continuum 保持音画 latent 并拼接。模型页区分 VAE 和原生 DWD 权重，UI 与 Queue 按当前档位检查。两档 API 图通过定向测试。隔离 Electron 用占位文件验证缺 VAE 权重提示和实际按钮入队，两段 4 步任务 `1c9299e4-42e6-4ee8-a62d-55cfff858dd4` 保持 waiting。本机已安装的 Pi-H3 权重只有原生 DWD 2 步，VAE 版实机成片待验。 [piFlow 官方档位和权重说明](https://github.com/Lakonik/ComfyUI-piFlow/blob/main/docs/piH3.md)

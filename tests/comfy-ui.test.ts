@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertImageWorkflowRuntimeCompatible,
+  bindH3MotionContextDefaults,
   executedPreviewDataUrl,
   buildNativePromptWorkflow,
   extractTextGenerateOutput,
@@ -25,6 +26,51 @@ import { createDefaultState } from "../src/core/defaults.js";
 import { h3OfficialPromptBaseline } from "../src/core/h3-official-spec.js";
 import { promptSnippetFor } from "../src/core/prompt-suggestions.js";
 import { H3_FACIAL_REALISM_CLOSEUP_LORA } from "../src/core/video-loras.js";
+
+describe("H3 Motion Context API compatibility", () => {
+  const nodeType = "MiniMaxH3MotionContext";
+  const legacyInputs = {
+    conditioning: ["6", 0],
+    vae: ["3", 0],
+    latent: ["6", 1],
+    context_length: "22",
+    audio_context_length: 24
+  };
+  const legacySchema = {
+    conditioning: ["CONDITIONING"],
+    vae: ["VAE"],
+    latent: ["LATENT"],
+    context_length: [["22", "5", "39", "56"]],
+    audio_context_length: ["INT"]
+  };
+  const newSchema = {
+    ...legacySchema,
+    hold: [["pinned", "masked"]],
+    geiru_drop: ["BOOLEAN"],
+    sound_release: ["INT"]
+  };
+
+  it.each(["0.3.1", "0.7.1", "0.8.0"])("fills every required input supported by the %s API", (version) => {
+    const isNew = version === "0.8.0";
+    const required = isNew ? newSchema : legacySchema;
+    const source = { class_type: nodeType, inputs: { ...legacyInputs } };
+    const sampler = { class_type: "SamplerCustomAdvanced", inputs: { latent_image: ["6", 1] } };
+    bindH3MotionContextDefaults({ source, sampler }, { [nodeType]: { input: { required } } });
+
+    expect(Object.keys(source.inputs).sort()).toEqual(Object.keys(required).sort());
+    expect(source.inputs).toEqual(isNew
+      ? { ...legacyInputs, hold: "pinned", geiru_drop: false, sound_release: 12 }
+      : legacyInputs);
+    expect(sampler.inputs.latent_image).toEqual(["6", 1]);
+  });
+
+  it("preserves explicit inputs on a custom Motion Context graph", () => {
+    const inputs = { ...legacyInputs, hold: "masked", geiru_drop: true, sound_release: 0 };
+    const source = { class_type: nodeType, inputs: { ...inputs } };
+    bindH3MotionContextDefaults({ source }, { [nodeType]: { input: { required: newSchema } } });
+    expect(source.inputs).toEqual(inputs);
+  });
+});
 
 describe("ComfyUI task liveness", () => {
   it("separates Qwen, unload, H3 load and Tessera sampling within one queue task", () => {

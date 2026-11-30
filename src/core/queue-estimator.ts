@@ -7,7 +7,7 @@ import type {
 } from "../types.js";
 import { modelCatalog } from "./catalog/index.js";
 import { h3LatentSaveModeFor } from "./h3-latent-save.js";
-import { isMiniMaxH3Model, isMiniMaxH3R2vModel } from "./workflow.js";
+import { isMiniMaxH3Model, isMiniMaxH3R2vModel, normalizeH3Steps } from "./workflow.js";
 
 /**
  * Completed history used to estimate future queue work. Keeping this input
@@ -26,6 +26,7 @@ interface EstimateSample {
   seconds: number;
   workload: number;
   recordedAt?: string;
+  continuumMode?: "full_run" | "review";
   features: Record<string, string | number | boolean | undefined>;
 }
 
@@ -130,6 +131,35 @@ function upscaleWorkload(features: Record<string, string | number | boolean | un
   return Math.max(0.001, (targetHeight / 720) ** 2 * (duration / BASE_VIDEO_DURATION) * (fps / BASE_VIDEO_FPS));
 }
 
+function continuumTaskMode(task: QueueTask): EstimateSample["continuumMode"] {
+  if (task.taskType !== "generation" && task.taskType !== "extension") return undefined;
+  if (task.longVideoExecution) return task.longVideoExecution.profile.executionMode ?? "review";
+  if (task.longVideoPlan) return task.taskType === "generation" ? "full_run" : "review";
+  return undefined;
+}
+
+function continuumHistoryMode(version: AssetVersion): EstimateSample["continuumMode"] {
+  if (version.kind !== "original" || (!version.longVideoExecution && !version.longVideoReceipt)) return undefined;
+  return version.longVideoExecution?.profile.executionMode ?? version.longVideoReceipt?.execution_mode ?? "review";
+}
+
+function videoTaskFeatures(task: Extract<QueueTask, { taskType: "generation" | "extension" }>) {
+  const layout = task.longVideoExecution?.script.layout ?? task.longVideoPlan?.layout;
+  return {
+    resolution: task.taskType === "generation" && !layout ? task.h3DeliveryResolution ?? task.resolution : task.resolution,
+    duration: layout?.requestedSeconds ?? task.duration,
+    steps: task.longVideoExecution?.profile.steps ?? (layout ? normalizeH3Steps(task.steps, task.modelId, task.videoLoras) : task.steps),
+    fps: layout ? BASE_VIDEO_FPS : task.fps,
+    chunks: layout?.chunks,
+    prefixChunks: layout?.prefixChunks,
+    frameInterpolation: task.frameInterpolation,
+    referenceCount: task.taskType === "generation"
+      ? (task.h3ReferenceSlots?.filter((slot) => Boolean(slot.mediaPath)).length || (task.startImagePath ? 1 : 0))
+      : 0,
+    hasEndImage: task.taskType === "generation" && Boolean(task.endImagePath)
+  };
+}
+
 function taskWorkload(task: QueueTask): number {
   if (task.taskType === "image-generation") {
     return imageWorkload({
@@ -145,19 +175,7 @@ function taskWorkload(task: QueueTask): number {
       fps: task.fps
     });
   }
-  return videoWorkload({
-    resolution: task.taskType === "generation"
-      ? task.h3DeliveryResolution ?? task.resolution
-      : task.resolution,
-    duration: task.duration,
-    steps: task.steps,
-    fps: task.fps,
-    frameInterpolation: task.frameInterpolation,
-    referenceCount: task.taskType === "generation"
-      ? (task.h3ReferenceSlots?.filter((slot) => Boolean(slot.mediaPath)).length || (task.startImagePath ? 1 : 0))
-      : 0,
-    hasEndImage: task.taskType === "generation" && Boolean(task.endImagePath)
-  });
+  return videoWorkload(videoTaskFeatures(task));
 }
 
 function scaledSampleSeconds(sample: EstimateSample, task: QueueTask): number {
@@ -181,6 +199,8 @@ function videoSample(
     : asset.inputMode === "video" ? "extension" : "generation";
   const modelId = version.modelId || asset.modelId;
   const model = modelInfo(modelId);
+  const continuumMode = continuumHistoryMode(version);
+  const layout = continuumMode ? version.longVideoExecution?.script.layout : undefined;
   const retainedDuration = taskType === "extension"
     ? Math.max(0, (asset.trimEndSeconds ?? asset.sourceVideoDuration ?? 0) - (asset.trimStartSeconds ?? 0))
     : 0;
@@ -189,7 +209,7 @@ function videoSample(
     : version.duration;
   const referenceCount = taskType === "generation"
     ? (asset.h3ReferenceSlots?.filter((slot) => Boolean(slot.mediaPath)).length
-      || [asset.startImagePath, asset.endImagePath].filter(Boolean).length)
+      || (continuumMode ? Number(Boolean(asset.startImagePath)) : [asset.startImagePath, asset.endImagePath].filter(Boolean).length))
     : 0;
   const features = taskType === "upscale"
     ? {
@@ -201,9 +221,11 @@ function videoSample(
       }
     : {
         resolution: asset.resolution,
-        duration: generatedDuration,
-        steps: version.steps ?? asset.steps,
-        fps: version.fps,
+        duration: layout?.requestedSeconds ?? generatedDuration,
+        steps: (continuumMode ? version.longVideoExecution?.profile.steps : undefined) ?? version.steps ?? asset.steps,
+        fps: continuumMode ? BASE_VIDEO_FPS : version.fps,
+        chunks: layout?.chunks ?? (continuumMode === "full_run" ? version.longVideoReceipt?.planned_chunks : undefined),
+        prefixChunks: layout?.prefixChunks,
         frameInterpolation: version.frameInterpolation ?? asset.frameInterpolation,
         spectrumMode: version.spectrumMode ?? asset.spectrumMode,
         spectrumModelAwareMode: version.spectrumModelAwareMode ?? asset.spectrumModelAwareMode,
@@ -224,6 +246,7 @@ function videoSample(
     modelFamily: model.family,
     modelVariant: model.variant,
     seconds,
+    continuumMode,
     workload: taskType === "upscale" ? upscaleWorkload(features) : videoWorkload(features),
     recordedAt: version.createdAt || asset.updatedAt || asset.createdAt,
     features
@@ -260,7 +283,9 @@ function videoHistorySamples(history: ReadonlyArray<HistoryAsset>): EstimateSamp
   const samples: EstimateSample[] = [];
   for (const asset of history) {
     for (const version of asset.versions) {
-      const seconds = sampleSeconds(
+      // Older Continuum publications could save a restart timestamp instead
+      // of the actual run start. Only measured duration can train this mode.
+      const seconds = continuumHistoryMode(version) ? validSeconds(version.performanceStats?.durationSeconds) : sampleSeconds(
         version.performanceStats?.durationSeconds,
         version.startedAt ?? asset.startedAt,
         version.createdAt || asset.updatedAt || asset.createdAt
@@ -302,6 +327,8 @@ function featureDistance(
   sample: EstimateSample
 ): number {
   if (task.taskType !== sample.taskType) return Number.POSITIVE_INFINITY;
+  const continuumMode = continuumTaskMode(task);
+  if (continuumMode !== sample.continuumMode) return Number.POSITIVE_INFINITY;
   const taskModel = modelInfo(task.modelId);
   if (task.modelId !== sample.modelId) {
     // A quantized/precision variant can borrow a family history, but an
@@ -338,19 +365,19 @@ function featureDistance(
     compareText("tileMode", task.tileMode);
     compareBoolean("faceRestore", task.faceRestore);
   } else {
-    compareNumber(
-      "resolution",
-      task.taskType === "generation" ? task.h3DeliveryResolution ?? task.resolution : task.resolution
-    );
-    compareNumber("duration", task.duration);
-    compareNumber("steps", task.steps);
-    compareNumber("fps", task.fps);
-    compareText("frameInterpolation", task.frameInterpolation);
+    const video = videoTaskFeatures(task);
+    compareNumber("resolution", video.resolution);
+    compareNumber("duration", video.duration);
+    compareNumber("steps", video.steps);
+    compareNumber("fps", video.fps);
+    compareNumber("chunks", video.chunks);
+    compareNumber("prefixChunks", video.prefixChunks);
+    compareText("frameInterpolation", video.frameInterpolation);
     compareText("spectrumMode", task.spectrumMode);
     compareText("spectrumModelAwareMode", task.spectrumModelAwareMode);
     compareText(
       "latentSaveMode",
-      isMiniMaxH3Model(task.modelId)
+      !continuumMode && isMiniMaxH3Model(task.modelId)
         ? h3LatentSaveModeFor(
             task,
             task.taskType === "extension" && isMiniMaxH3R2vModel(task.modelId)
@@ -359,13 +386,8 @@ function featureDistance(
     );
     compareText("loras", loraSignature(task.videoLoras));
     compareText("sourceMode", task.taskType === "extension" ? "video" : "image");
-    compareNumber(
-      "referenceCount",
-      task.taskType === "generation"
-        ? (task.h3ReferenceSlots?.filter((slot) => Boolean(slot.mediaPath)).length || (task.startImagePath ? 1 : 0))
-        : 0
-    );
-    compareBoolean("hasEndImage", task.taskType === "generation" && Boolean(task.endImagePath));
+    compareNumber("referenceCount", video.referenceCount);
+    compareBoolean("hasEndImage", video.hasEndImage);
   }
   return distance;
 }

@@ -525,8 +525,11 @@ export function createCreateWorkspaceCoordinator(
     const pictures = state.imageDraft.pictures;
     let dimensionsChanged = false;
     await Promise.all(pictures.map(async (picture) => {
+      const safeId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(picture.id)
+        : picture.id.replace(/["\\]/gu, "\\$&");
       const image = document.querySelector<HTMLImageElement>(
-        `[data-image-picture-preview="${CSS.escape(picture.id)}"]`
+        `[data-image-picture-preview="${safeId}"]`
       );
       if (!image || !picture.absolutePath) return;
       const previewPath = picture.markup?.renderedPath || imageReferenceInputPath(picture);

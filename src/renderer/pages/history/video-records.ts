@@ -26,7 +26,7 @@ export function videoPerformance(stats: TaskPerformanceStats | undefined, o: His
     [t(uiKeys.history.detail.cpuUsage), `${percent(stats.cpuAveragePercent)} · ${t(uiKeys.history.detail.peak, { value: percent(stats.cpuPeakPercent) })}`],
     [t(uiKeys.history.detail.gpuUtilization), t(uiKeys.history.detail.peak, { value: percent(stats.gpuPeakPercent) })],
     [t(uiKeys.history.page.memoryAverage), `${bytes(stats.memoryAverageBytes)} · ${bytes(stats.memoryTotalBytes)}`],
-    [t(uiKeys.history.detail.sampleSummary), `${t(uiKeys.history.detail.samples, { count: stats.sampleCount })} · ${t(uiKeys.history.detail.gpuSamples, { count: stats.gpuSampleCount, duration: stats.durationSeconds.toFixed(1) })}`]
+    [t(uiKeys.history.detail.sampleSummary), `${t(uiKeys.history.detail.samples, { count: stats.sampleCount })} · ${t(uiKeys.history.detail.gpuSamples, { count: stats.gpuSampleCount, duration: (stats.sampleDurationSeconds ?? stats.durationSeconds).toFixed(1) })}`]
   ];
   if (stats.vramPeakBytes != null && stats.vramBaselineBytes != null) extra.push([t(uiKeys.history.detail.vramPeak), t(uiKeys.history.detail.increase, { value: bytes(Math.max(0, stats.vramPeakBytes - stats.vramBaselineBytes)) })]);
   const duration = Number.isFinite(stats.durationSeconds) && stats.durationSeconds >= 0 ? `${Math.floor(stats.durationSeconds / 60)}:${String(Math.floor(stats.durationSeconds % 60)).padStart(2, "0")}` : missing;

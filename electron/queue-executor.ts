@@ -1186,10 +1186,38 @@ export function createQueueExecutor(deps: QueueExecutorDependencies): () => Prom
         const h3CompositeTask = task.taskType === "generation" && task.h3DeliveryResolution === 1080
           ? task
           : undefined;
+        const logVideoCompletion = (promptId: string | undefined, outputCount: number, stats: TaskPerformanceStats | undefined): void => {
+          if (stats) {
+            logger.info("performance", "task-summary", "Task performance summary", {
+              taskId: task.id,
+              durationSeconds: Math.round(stats.durationSeconds),
+              vramPeakBytes: stats.vramPeakBytes,
+              vramTotalBytes: stats.vramTotalBytes,
+              gpuPeakPercent: stats.gpuPeakPercent,
+              memoryPeakBytes: stats.memoryPeakBytes,
+              sharedGpuMemoryPeakBytes: stats.sharedGpuMemoryPeakBytes ?? null
+            });
+          }
+          logger.info("queue", "task-finished", "Queue task finished successfully", {
+            taskId: task.id,
+            taskType: task.taskType,
+            modelId: task.modelId,
+            promptId,
+            outputCount,
+            durationSeconds: Math.round(stats?.durationSeconds ?? (Date.now() - executionStartedAt) / 1000),
+            performanceCaptured: Boolean(stats)
+          });
+        };
         if ((task.taskType === "generation" || task.taskType === "extension") && task.longVideoPlan) {
-          await executeQueuedLongVideo(task, comfyUiSettingsForQueueTask(task, store.get().settings), deps, activeController.signal);
+          await executeQueuedLongVideo(task, comfyUiSettingsForQueueTask(task, store.get().settings), deps, activeController.signal, () => {
+            taskPerformanceStats = taskPerformanceMonitor?.stop();
+            taskPerformanceMonitor = undefined;
+            return taskPerformanceStats;
+          });
           sideEffects.markTaskSubmitted(task, false);
           const completed = store.get();
+          const version = completed.history.find(asset => asset.id === task.id)?.versions.find(version => version.id === task.id);
+          if (version) logVideoCompletion(version.comfyPromptId, version.files.length, version.performanceStats);
           const stable = await sideEffects.stabilizeRuntime(task.id, task.modelId, comfyUiSettingsForQueueTask(task, completed.settings),
             Boolean(task.videoLoras?.length), completed.queueRunning && Boolean(nextQueueWaitingTask(completed.queue, completed.queuePauseBoundary)));
           if (!stable) {
@@ -1583,25 +1611,8 @@ export function createQueueExecutor(deps: QueueExecutorDependencies): () => Prom
             };
           }
           taskPerformanceMonitor = undefined;
-          logger.info("performance", "task-summary", "Task performance summary", {
-            taskId: task.id,
-            durationSeconds: Math.round(taskPerformanceStats.durationSeconds),
-            vramPeakBytes: taskPerformanceStats.vramPeakBytes,
-            vramTotalBytes: taskPerformanceStats.vramTotalBytes,
-            gpuPeakPercent: taskPerformanceStats.gpuPeakPercent,
-            memoryPeakBytes: taskPerformanceStats.memoryPeakBytes,
-            sharedGpuMemoryPeakBytes: taskPerformanceStats.sharedGpuMemoryPeakBytes ?? null
-          });
         }
-        logger.info("queue", "task-finished", "Queue task finished successfully", {
-          taskId: task.id,
-          taskType: task.taskType,
-          modelId: task.modelId,
-          promptId,
-          outputCount: files.length,
-          durationSeconds: Math.round(taskPerformanceStats?.durationSeconds ?? (Date.now() - executionStartedAt) / 1000),
-          performanceCaptured: Boolean(taskPerformanceStats)
-        });
+        logVideoCompletion(promptId, files.length, taskPerformanceStats);
         const next = await sideEffects.completeVideoTask({
           task: completedTask,
           completedAt,

@@ -1424,6 +1424,8 @@ export interface VideoExtensionSourceInspection extends NativeAvArtifactInspecti
 export interface AssetVersion {
   longVideoExecution?: import("./core/long-video/execution.js").LongVideoExecutionSnapshot;
   longVideoReceipt?: import("./core/long-video/group-checkpoint.js").ContinuumGroupReceipt;
+  longVideoSampling?: Array<{ physicalGroup: number; seconds: number }>;
+  longVideoProcessFiles?: Array<{ physicalGroup: number; file: HistoryFile }>;
   id: string;
   taskId?: string;
   kind: "original" | "upscale";
@@ -2347,6 +2349,8 @@ export interface PerformanceMetrics {
 
 export interface TaskPerformanceStats {
   durationSeconds: number;
+  /** Present when a resumed task's known execution time exceeds the local monitor window. */
+  sampleDurationSeconds?: number;
   sampleCount: number;
   gpuSampleCount: number;
   cpuAveragePercent: number;

@@ -61,3 +61,19 @@ it("keeps legacy Review timeout and forwards its existing progress", async () =>
   await waitForContinuumGroup(submission(false), createDefaultSettings(), new AbortController().signal, progress);
   expect(progress.mock.calls).toEqual([[47, "sampling"]]);
 });
+
+it("retains ComfyUI elapsed time and measures a merged tail as one physical group", async () => {
+  vi.mocked(waitForTask).mockImplementation(async (...args) => {
+    args[12]?.({ type: "active-node", atMs: 5000, nodeId: "12" });
+    args[12]?.({ type: "progress", atMs: 6500, nodeId: "12", value: 1, max: 2, unit: "step" });
+    args[12]?.({ type: "progress", atMs: 94000, nodeId: "12", value: 2, max: 2, unit: "step" });
+    return {
+      status: { messages: [["execution_start", { prompt_id: "prompt", timestamp: 1000 }],
+        ["execution_success", { prompt_id: "prompt", timestamp: 121000 }]] },
+      outputs: { "24": { h3_continuum_group_receipt: [{ output_groups: [{ physical_group: 1, logical_chunks: [1, 2] }] }] } }
+    };
+  });
+  expect(await waitForContinuumGroup(submission(), createDefaultSettings(), new AbortController().signal)).toMatchObject({
+    executionSeconds: 120, sampling: [{ physicalGroup: 1, seconds: 89 }]
+  });
+});

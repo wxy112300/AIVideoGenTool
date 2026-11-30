@@ -226,6 +226,7 @@ export function renderImageEditPage(
   const t = options.t;
   const maskMode = viewModel.maskRequired;
   const supportsMultiplePictures = viewModel.imageCapabilityMaxPictures > 1;
+  const canReorderPictures = !maskMode && supportsMultiplePictures && viewModel.draft.pictures.length > 1;
   const hasBasePicture = Boolean(
     viewModel.draft.pictures.find((picture) => picture.pictureNumber === 1)?.absolutePath
   );
@@ -258,7 +259,7 @@ export function renderImageEditPage(
         ${viewModel.imageCapabilityMaxPictures === 0 ? `<p class="muted">${escapeHtml(viewModel.imageCapabilityDescription ?? "")}</p>` : ""}
         ${viewModel.imageCapabilityMaxPictures === 0 && !viewModel.draft.pictures.some(picture => picture.absolutePath) ? "" : `<div class="image-picture-list">
           ${viewModel.draft.pictures.length ? viewModel.draft.pictures.map((picture) => `
-            <article class="image-picture-card ${picture.pictureNumber === 1 ? "is-base" : "is-reference"} ${picture.absolutePath ? "has-picture" : "is-empty"} ${picture.markup || picture.mask ? "has-markup" : ""}" data-image-picture-card="${escapeHtml(picture.id)}">
+            <article class="image-picture-card ${picture.pictureNumber === 1 ? "is-base" : "is-reference"} ${picture.absolutePath ? "has-picture" : "is-empty"} ${picture.markup || picture.mask ? "has-markup" : ""}" data-image-picture-card="${escapeHtml(picture.id)}"${canReorderPictures ? " data-sortable-item" : ""}>
               <div class="create-image-surface create-slot-media" style="--media-ratio:${picture.width > 0 && picture.height > 0 ? `${picture.width} / ${picture.height}` : "16 / 7"};--media-r:${picture.width > 0 && picture.height > 0 ? picture.width / picture.height : 16 / 7}">
               <button class="image-picture-preview ${picture.absolutePath ? "has-image" : ""}" ${viewModel.imageCapabilityMaxPictures === 0 ? "disabled" : ""} data-image-picture-pick="${escapeHtml(picture.id)}" data-drop-label="${escapeHtml(t(picture.absolutePath ? uiKeys.create.imageEdit.replaceSlotImage : uiKeys.create.imageEdit.chooseSlotImage, { index: picture.pictureNumber }))}" style="--picture-ratio:${picture.width > 0 && picture.height > 0 ? `${picture.width} / ${picture.height}` : "1 / 1"}" aria-label="${t(picture.absolutePath ? uiKeys.create.imageEdit.replaceSlotImage : uiKeys.create.imageEdit.chooseSlotImage, { index: picture.pictureNumber })}">
                 <img data-image-picture-preview="${escapeHtml(picture.id)}" alt="${t(uiKeys.create.imageEdit.previewAlt, { index: picture.pictureNumber })}" ${picture.absolutePath ? "" : "hidden"}>
@@ -268,7 +269,7 @@ export function renderImageEditPage(
               ${picture.absolutePath ? `<div class="create-media-actions"><button type="button" data-image-picture-pick="${escapeHtml(picture.id)}">${icon("refresh-cw")}${t(uiKeys.create.mediaReplace)}</button><button type="button" data-clear-image-picture="${escapeHtml(picture.id)}">${icon("x")}${t(uiKeys.create.mediaClear)}</button></div>` : ""}
               </div>
               <div class="image-picture-card-body">
-                <div class="image-picture-card-title"><span class="create-picture-index">${picture.pictureNumber}</span><span class="picture-number">Picture ${picture.pictureNumber}</span>${picture.pictureNumber === 1 ? `<span class="model-badge">${t(uiKeys.create.imageEdit.baseInput)}</span>` : ""}</div>
+                <div class="image-picture-card-title">${canReorderPictures ? `<button type="button" class="create-reference-grip" data-sortable-handle data-image-picture-grip="${escapeHtml(picture.id)}" aria-keyshortcuts="ArrowUp ArrowDown" aria-label="Picture ${picture.pictureNumber} · ${t(uiKeys.create.editor.loraDrag)}" title="${t(uiKeys.create.editor.loraDrag)}">${icon("grip-vertical")}</button>` : ""}<span class="create-picture-index">${picture.pictureNumber}</span><span class="picture-number">Picture ${picture.pictureNumber}</span>${picture.pictureNumber === 1 ? `<span class="model-badge">${t(uiKeys.create.imageEdit.baseInput)}</span>` : ""}</div>
                 <code title="${escapeHtml(picture.absolutePath)}">${picture.absolutePath ? escapeHtml((picture.originalPath || picture.absolutePath).split(/[\\/]/u).pop() ?? picture.absolutePath) : t(uiKeys.create.imageEdit.notAdded)}</code>
                 ${maskMode || picture.pictureNumber === 1 ? "" : `<label><select aria-label="${t(uiKeys.create.imageEdit.referenceRole)}" data-image-picture-role="${escapeHtml(picture.id)}">${imageReferenceRoleOptions(options, picture)}</select></label>`}
               </div>

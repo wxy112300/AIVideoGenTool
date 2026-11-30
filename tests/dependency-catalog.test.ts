@@ -157,8 +157,8 @@ describe("dependency catalog", () => {
     });
     expect(customNodeDefinition("h3-motion-context")).toMatchObject({
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.7.1",
-      latestVersion: "0.7.1",
+      recommendedVersion: "0.8.0",
+      latestVersion: "0.8.0",
       runtimeRequirement: expect.stringContaining("ComfyUI 0.34.0+"),
       compatibilityEvidence: expect.arrayContaining([expect.objectContaining({
         comfyUi: "0.34.0",
@@ -178,8 +178,14 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("plaguekind-h3-sla")).toMatchObject({
       nodeTypes: ["H3SLAAttention"],
       minimumVersion: "1.3.8",
-      recommendedVersion: "1.6.8",
-      installRevision: "b4570da666c991f8f1661dc0f6b84c550eba29e8",
+      recommendedVersion: "1.6.10",
+      installRevision: "f30339eb697c5d82ff227eac209bda0538122520",
+      compatibilityEvidence: expect.arrayContaining([
+        expect.objectContaining({
+          commit: "f30339eb697c5d82ff227eac209bda0538122520",
+          sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/f30339eb697c5d82ff227eac209bda0538122520"
+        })
+      ]),
       required: false
     });
     expect(customNodeDefinition("kjnodes")).toMatchObject({

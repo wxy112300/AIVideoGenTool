@@ -129,7 +129,7 @@ export function continuumRuntimeSettings(profile: ContinuumGroupProfile) {
 }
 
 /** Derive an internal new-Run/next-group graph from the existing V38 template. */
-export function compileContinuumGroupWorkflow(template: unknown, request: ContinuumGroupRequest, profile: ContinuumGroupProfile): ContinuumApiGraph {
+export function compileContinuumGroupWorkflow(template: unknown, request: ContinuumGroupRequest, profile: ContinuumGroupProfile, outputFilename?: string): ContinuumApiGraph {
   const validation = validateApiWorkflow(template);
   if (!validation.valid) throw new Error(`Continuum group template invalid: ${validation.errors.join("; ")}`);
   const identifier = isContinuumIdentity;
@@ -150,7 +150,9 @@ export function compileContinuumGroupWorkflow(template: unknown, request: Contin
     H3_CONTINUUM_PROJECT_ID: request.project_id, H3_CONTINUUM_REVIEW_ACTION: "Continue / Next",
     H3_CONTINUUM_REROLL_FROM: 0, H3_CONTINUUM_TAKE_ACTION: "Automatic", H3_CONTINUUM_TAKE_GROUP: 0,
     H3_CONTINUUM_TAKE_REVISION_ID: "", H3_SPECTRUM_MODE: profile.spectrumMode ?? "off", H3_SPECTRUM_MODEL_AWARE_MODE: "off",
-    OUTPUT_FILENAME: `long-video/${request.execution_id}/${request.step_id}-${request.attempt_id}`
+    OUTPUT_FILENAME: outputFilename && /^[\w.-]+\.mp4$/iu.test(outputFilename)
+      ? (request.execution_mode === "full_run" ? "" : `long-video/${request.execution_id}/${request.step_id}-${request.attempt_id}/`) + outputFilename.replace(/\.mp4$/iu, "")
+      : `long-video/${request.execution_id}/${request.step_id}-${request.attempt_id}`
   };
   const replace = (value: unknown): unknown => {
     if (typeof value === "string") {

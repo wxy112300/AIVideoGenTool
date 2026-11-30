@@ -11,6 +11,7 @@ import type {
   NativeAvArtifactInspection
 } from "../../../types";
 import { videoRecordHeading, videoRecordStats, videoPerformance, videoLoraRecords } from "./video-records";
+import { historyPromptReader } from "./prompt-reader";
 import { renderVideoDetailSidebar } from "./video-detail";
 import { historyVersionOutputFiles } from "../../../core/history-output-files";
 import type { HistoryKind } from "../../contracts";
@@ -643,9 +644,13 @@ export function renderHistoryDetailPage(
       <button class="ghost icon-button" data-show-file="${options.escapeHtml(filename)}" aria-label="${options.escapeHtml(options.t(uiKeys.history.page.showInExplorer))}">${options.icon("folder-open")}</button></dd></div>`;
   const continuumRunAvMarkup = hasContinuumRun
     ? `<section class="history-native-av-summary" data-history-av-summary aria-live="polite">
-        <details class="history-av-details"><summary><span>${options.icon("database")}${options.t(uiKeys.history.page.continuumRunAv)}</span><span class="history-file-badge ${!viewModel.historyArtifactInspection || artifactInspectionStatus === "available" ? "" : "warning"}" data-history-av-visible-status>${viewModel.historyArtifactInspection ? nativeAvStatusLabel : options.t(uiKeys.history.page.continuumRunAvChecking)}</span>${options.icon("chevron-down")}</summary>
-          ${inspectedRun ? `<dl class="history-native-av-facts">${runAvFile(options.t(uiKeys.history.page.continuumRunStorageManifest), inspectedRun.manifestPath)}
-            ${inspectedRun.chunks.map((chunk, index) => runAvFile(options.t(uiKeys.history.page.continuumChunkPayload, { index: index + 1 }), chunk.path, chunk.bytes)).join("")}</dl>` : ""}
+        <details class="history-av-details"><summary><span>${options.icon("database")}${options.t(uiKeys.history.page.continuumProcessFiles)}</span><span class="history-file-badge ${!viewModel.historyArtifactInspection || artifactInspectionStatus === "available" ? "" : "warning"}" data-history-av-visible-status>${viewModel.historyArtifactInspection ? nativeAvStatusLabel : options.t(uiKeys.history.page.continuumRunAvChecking)}</span>${options.icon("chevron-down")}</summary>
+          <dl class="history-native-av-facts">
+            ${inspectedRun ? runAvFile(options.t(uiKeys.history.page.continuumRunStorageManifest), inspectedRun.manifestPath) +
+              inspectedRun.chunks.map((chunk, index) => runAvFile(options.t(uiKeys.history.page.continuumChunkPayload, { index: index + 1 }), chunk.path, chunk.bytes)).join("") : ""}
+            ${version.longVideoProcessFiles?.map(({ physicalGroup, file }) => file.absolutePath
+              ? runAvFile(options.t(uiKeys.history.page.continuumProcessVideo, { index: physicalGroup }), file.absolutePath, file.sizeBytes) : "").join("") ?? ""}
+          </dl>
         </details>
         ${runAvReason ? `<p class="history-native-av-reason" data-history-av-visible-reason>${options.escapeHtml(runAvReason)}</p>` : ""}
       </section>`
@@ -732,23 +737,14 @@ export function renderHistoryDetailPage(
   const performanceStats = version.performanceStats;
   const run = version.longVideoExecution;
   const executionPrompt = historyVideoPrompt(asset, version);
-  const promptHistory = run?.script.pages.map((page, index) => {
-    const revisions = page.versions;
-    if (!revisions?.some(revision => revision.text.trim())) return "";
-    const title = index === 0 ? options.t(uiKeys.create.editor.global) : `[Chunk ${run.script.layout.prefixChunks + index}]`;
-    return `<details class="history-record-disclosure"><summary>${options.escapeHtml(title)}</summary>${
-      revisions.map((revision, index) => {
-        if (!revision.text.trim()) return "";
-        const label = [options.t(uiKeys.history.version, { version: index + 1 }),
-          revision.stage === "allocation" ? options.t(uiKeys.create.editor.allocateStory) : "",
-          revision.id === page.versionId ? options.t(uiKeys.history.page.selectedPromptVersion) : ""].filter(Boolean).join(" · ");
-        return `<details class="history-record-disclosure"><summary>${options.escapeHtml(label)}</summary><p class="history-prompt">${options.escapeHtml(revision.text)}</p></details>`;
-      }).join("")
-    }</details>`;
-  }).join("");
-  const elapsedSeconds = version.startedAt
-    ? Math.max(0, (new Date(version.createdAt).getTime() - new Date(version.startedAt).getTime()) / 1000)
-    : null;
+  const promptMeta = [
+    version.promptVersion == null && asset.promptVersion == null ? "" : options.t(uiKeys.history.version, { version: version.promptVersion ?? asset.promptVersion ?? 0 }),
+    countPromptWords(executionPrompt) > 0 ? options.t(uiKeys.history.page.wordCountValue, { count: countPromptWords(executionPrompt) }) : "",
+    performanceStats?.h3TokenCount == null ? "" : `${performanceStats.h3TokenCount} tokens`
+  ].filter(Boolean).join(" · ");
+  const elapsed = hasContinuumRun ? performanceStats?.durationSeconds ?? NaN :
+    version.startedAt ? (Date.parse(version.createdAt) - Date.parse(version.startedAt)) / 1000 : NaN;
+  const elapsedSeconds = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
   const availableTags = options.historyFilterTagNames(viewModel.state, "video");
   const videoEditAction = (variant: "primary" | "secondary") => retiredModel ? "" : `<button class="${variant} button-with-icon" data-edit-history="${asset.id}" aria-label="${options.t(uiKeys.history.page.adjustInCreate)}" title="${options.t(uiKeys.history.page.adjustInCreate)}">${options.icon("sliders-horizontal")}${options.t(uiKeys.history.page.adjustInCreate)}</button>`;
   const videoContinueAction = (
@@ -780,7 +776,26 @@ export function renderHistoryDetailPage(
   const generationParameterMarkup = version.kind === "upscale"
     ? `<dt>${options.t(uiKeys.history.page.tileMode)}</dt><dd>${options.escapeHtml(version.tileMode ?? options.t(uiKeys.history.detail.legacyNotSaved))}</dd><dt>${options.t(uiKeys.history.page.faceRestore)}</dt><dd>${version.faceRestore == null ? options.t(uiKeys.history.detail.legacyNotSaved) : version.faceRestore ? options.t(uiKeys.history.page.enabled) : options.t(uiKeys.history.page.disabled)}</dd>`
     : videoGenerationStrategyMarkup;
-  const continuumSummaryMarkup = continuumSequence
+  const runReceipt = version.longVideoReceipt;
+  const runPrompts = run?.profile.prompts ?? [];
+  const runChunkCount = runReceipt?.planned_chunks ?? run?.script.layout.totalChunks ?? runPrompts.length;
+  const runAcceptedChunks = runReceipt?.accepted_chunks ?? runPrompts.length;
+  const runReusedChunks = run?.script.layout.prefixChunks ?? runReceipt?.reused_count ?? 0;
+  const runSampling = new Map(version.longVideoSampling?.map(group => [group.physicalGroup, group.seconds]));
+  const runSummaryMarkup = hasContinuumRun
+    ? `<section class="panel history-record history-continuum-panel" aria-labelledby="history-run-title">
+      <div class="history-continuum-heading"><h2 id="history-run-title">${options.icon("layers")}${options.t(uiKeys.history.page.continuumTitle)}</h2></div>
+      ${runChunkCount > 0 ? `<div class="history-record-chunks" style="--chunks:${runChunkCount}" aria-label="${runAcceptedChunks} / ${runChunkCount}">${Array.from({ length: runChunkCount }, (_, index) => `<span class="${index < runAcceptedChunks ? "done" : ""}"></span>`).join("")}</div>` : ""}
+      ${runAcceptedChunks > 0 ? `<p class="muted">${options.t(uiKeys.history.page.continuumGeneratedReused, { generated: runAcceptedChunks - runReusedChunks, reused: runReusedChunks })}</p>` : ""}
+      ${runReceipt?.output_groups?.length ? videoRecordStats(runReceipt.output_groups.map(group => {
+        const seconds = runSampling.get(group.physical_group);
+        return [options.t(uiKeys.history.page.continuumSamplingGroup, { chunks: group.logical_chunks.join("–"), frames: group.net_frames }),
+          group.logical_chunks.every(index => index <= runReusedChunks) ? options.t(uiKeys.history.page.continuumSamplingReused) :
+            seconds === undefined ? options.t(uiKeys.history.page.continuumSamplingNotRecorded) :
+              options.t(uiKeys.history.page.continuumObservedSampling, { duration: options.formatElapsedDuration(seconds) })];
+      }), options) : ""}
+    </section>` : "";
+  const continuumSummaryMarkup = runSummaryMarkup || (continuumSequence
     ? `<section class="panel history-record history-continuum-panel" aria-labelledby="history-continuum-title">
       <div class="history-continuum-heading"><h2 id="history-continuum-title">${options.icon("layers")}${options.t(uiKeys.history.page.continuumTitle)}</h2><span class="status running">${options.escapeHtml(continuumReadiness)}</span></div>
       <div class="history-record-chunks" style="--chunks:${Math.max(1, continuumSequence.targetChunks)}" aria-label="${continuumSequence.acceptedChunks} / ${continuumSequence.targetChunks}">${Array.from({ length: Math.max(1, continuumSequence.targetChunks) }, (_, i) => `<span class="${i < continuumSequence.acceptedChunks ? "done" : ""} ${i === continuumSequence.acceptedChunks - 1 ? "current" : ""}"></span>`).join("")}</div>
@@ -792,7 +807,7 @@ export function renderHistoryDetailPage(
       </dl>
 
     </section>`
-    : "";
+    : "");
   return `
     <div class="history-video-detail history-media-detail">
     <div class="history-detail-back">
@@ -822,14 +837,15 @@ export function renderHistoryDetailPage(
         deleteVersion: videoDeleteVersionAction, deleteRecord: videoDeleteAction
       }, options)}
     </section>
-      <article class="panel history-record history-detail-prompt">
-        <div class="history-record-heading"><h2>${options.t(uiKeys.history.page.promptHeading)}</h2><span class="history-prompt-meta">${[
-          version.promptVersion == null && asset.promptVersion == null ? "" : options.t(uiKeys.history.version, { version: version.promptVersion ?? asset.promptVersion ?? 0 }),
-          countPromptWords(executionPrompt) > 0 ? options.t(uiKeys.history.page.wordCountValue, { count: countPromptWords(executionPrompt) }) : "",
-          performanceStats?.h3TokenCount == null ? "" : `${performanceStats.h3TokenCount} tokens`
-        ].filter(Boolean).join(" · ")}</span><button class="ghost button-with-icon" data-copy-prompt>${options.icon("copy")}${options.t(uiKeys.history.page.copyPrompt)}</button></div>
-        <div class="history-prompt-scroll" tabindex="0" aria-label="${options.t(uiKeys.history.page.fullPrompt)}"><p class="history-prompt">${options.escapeHtml(executionPrompt)}</p></div>
-        ${promptHistory ? `<details class="history-record-disclosure"><summary>${options.t(uiKeys.history.page.promptHistory)}</summary>${promptHistory}</details>` : ""}
+      <article class="panel history-record history-detail-prompt"${run ? " data-history-prompt-reader" : ""}>
+        <div class="history-record-heading"><h2>${options.t(uiKeys.history.page.promptHeading)}</h2><span class="history-prompt-meta">${options.escapeHtml(promptMeta)}</span>
+          ${run ? `<div class="prompt-version-controls" data-history-prompt-controls hidden>
+            <button type="button" class="ghost icon-button" data-history-prompt-prev aria-label="${options.t(uiKeys.history.page.previousVersion)}" title="${options.t(uiKeys.history.page.previousVersion)}">${options.icon("chevron-left")}</button>
+            <button type="button" class="ghost icon-button" data-history-prompt-next aria-label="${options.t(uiKeys.history.page.nextVersion)}" title="${options.t(uiKeys.history.page.nextVersion)}">${options.icon("chevron-right")}</button>
+          </div>` : ""}
+          <button class="ghost button-with-icon" data-copy-prompt>${options.icon("copy")}${options.t(uiKeys.history.page.copyPrompt)}</button></div>
+        <div class="history-prompt-scroll" tabindex="0" ${run ? 'id="history-prompt-reading-panel" role="tabpanel" aria-labelledby="history-prompt-tab-0"' : `aria-label="${options.t(uiKeys.history.page.fullPrompt)}"`}><p class="history-prompt">${options.escapeHtml(executionPrompt)}</p></div>
+        ${run ? historyPromptReader(run, options) : ""}
       </article>
     <section class="history-record-section" aria-labelledby="history-generation-record-title">
       <div class="history-record-section-heading"><h2 id="history-generation-record-title">${options.t(uiKeys.history.page.generationRecord)}</h2><span class="history-record-section-meta">${options.t(version.kind === "original" ? uiKeys.history.page.originalGeneration : uiKeys.history.page.upscaleVersion)} · ${options.escapeHtml(options.modelName(version.modelId))}</span></div>

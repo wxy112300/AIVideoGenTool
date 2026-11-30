@@ -5,6 +5,7 @@
 .create-image-media .create-media-heading .muted { font-size: var(--fs-11); }
 .create-image-media .image-picture-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .create-image-media .image-picture-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-1); }
+.create-image-media .image-picture-card.ui-sort-dragging { background: var(--surface-2); border-color: var(--accent); }
 .create-image-media .image-picture-card.is-base { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 .create-picture-index { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--surface-3); color: var(--text-2); font: var(--fw-medium) var(--fs-11)/1 var(--font-sans); }
 .create-image-badges { position: absolute; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }

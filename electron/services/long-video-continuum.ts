@@ -7,9 +7,9 @@ import { acceptContinuumGroupCheckpoint, type ContinuumGroupRequest } from "../.
 import { assertImageWorkflowRuntimeCompatible, jsonRequest, waitForTask } from "./comfy-ui.js";
 import { PI_H3_CONTINUUM_ADAPTERS, PI_H3_MODEL_ID } from "../../src/core/catalog/models/minimax_h3_pi/definition.js";
 
-export async function submitContinuumGroup(settings: Settings, templatePath: string, request: ContinuumGroupRequest, profile: ContinuumGroupProfile, signal: AbortSignal, beforePost: () => Promise<void> = async () => {}) {
+export async function submitContinuumGroup(settings: Settings, templatePath: string, request: ContinuumGroupRequest, profile: ContinuumGroupProfile, signal: AbortSignal, beforePost: () => Promise<void> = async () => {}, outputFilename?: string) {
   const frozenRequest = structuredClone(request);
-  const graph = compileContinuumGroupWorkflow(JSON.parse(await fs.readFile(templatePath, "utf8")), frozenRequest, structuredClone(profile));
+  const graph = compileContinuumGroupWorkflow(JSON.parse(await fs.readFile(templatePath, "utf8")), frozenRequest, structuredClone(profile), outputFilename);
   const base = settings.comfyUrl.replace(/\/+$/u, "");
   const objectInfo = await jsonRequest<Record<string, unknown>>(`${base}/object_info`, { signal });
   const samplerType = graph["12"]?.class_type ?? "H3ContinuumSamplerV38";
@@ -58,6 +58,8 @@ export async function waitForContinuumGroup(submission: Awaited<ReturnType<typeo
   let completedChunks = 0;
   let chunkFinished = false;
   let samplingSeen = false;
+  let samplerStartedAt: number | undefined;
+  const samplingEnds: number[] = [];
   const history = await waitForTask(
     submission.promptId, submission.clientId, submission.nodeTypes, settings,
     // A responsive Full Run can compute for longer than a fixed silence window.
@@ -69,8 +71,9 @@ export async function waitForContinuumGroup(submission: Awaited<ReturnType<typeo
     },
     () => {}, undefined, undefined, undefined, undefined,
     event => {
-      if (!fullRun || event.type !== "progress" || event.unit !== "step" ||
-          !event.nodeId || !["H3ContinuumSamplerV38", "H3ContinuumSamplerV39", "LocalVideoStudioH3ContinuumSamplerV38"].includes(submission.nodeTypes[event.nodeId]) ||
+      if (!event.nodeId || !["H3ContinuumSamplerV38", "H3ContinuumSamplerV39", "LocalVideoStudioH3ContinuumSamplerV38"].includes(submission.nodeTypes[event.nodeId])) return;
+      if (event.type === "active-node") samplerStartedAt ??= event.atMs;
+      if (event.type !== "progress" || event.unit !== "step" ||
           !Number.isFinite(event.value) || !Number.isFinite(event.max) || event.max! <= 0) return;
       samplingSeen = true;
       const value = Math.max(0, Math.min(event.max!, event.value!));
@@ -78,7 +81,9 @@ export async function waitForContinuumGroup(submission: Awaited<ReturnType<typeo
       if (value === event.max! && !chunkFinished) {
         completedChunks = Math.min(submission.request.planned_chunks, completedChunks + 1);
         chunkFinished = true;
+        samplingEnds.push(event.atMs);
       }
+      if (!fullRun) return;
       const fraction = Math.min(1, (completedChunks + (chunkFinished ? 0 : value / event.max!)) / submission.request.planned_chunks);
       onProgress(14 + fraction * 66, `Continuum ${completedChunks}/${submission.request.planned_chunks} · ${value}/${event.max}`);
     }
@@ -86,5 +91,23 @@ export async function waitForContinuumGroup(submission: Awaited<ReturnType<typeo
   const outputs = (history as { outputs?: Record<string, { h3_continuum_group_receipt?: unknown[] }> }).outputs;
   const receipts = outputs?.["24"]?.h3_continuum_group_receipt;
   if (!Array.isArray(receipts) || receipts.length !== 1) throw new Error("Continuum group is missing a unique checkpoint receipt");
-  return { receipt: acceptContinuumGroupCheckpoint(submission.request, receipts[0]), outputs };
+  const receipt = acceptContinuumGroupCheckpoint(submission.request, receipts[0]);
+  const generatedGroups = receipt.output_groups?.filter(group => group.logical_chunks.every(index => index > submission.request.expected_prefix_chunks)) ?? [];
+  // Progress cycles are physical sampler groups. Persist spans only when all cycles
+  // were observed from node entry and match the actual accepted output projection.
+  const sampling = samplerStartedAt !== undefined && samplingEnds.length === generatedGroups.length &&
+    samplingEnds.every((end, index) => end > (samplingEnds[index - 1] ?? samplerStartedAt!))
+    ? generatedGroups.map((group, index) => ({
+      physicalGroup: group.physical_group,
+      seconds: (samplingEnds[index] - (samplingEnds[index - 1] ?? samplerStartedAt!)) / 1000
+    })) : [];
+  const messages = (history as { status?: { messages?: unknown } }).status?.messages;
+  const timestamp = (type: string): number | undefined => {
+    if (!Array.isArray(messages)) return undefined;
+    const value = messages.find(message => Array.isArray(message) && message[0] === type && message[1]?.prompt_id === submission.promptId)?.[1]?.timestamp;
+    return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  };
+  const start = timestamp("execution_start"), end = timestamp("execution_success");
+  const executionSeconds = start !== undefined && end !== undefined && end > start ? (end - start) / 1000 : undefined;
+  return { receipt, outputs, ...(sampling.length ? { sampling } : {}), ...(executionSeconds === undefined ? {} : { executionSeconds }) };
 }

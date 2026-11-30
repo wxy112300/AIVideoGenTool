@@ -128,16 +128,16 @@ export interface LongVideoExecutionPorts {
   wait(submission: Submission, signal: AbortSignal, progress: (value: number, stage: string) => void): Promise<GroupResult>;
   validateFinal(snapshot: LongVideoExecutionSnapshot, result: GroupResult, signal: AbortSignal): Promise<LongVideoMediaEvidence>;
   /** Must transactionally upsert these stable IDs; retry after an uncertain reply is expected. */
-  publish(snapshot: LongVideoExecutionSnapshot, media: LongVideoMediaEvidence, identity: { assetId: string; versionId: string }, signal: AbortSignal, final: GroupResult): Promise<void>;
+  publish(snapshot: LongVideoExecutionSnapshot, media: LongVideoMediaEvidence, identity: { assetId: string; versionId: string }, signal: AbortSignal, final: GroupResult, intermediate: GroupResult[]): Promise<void>;
   onSubmitted?(submission: Submission): Promise<void>;
   onProgress?(accepted: number, planned: number, groupProgress: number, stage: string): void | Promise<void>;
 }
 
 /** Bind the existing app transport, never a second ComfyUI runtime or raw UI API. */
-export function continuumParentTransport(settings: Settings, templatePath: string): Pick<LongVideoExecutionPorts, "submit" | "wait"> {
+export function continuumParentTransport(settings: Settings, templatePath: string, outputFilename?: string): Pick<LongVideoExecutionPorts, "submit" | "wait"> {
   const frozen = structuredClone(settings);
   return {
-    submit: (request, profile, signal, beforePost) => submitContinuumGroup(frozen, templatePath, request, profile, signal, beforePost),
+    submit: (request, profile, signal, beforePost) => submitContinuumGroup(frozen, templatePath, request, profile, signal, beforePost, outputFilename),
     wait: (submission, signal, progress) => waitForContinuumGroup(submission, frozen, signal, progress)
   };
 }
@@ -164,7 +164,7 @@ export async function runLongVideoExecution(root: string, input: LongVideoExecut
       signal.throwIfAborted(); await ports.assertLease();
       if (state.pending?.phase === "posting") return { phase: "uncertain-submission" as const, request: structuredClone(state.pending.request) };
       if (state.media) {
-        await ports.publish(structuredClone(snapshot), structuredClone(state.media), { assetId: snapshot.taskId, versionId: snapshot.executionId }, signal, structuredClone(state.accepted.at(-1)!));
+        await ports.publish(structuredClone(snapshot), structuredClone(state.media), { assetId: snapshot.taskId, versionId: snapshot.executionId }, signal, structuredClone(state.accepted.at(-1)!), structuredClone(state.accepted.slice(0, -1)));
         await append({ kind: "published" }); continue;
       }
       const last = state.accepted.at(-1);

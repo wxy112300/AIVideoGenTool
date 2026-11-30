@@ -740,7 +740,7 @@ describe("dependency scanner", () => {
       directory: primaryDirectory,
       version: "0.3.0",
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.7.1",
+      recommendedVersion: "0.8.0",
       latestVersion: "",
       updateAvailable: true,
       compatibilityState: "error",
@@ -749,7 +749,7 @@ describe("dependency scanner", () => {
     expect(motionContext?.compatibilityNotice).toContain("2 个 H3 Motion Context 副本");
   });
 
-  it("surfaces the v0.7.1 recommendation without rejecting the v0.3.1 fallback", async () => {
+  it("surfaces the v0.8.0 recommendation without rejecting the v0.3.1 fallback", async () => {
     const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), "aivideo-motion-context-recommendation-"));
     temporaryDirectories.push(comfyRoot);
     const directory = path.join(comfyRoot, "custom_nodes", "ComfyUI-H3-Motion-Context");
@@ -770,11 +770,11 @@ describe("dependency scanner", () => {
       installed: true,
       version: "0.3.1",
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.7.1",
+      recommendedVersion: "0.8.0",
       latestVersion: "",
       updateAvailable: true,
       compatibilityState: "warning",
-      updateNotice: expect.stringContaining("当前 v0.3.1，推荐 v0.7.1")
+      updateNotice: expect.stringContaining("当前 v0.3.1，推荐 v0.8.0")
     });
   });
 

@@ -18,6 +18,7 @@ import {
   imageLightboxZoomPercent
 } from "../src/renderer/pages/history/lightbox-controller";
 import { formatVideoDuration } from "../src/renderer/shared/formatters";
+import { mountHistoryPromptReader } from "../src/renderer/pages/history/prompt-reader";
 
 const translate: HistoryPageOptions["t"] = (key) => key;
 const renderOptions = {
@@ -485,6 +486,14 @@ describe("History accessibility markup", () => {
     expect(runPage).not.toContain("data-delete-joint-av");
     const savedPromptRun = {
       ...runVersion,
+      longVideoReceipt: {
+        planned_chunks: 2, accepted_chunks: 2, reused_count: 0,
+        output_groups: [{ physical_group: 1, logical_chunks: [1, 2], net_frames: 240 }]
+      } as AssetVersion["longVideoReceipt"],
+      longVideoSampling: [{ physicalGroup: 1, seconds: 89 }],
+      longVideoProcessFiles: [{ physicalGroup: 1, file: {
+        filename: "preview.mp4", absolutePath: "E:/run/preview.mp4", subfolder: "", type: "output"
+      } }],
       longVideoExecution: {
         profile: { prompts: ["First executed segment", "Second executed segment"] },
         script: { layout: { prefixChunks: 0 }, pages: [{}, {
@@ -498,7 +507,26 @@ describe("History accessibility markup", () => {
     const scriptPage = renderHistoryDetailPage(artifactViewModel, { ...detailOptions, currentHistoryVersion: () => savedPromptRun });
     expect(scriptPage).toContain("First executed segment\n\n---\n\nSecond executed segment");
     expect(scriptPage).toContain("The original bike rolls.");
-    expect(scriptPage).toContain("[Chunk 1]");
+    const scriptRoot = document.createElement("div");
+    scriptRoot.innerHTML = scriptPage;
+    const runPanel = scriptRoot.querySelector("[aria-labelledby='history-run-title']");
+    expect(runPanel?.querySelector(".history-prompt")).toBeNull();
+    const reader = scriptRoot.querySelector<HTMLElement>("[data-history-prompt-reader]")!;
+    mountHistoryPromptReader(reader, new AbortController().signal);
+    const tabs = reader.querySelectorAll<HTMLButtonElement>("[role='tab']");
+    const prompt = reader.querySelector(".history-prompt");
+    expect(tabs).toHaveLength(3);
+    tabs[1]!.click();
+    expect(prompt?.textContent).toBe("First executed segment");
+    reader.querySelector<HTMLButtonElement>("[data-history-prompt-prev]")!.click();
+    expect(prompt?.textContent).toBe("The original bike rolls.");
+    tabs[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(prompt?.textContent).toBe("Second executed segment");
+    expect(tabs[2]?.getAttribute("aria-selected")).toBe("true");
+    tabs[0]!.click();
+    expect(prompt?.textContent).toBe("First executed segment\n\n---\n\nSecond executed segment");
+    expect(runPanel?.querySelectorAll(".history-record-stats > div")).toHaveLength(1);
+    expect(scriptRoot.querySelector("[data-show-file='E:/run/preview.mp4']")).not.toBeNull();
     const managedVersion = {
       ...artifactVersion,
       h3AvAsset: {

@@ -152,7 +152,9 @@ describe("internal long-video parent execution", () => {
     expect(vi.mocked(f.ports.submit).mock.calls.map(call => call[0].expected_prefix_chunks)).toEqual([0, 1]);
     expect(vi.mocked(f.ports.submit).mock.calls[1]![0].expected_parent_revision_id).toBe("revision-1");
     expect(vi.mocked(f.ports.submit).mock.calls[0]![1].prompts[0]).toBe("Adopted prompt 0");
-    expect(f.ports.publish).toHaveBeenCalledWith(f.frozen, media(), { assetId: "task", versionId: "execution" }, f.signal, expect.objectContaining({ receipt: expect.objectContaining({ final_output: true }) }));
+    expect(f.ports.publish).toHaveBeenCalledWith(f.frozen, media(), { assetId: "task", versionId: "execution" }, f.signal,
+      expect.objectContaining({ receipt: expect.objectContaining({ final_output: true }) }),
+      [expect.objectContaining({ receipt: expect.objectContaining({ final_output: false, accepted_chunks: 1 }) })]);
     await runLongVideoExecution(f.root, f.frozen, f.ports, f.signal);
     expect(f.ports.submit).toHaveBeenCalledTimes(2); expect(f.ports.publish).toHaveBeenCalledTimes(1);
   });

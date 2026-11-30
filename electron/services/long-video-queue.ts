@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ExtensionQueueTask, GenerationQueueTask, HistoryFile, Settings } from "../../src/types.js";
+import type { AssetVersion, ExtensionQueueTask, GenerationQueueTask, HistoryFile, Settings, TaskPerformanceStats } from "../../src/types.js";
+import { isVideoOutputFilename } from "../../src/core/comfy-output.js";
 import type { QueueExecutorDependencies } from "../queue-executor.js";
 import { outputDimensions, miniMaxH3ModelAssetNames, normalizeH3Steps } from "../../src/core/workflow.js";
 import { videoLoraConfigurationIssues } from "../../src/core/video-loras.js";
@@ -25,7 +26,7 @@ export class LongVideoPausedError extends Error {}
 type Dependencies = Pick<QueueExecutorDependencies, "store" | "sendState" | "updateTask" | "updateTaskProgress" | "requireExistingVideoOutput" | "getComfyRuntimeState">;
 
 /** Uses the existing Queue lease and completion store transaction, never another worker. */
-export async function executeQueuedLongVideo(task: GenerationQueueTask | ExtensionQueueTask, settings: Settings, deps: Dependencies, signal: AbortSignal): Promise<void> {
+export async function executeQueuedLongVideo(task: GenerationQueueTask | ExtensionQueueTask, settings: Settings, deps: Dependencies, signal: AbortSignal, finishPerformance?: () => TaskPerformanceStats | undefined): Promise<void> {
   if (!task.longVideoPlan || !task.longVideoRoot) throw new Error("Long-video task is missing its frozen layout/storage root");
   const templatePath = fileURLToPath(new URL("../../workflows/minimax_h3_continuum_v38_managed_extend_api.json", import.meta.url));
   const getTask = () => deps.store.get().queue.find(candidate => candidate.id === task.id);
@@ -111,7 +112,7 @@ export async function executeQueuedLongVideo(task: GenerationQueueTask | Extensi
     await deps.updateTask(task.id, { longVideoExecution: snapshot } as Partial<GenerationQueueTask>);
   }
   let lastPromptId = task.comfyPromptId ?? "";
-  const transport = continuumParentTransport(settings, templatePath);
+  const transport = continuumParentTransport(settings, templatePath, task.outputFilename);
   const result = await runLongVideoExecution(task.longVideoRoot, snapshot, {
     ...transport, assertLease,
     assertSource: async (source, sourceSignal) => { await verifyLongVideoRunSource(path.dirname(task.longVideoRoot!), source, sourceSignal); },
@@ -131,9 +132,24 @@ export async function executeQueuedLongVideo(task: GenerationQueueTask | Extensi
       const files = await deps.requireExistingVideoOutput({ outputs: final.outputs }, [settings.outputDirectory]);
       return inspectLongVideoMedia(frozen, files, currentSignal);
     },
-    publish: async (frozen, media, identity, currentSignal, final) => {
+    publish: async (frozen, media, identity, currentSignal, final, intermediate) => {
       const files: HistoryFile[] = await deps.requireExistingVideoOutput({ outputs: final.outputs }, [settings.outputDirectory]);
       for (const file of media.files) if ((await fs.stat(file.path)).size !== file.bytes || await hashLongVideoFile(file.path, currentSignal) !== file.sha256) throw new Error("Validated output changed before History publication");
+      const processFiles: NonNullable<AssetVersion["longVideoProcessFiles"]> = [];
+      for (const group of intermediate) {
+        const outputs = await deps.requireExistingVideoOutput({ outputs: group.outputs }, [settings.outputDirectory]).catch(() => []);
+        currentSignal.throwIfAborted();
+        processFiles.push(...outputs.filter(file => file.absolutePath && file.sizeBytes && isVideoOutputFilename(file.filename)).map(file => ({
+          physicalGroup: group.receipt.physical_group.index, file
+        })));
+      }
+      const accepted = [...intermediate, final];
+      const sampling = accepted.flatMap(group => group.sampling ?? []);
+      const providerSeconds = accepted.reduce((sum, group) => sum + (group.executionSeconds ?? 0), 0);
+      const measured = finishPerformance?.();
+      const performanceStats = measured && providerSeconds > measured.durationSeconds
+        ? { ...measured, durationSeconds: providerSeconds, sampleDurationSeconds: measured.durationSeconds }
+        : measured;
       const completedAt = new Date().toISOString();
       const state = await deps.store.update(state => {
         const existing = state.history.find(asset => asset.id === identity.assetId || asset.taskId === task.id);
@@ -142,16 +158,18 @@ export async function executeQueuedLongVideo(task: GenerationQueueTask | Extensi
           state.queue = state.queue.filter(candidate => candidate.id !== task.id); return;
         }
         const current = state.queue.find(candidate => candidate.id === task.id);
-        if (current?.status !== "running") throw new Error("Long-video publication lost Queue ownership");
+        if (current?.status !== "running" || (current.taskType !== "generation" && current.taskType !== "extension")) throw new Error("Long-video publication lost Queue ownership");
         const previousQueue = [...state.queue];
         let idIndex = 0;
-        persistVideoHistoryResult(state, { task, completedAt, promptId: current.comfyPromptId ?? lastPromptId, comfyOutputs: { outputs: final.outputs }, files,
+        persistVideoHistoryResult(state, { task: current, completedAt, promptId: current.comfyPromptId ?? lastPromptId, comfyOutputs: { outputs: final.outputs }, files, performanceStats,
           actualDuration: media.videoFrames / longVideoOutputFps(frozen), id: () => [identity.versionId, identity.assetId][idIndex++]! });
         const asset = state.history.find(asset => asset.id === identity.assetId)!;
         asset.fps = longVideoOutputFps(frozen);
         asset.versions[0]!.fps = longVideoOutputFps(frozen);
         asset.versions[0]!.longVideoExecution = structuredClone(frozen);
         asset.versions[0]!.longVideoReceipt = structuredClone(final.receipt);
+        if (sampling.length) asset.versions[0]!.longVideoSampling = sampling;
+        if (processFiles.length) asset.versions[0]!.longVideoProcessFiles = processFiles;
         const boundary = queuePauseBoundaryAfterTaskCompletion(previousQueue, state.queuePauseBoundary, task.id, state.queue);
         state.queuePauseBoundary = boundary.boundary;
         if (boundary.reached) state.queueRunning = false;

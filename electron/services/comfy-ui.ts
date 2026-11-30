@@ -1309,6 +1309,7 @@ export async function submitTask(
       t(uiKeys.taskSubmission.nodesMissing, { nodes: missingNodes.join(t(uiKeys.nodeInstaller.listSeparator)) })
     );
   }
+  bindH3MotionContextDefaults(prompt, objectInfo);
   const h3RuntimeSchemaIssues = h3ComfyWorkflowRuntimeIssues(prompt, objectInfo, t);
   const h3ExecutionSchemaIssues = h3ExecutionNodeRuntimeIssues(prompt, objectInfo, t);
   if (h3RuntimeSchemaIssues.length || h3ExecutionSchemaIssues.length) {
@@ -1455,6 +1456,22 @@ export function bindManagedContinuumPrefixExpectation(
   receiptInputs.expected_parent_revision_id = task.h3ContinuumSequence?.acceptedChunks
     ? task.h3ContinuumParentRevisionId ?? task.h3ContinuumSequence.canonicalHead.revisionId
     : "";
+}
+
+export function bindH3MotionContextDefaults(prompt: unknown, objectInfo: Record<string, unknown>): void {
+  const classType = "MiniMaxH3MotionContext";
+  const supported = objectInfoInputNames(objectInfo[classType]);
+  if (!supported || !prompt || typeof prompt !== "object" || Array.isArray(prompt)) return;
+
+  const defaults = { hold: "pinned", geiru_drop: false, sound_release: 12 };
+  for (const value of Object.values(prompt)) {
+    if (!value || typeof value !== "object" || value.class_type !== classType) continue;
+    const inputs = value.inputs as Record<string, unknown> | undefined;
+    if (!inputs || typeof inputs !== "object" || Array.isArray(inputs)) continue;
+    for (const [name, defaultValue] of Object.entries(defaults)) {
+      if (supported.has(name) && !Object.hasOwn(inputs, name)) inputs[name] = defaultValue;
+    }
+  }
 }
 
 function objectInfoInputNames(value: unknown): Set<string> | null {

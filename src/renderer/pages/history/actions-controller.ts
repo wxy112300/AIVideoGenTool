@@ -2,6 +2,7 @@ import type { AppState, HistoryMetadataPatch, HistoryRating } from "../../../typ
 import { uiKeys } from "../../../core/i18n-keys";
 import { HistoryMetadataSaveError } from "./metadata-update";
 import { historyVideoPrompt } from "../../../core/history-video";
+import { mountHistoryPromptReader } from "./prompt-reader";
 import type { RendererCleanup, RendererContext } from "../../contracts";
 
 type HistoryContinuumAction =
@@ -220,8 +221,15 @@ export function mountHistoryActionsController(
     }, { signal });
   });
 
+  const promptReader = root.querySelector<HTMLElement>("[data-history-prompt-reader]");
+  if (promptReader) mountHistoryPromptReader(promptReader, signal);
   root.querySelector("[data-copy-prompt]")?.addEventListener("click", async (event) => {
     stopAction(event);
+    const visiblePrompt = promptReader?.querySelector(".history-prompt");
+    if (visiblePrompt) {
+      await options.copyHistoryText(visiblePrompt.textContent ?? "", t(uiKeys.history.menu.promptCopied));
+      return;
+    }
     const asset = context.getState()?.history.find(
       (item) => item.id === options.getSelectedHistoryAssetId()
     );
