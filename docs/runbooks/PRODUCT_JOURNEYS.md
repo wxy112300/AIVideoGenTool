@@ -85,6 +85,7 @@ flowchart TD
 - H3原生模式将时长锁在15.1秒；必须显式选择原生解锁后才能输入更长时长。解锁后严格>15.1时显示三语言警告tooltip，15.1不显示。悬停/键盘展开和增量显隐保持输入焦点，警告本身不阻塞入队；缺输入、依赖与资源条件仍独立检查。
 - 模型切换是异步的（获取 bundled workflow）；要测快速切换和返回另一 Create 模式，避免旧返回值覆盖新草稿。
 - Pi-H3 在 FL2VA 组显示一个条目。原生模式检测 DWD adapter，多段模式检测官方 VAE 版 adapter。当前模式只装一档时选中该档，缺档不可选。补齐并重新扫描后可选择两档。多段任务经 Full Run 传递音画 latent，由 Continuum 拼接，快照保留 Pi-H3 档位、Euler 和 pi-Flow 调度。
+- 跨型号核对：FL2VA INT4 可用时间轴关键帧和 Full Run，Q3 Full Run 必须使用两个 H3 GGUF loader，Omni 与 10Eros-Max Full Run 保留各自 VSA 和采样。Pi-H3 普通 LoRA 在官方 adapter 之前加载。Pi-H3／Q3 边界帧 Extend 使用各自生成图。
 
 | 用户选项 | 影响链 | 最小反例 |
 | --- | --- | --- |
@@ -145,6 +146,19 @@ flowchart TD
 入口：`prompt-controller.ts` / `helpers.ts` → `src/core/prompts/` → `electron/services/prompt-application-service.ts` / `prompt-runtime-manager.ts` / `prompt-extension-media.ts`。不要只改 Pack 文本而漏掉请求字段或 runtime。
 
 <a id="extend"></a>
+<a id="h3-compatibility"></a>
+
+## H3 视频模型与 LoRA 兼容性
+
+入口为 `npm.cmd run harness:app -- guide h3-compatibility`。按新增项选择对应 FL2VA 或 Ref2VA INT8 做首轮验收，再用当前 catalog 核对同变种的其他精度和衍生模型。
+
+| 新增项 | 要补查的现有功能 |
+| --- | --- |
+| H3 LoRA | 同变种模型的选择、文件就绪、有效输入模式和工作流加载。涉及加速、输出头或专用素材时，按上游合同核对采样和节点接线。 |
+| H3 视频模型 | 现有 LoRA、参考素材与时间轴关键帧、Continuum Full Run 和各条 Extend。核对加载器、采样配方、队列快照，以及 History 是否具备继续资格。 |
+
+优先补齐可共享的路径。上游明确限制、已证实的不兼容、缺权重和项目待接线分别记录。用 focused 命令检查静态覆盖，按任务核对真实依赖、按钮入队与成片证据。能够构图或入队的组合仍需实际出片来验证权重和节点行为。
+
 ## Extend：三条路线与 Continuum 内部分支
 
 ```mermaid
@@ -192,7 +206,7 @@ flowchart TD
 
 旧AV/Sequence模式由 `h3ContinuumModeForSource` 判定：已有accepted chunks优先managed；显式bootstrap或配对artifact走bootstrap。新group Run通过独立`LongVideoRunSource`及选中History版本资格进入，不解释成旧AV/Sequence。不是单凭“选了Continuum”就能知道路线。
 
-H3原生/解锁保留15.1/30秒采样窗口及各路线的前缀扣除/网格对齐，不能靠数字输入自动解锁，Motion Context隐藏Continuum多段。group Run保留原段长和完整source区间；Draft/Queue时长是新增秒数，最终媒体必须覆盖完整Run。全局创作意图/每段共享约束显式区分，分页不是切镜；分组模式隐藏独立AV导出开关，必需Run Storage仍保存。Create已实际通过三组15秒/组后恢复/单History播放。已有group Run的Continue→Extend、详稿恢复、旧head拒收恢复和真实按钮通过；Queue单卡可浏览冻结的整片/全局/未来段并复制当前页，实际段号继承Run偏移。Strata单图多段写作已接独立导演提示词库，整片因果规划→分批详稿→跨刷新原子采用；保留自动/半自动、锁定与取消，推荐资源不作最低准入。完整60秒以上的实际故事/媒体质量由当前长视频TASK单独验收；旧Extend额外组及完整P2未完成边界仍保留。`probe-long-video-queue.mjs <fixture> prepare|pause|resume --port <port>`验证Create；`probe-long-video-extend.mjs <fixture> prepare|finish --port <port>`复用已完成的物理隔离Run验证新增段；`probe-long-video-queue-pages.mjs <fixture> --port <port>`只读验证现有Queue分页。prepare不采样，执行步骤仅在归属明确和GPU空闲时运行，不自动重提不明任务。测试入口见`harness:app -- guide extend`。
+H3原生/解锁保留15.1/30秒采样窗口及各路线的前缀扣除/网格对齐，不能靠数字输入自动解锁，Motion Context隐藏Continuum多段。group Run保留原段长和完整source区间；Draft/Queue时长是新增秒数，最终媒体必须覆盖完整Run。全局创作意图/每段共享约束显式区分，分页不是切镜；分组模式隐藏独立AV导出开关，必需Run Storage仍保存。Create已实际通过三组15秒/组后恢复/单History播放。已有group Run的Continue→Extend、详稿恢复、旧head拒收恢复和真实按钮通过；Queue单卡可浏览冻结的整片/全局/未来段并复制当前页，实际段号继承Run偏移。Strata单图多段写作已接独立导演提示词库，整片因果规划→逐段校验并采用→下一段读取已完成的交接；保留自动/半自动、锁定与取消，推荐资源不作最低准入。完整60秒以上的实际故事/媒体质量由当前长视频TASK单独验收；旧Extend额外组及完整P2未完成边界仍保留。`probe-long-video-queue.mjs <fixture> prepare|pause|resume --port <port>`验证Create；`probe-long-video-extend.mjs <fixture> prepare|finish --port <port>`复用已完成的物理隔离Run验证新增段；`probe-long-video-queue-pages.mjs <fixture> --port <port>`只读验证现有Queue分页。prepare不采样，执行步骤仅在归属明确和GPU空闲时运行，不自动重提不明任务。测试入口见`harness:app -- guide extend`。
 
 **路由不等于入队资格**。旧managed的`history-artifact-service.ts`检查仍拒绝无sequence/acceptedChunks=0，bootstrap AV不自动变成managed prefix；不能构造空sequence或模式开关绕过。新group Create是独立new-run入口；已有group Run必须通过其独立完整receipt/profile/head/文件检查，不能把旧AV或不完整前缀当作它。合成端口/单测不代替真实生成。
 

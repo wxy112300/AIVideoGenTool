@@ -29,11 +29,35 @@ export const journeys = [
     checks: ["FL2VA: T2VA/I2VA/L2VA/FL2VA 输入转换；R2V 空槽阻塞与补齐恢复", "FL2VA 关键帧预览尺寸一致；R2V 开关、卡片秒数、越界恢复与 Add Guide 图", "真实 DOM 按钮启用并点击；新增 task ID，修改 draft 不改变 task", "H3请求时长15.1无警告、严格>15.1显示；三语言hover/键盘与增量显隐保留焦点，警告不阻塞真实按钮", "AV 保存、Spectrum/LoRA、尺寸/FPS/时长分别检查 UI 与快照", "R2V跟随Picture 1的竖图/方图比例；显式比例及Motion Context保留源视频；Omni官方VSA10/Kitchen图与实际sparse producer日志"]
   },
   {
+    id: "h3-compatibility", title: "新增 H3 模型 / LoRA → INT8 基线 → 同系列功能核对",
+    section: "h3-compatibility",
+    paths: [
+      "src/core/catalog/models", "src/core/video-loras.ts", "src/core/video-draft-normalization.ts",
+      "src/core/h3-timed-guides.ts", "src/renderer/pages/create/generation-mode.ts", "src/core/workflow.ts",
+      "src/core/long-video/group-workflow.ts", "src/core/queue-task-factory.ts", "electron/queue-enqueue.ts",
+      "src/infrastructure/comfy-runtime-policy.ts"
+    ],
+    tests: [
+      "tests/video-loras.test.ts", "tests/h3-lightx2v-upgrade.test.ts", "tests/video-draft-normalization.test.ts", "tests/h3-faceswap.test.ts",
+      "tests/create-model-options.test.ts", "tests/h3-timed-guides.test.ts", "tests/pi-h3-journey.test.ts",
+      "tests/long-video-h3-options.test.ts", "tests/long-video-enqueue.test.ts", "tests/long-video-queue.test.ts",
+      "tests/long-video-prompt.test.ts", "tests/long-video-enhancement-ui.test.ts",
+      "tests/create-video-extension.test.ts", "tests/comfy-runtime-service.test.ts"
+    ],
+    checks: [
+      "先验对应 FL2VA 或 Ref2VA INT8。新 LoRA 核对同训练变种的模型和输入模式；新 H3 反查现有普通／专用 LoRA、参考素材／关键帧、Full Run 与 Extend",
+      "核对切换模型后的入口和依赖缺失→补齐→点击→任务 ID；已有队列快照保持冻结。按实际模式检查 LoRA 文件和素材，图中核对 loader、LoRA 顺序、采样与输出协议",
+      "Full Run 与边界帧／Motion Context／History 续跑分别确认；保留各型号采样、adapter、输出头和续跑所需的真实 receipt",
+      "按权重版本核对触发词。新 LoRA 的用途说明进入单段和 Continuum 的增强请求，执行图保留旧快照所需的触发词",
+      "缺口记录上游依据或已证实的技术冲突、缺资源或项目待接线；分别报告文件、schema、构图、按钮入队和实际输出。优先用 INT8 验真实输出，有权重时补跑受影响的其他型号"
+    ]
+  },
+  {
     id: "prompt", title: "有图无说明自动扩写 / 有说明忠于指令 / 模式切换",
     section: "prompt",
       paths: ["electron/services/strata-deepseek-preparation.ts", "electron/services/strata-deepseek-engine.ts", "src/renderer/pages/create/prompt-controller.ts", "src/renderer/pages/create/helpers.ts", "src/core/prompts", "src/core/h3-expansion-quality.ts", "src/core/strata-token-budget.ts", "src/core/strata-uncensored.ts", "electron/services/strata-uncensored.ts", "electron/services/prompt-application-service.ts", "electron/services/strata-prompt.ts", "electron/services/strata-reference-media.ts", "electron/services/strata-runtime-owner.ts", "electron/services/strata-model-preparation.ts", "electron/services/strata-mtp.ts", "src/core/long-video/enhancement.ts", "electron/services/long-video-prompt.ts", "src/renderer/pages/create/generation-mode.ts"],
       tests: ["tests/strata-deepseek.test.ts", "tests/user-journeys.test.ts", "tests/renderer-boundary.test.ts", "tests/h3-auto-prompt.test.ts", "tests/multimodal-prompt-logits.test.ts", "tests/llama-cpp-python.test.ts", "tests/dependency-scanner.test.ts", "tests/dependency-installer.test.ts", "tests/h3-prompt.test.ts", "tests/h3-expansion-quality.test.ts", "tests/h3-timing.test.ts", "tests/prompt-runtime-manager.test.ts", "tests/strata-token-budget.test.ts", "tests/strata-uncensored.test.ts", "tests/strata-chat-stream.test.ts", "tests/strata-resource-policy.test.ts", "tests/strata-prompt.test.ts", "tests/strata-service.test.ts", "tests/strata-monitor-window.test.ts", "tests/strata-reference-media.test.ts", "tests/strata-runtime-owner.test.ts", "tests/strata-model-preparation.test.ts", "tests/long-video-enhancement.test.ts", "tests/long-video-enhancement-ui.test.ts", "tests/long-video-prompt.test.ts"],
-      checks: ["本机 Strata 长视频（单首帧或带成片及段内时刻的多张关键帧）：确认布局/缺详稿恢复→真实增强按钮→完整planner/分批详稿→原子model版本；布局/图片/锁定/文字变化拒收旧响应；整包入队、60秒以上媒体与故事质量另验；资源推荐仅告警，保留实际后端错误和取消", "媒体 + 空文本为 reference-auto；有文本保留原指令；无媒体无文本不提交", "Extend 带 extensionSource 边界；Continuum 不伪造 R2V 标签", "异步返回写回来源草稿；取消/模型未就绪/GPU 占用可见；质量需真实输出评估", "影视细节扩写：字数不足或短于原稿仅警告，实际按钮仍创建可查看的新版本，不自动凑词；空/缺失/重复主时间线和截断仍拒绝，长度不证明语义", "Strata：缺文件阻塞与补齐恢复；实际增强按钮成功才新增版本；首次准备/缓存/上下文预算分层验证；已加载请求取消须等待后台空闲、保留模型/PID且不保存部分输出；加载取消仍清理，显式卸载/队列交接/退出仍停止", "Strata完整H3统一编译（含FL2VA双图与三条Extend），不再按模式分流模板；所有增强/单次纠正使用所选强度（关闭/低/中/高，默认中）及官方自动预算；保存后下一调用生效不重载，移除固定2048上限；加载/请求同一策略，实际思考计数/预算可查，完整tokenizer先于GPU加载；保留引用/续接字段及批注局部替换，推理正文不写回", "Strata原生IQ回读启动不按完整驻留/固定42GiB提交门槛拦截；40RAM/23commit可加载，Q4独立；H3/Agent共享host预警，单次/持续低RAM不杀模型，仅持续严重commit不足保护；未知/断采/恢复重置计时，WDDM会话缓存预算、GPU低余量仅告警与连续同PID请求覆盖", "Strata三模式：旧true迁移自带，关闭/自带/社区保存与重启保留；不同向量重载，同向量开关复用；安装小资产的失败回退及mode/id/hash/加载与应用分层记录"]
+      checks: ["本机 Strata 长视频（单首帧或带成片及段内时刻的多张关键帧）：确认布局/缺详稿恢复→真实增强按钮→完整拆解→逐段详稿与交接→采用各段model版本；布局/图片/锁定/文字变化拒收旧响应；整包入队、60秒以上媒体与故事质量另验；资源推荐仅告警，保留实际后端错误和取消", "媒体 + 空文本为 reference-auto；有文本保留原指令；无媒体无文本不提交", "Extend 带 extensionSource 边界；Continuum 不伪造 R2V 标签", "异步返回写回来源草稿；取消/模型未就绪/GPU 占用可见；质量需真实输出评估", "影视细节扩写：字数不足或短于原稿仅警告，实际按钮仍创建可查看的新版本，不自动凑词；空/缺失/重复主时间线和截断仍拒绝，长度不证明语义", "Strata：缺文件阻塞与补齐恢复；实际增强按钮成功才新增版本；首次准备/缓存/上下文预算分层验证；已加载请求取消须等待后台空闲、保留模型/PID且不保存部分输出；加载取消仍清理，显式卸载/队列交接/退出仍停止", "Strata完整H3统一编译（含FL2VA双图与三条Extend），不再按模式分流模板；所有增强/单次纠正使用所选强度（关闭/低/中/高，默认中）及官方自动预算；保存后下一调用生效不重载，移除固定2048上限；加载/请求同一策略，实际思考计数/预算可查，完整tokenizer先于GPU加载；保留引用/续接字段及批注局部替换，推理正文不写回", "Strata原生IQ回读启动不按完整驻留/固定42GiB提交门槛拦截；40RAM/23commit可加载，Q4独立；H3/Agent共享host预警，单次/持续低RAM不杀模型，仅持续严重commit不足保护；未知/断采/恢复重置计时，WDDM会话缓存预算、GPU低余量仅告警与连续同PID请求覆盖", "Strata三模式：旧true迁移自带，关闭/自带/社区保存与重启保留；不同向量重载，同向量开关复用；安装小资产的失败回退及mode/id/hash/加载与应用分层记录"]
   },
   {
     id: "extend", title: "视频 → Motion Context / Continuum / 边界帧续接",

@@ -35,6 +35,12 @@ const api: AppApi = {
   getComfyRuntimeState: () => ipcRenderer.invoke("comfy-runtime:get"),
   getPromptRuntimeState: () => ipcRenderer.invoke("prompt-runtime:get"),
   getAppVersion: () => ipcRenderer.invoke("app:version"),
+  setWindowChrome: process.platform === "win32" ? colors => ipcRenderer.invoke("window:chrome-colors", colors) : undefined,
+  onWindowFullscreenChanged: process.platform === "win32" ? listener => {
+    const handler = (_event: Electron.IpcRendererEvent, fullscreen: boolean) => listener(fullscreen === true);
+    ipcRenderer.on("window:fullscreen-changed", handler);
+    return () => ipcRenderer.removeListener("window:fullscreen-changed", handler);
+  } : undefined,
   setSettingsDirty: (dirty: boolean) => ipcRenderer.invoke("renderer:set-settings-dirty", dirty),
   respondWindowClose: (response: WindowCloseResponse) =>
     ipcRenderer.invoke("window:close-response", response),

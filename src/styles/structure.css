@@ -7,8 +7,8 @@
 
 * { box-sizing: border-box; }
 html, body, * {
-  scrollbar-color: rgba(112,135,170,.72) transparent;
-  scrollbar-width: thin;
+  scrollbar-color: auto;
+  scrollbar-width: auto;
 }
 *::-webkit-scrollbar {
   width: 6px;
@@ -17,6 +17,9 @@ html, body, * {
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { margin-top: var(--window-titlebar-height, 0px); }
 *::-webkit-scrollbar-thumb {
   border: 1px solid transparent;
   border-radius: 999px;
@@ -424,8 +427,8 @@ textarea { min-height: 148px; padding: 14px 15px; line-height: 1.7; resize: vert
   overflow-y: hidden;
   padding-bottom: 14px;
   resize: none;
-  scrollbar-color: rgba(112,135,170,.72) transparent;
-  scrollbar-width: thin;
+  scrollbar-color: auto;
+  scrollbar-width: auto;
 }
 
 
@@ -445,14 +448,14 @@ textarea { min-height: 148px; padding: 14px 15px; line-height: 1.7; resize: vert
 .prompt-editor-shell textarea::-webkit-scrollbar-thumb {
   border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(112,135,170,.58);
+  background: var(--n7);
   background-clip: padding-box;
 }
 
 
 
 .prompt-editor-shell textarea::-webkit-scrollbar-thumb:hover {
-  background: rgba(145,169,207,.82);
+  background: var(--n8);
   background-clip: padding-box;
 }
 

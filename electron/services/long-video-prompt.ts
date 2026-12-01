@@ -2,10 +2,12 @@ import { createNativeTranslator } from "../ui-translator.js";
 import { uiKeys } from "../../src/core/i18n-keys.js";
 import type { EnhanceRequest, Settings, PromptProgressReporter } from "../../src/types.js";
 import { assertLongVideoPromptRequest, longVideoPromptTargets, parseLongVideoPromptResult, type LongVideoPromptResult } from "../../src/core/long-video/enhancement.js";
+import { extractChunkReferenceOrdinals, hasExplicitV39ReferenceTags } from "../../src/core/long-video/reference-routing.js";
 import { buildStrataPromptRequest, StrataPromptValidationError } from "./strata-prompt.js";
 import type { StrataRuntimeOwner } from "./strata-runtime-owner.js";
 import type { StrataChatRequest } from "./strata-service.js";
 import { h3PromptPresetTextForRequest } from "../../src/core/prompts/h3/index.js";
+import { h3LoraPromptInstruction } from "../../src/core/prompts/h3/loras.js";
 import {
   formatH3PromptSkills,
   formatH3SkillCatalogForAllocation,
@@ -31,7 +33,6 @@ import {
   parseContinuumChunkBlocks
 } from "../../src/core/prompts/h3/continuum.js";
 
-const COHESIVE_BATCH_SIZE = 6;
 const LONG_VIDEO_PRESENCE_PENALTY = 0.2;
 
 const unwrap = (raw: string): string => raw
@@ -101,8 +102,9 @@ function parseStructuredBatch(
 function singleDetailText(raw: string, page: { pageId: string }, omitScore: boolean): string | null {
   const text = unwrap(raw);
   const blocks = parseContinuumChunkBlocks(text);
-  if (blocks.length === 1 && blocks[0]!.pageId === page.pageId) {
-    return validText(blocks[0]!.rawText, 24000) ? formatContinuumDetail(blocks[0]!.rawText, omitScore) : null;
+  if (blocks.length) {
+    return blocks.length === 1 && blocks[0]!.pageId === page.pageId && validText(blocks[0]!.rawText, 24000)
+      ? formatContinuumDetail(blocks[0]!.rawText, omitScore) : null;
   }
   if (!text.startsWith("{")) return validText(text, 24000) ? formatContinuumDetail(text, omitScore) : null;
   try { return parseStructuredBatch(JSON.parse(text), [page], "detail", undefined, omitScore)?.segments[0]?.text ?? null; }
@@ -112,35 +114,7 @@ function singleDetailText(raw: string, page: { pageId: string }, omitScore: bool
   }
 }
 
-function parseDetailBatchOutput(
-  raw: string,
-  batch: Array<{ pageId: string }>,
-  omitScore: boolean
-): Map<string, { formatted: string | null; raw: string }> {
-  const cleaned = unwrap(raw);
-  const resolved = new Map<string, { formatted: string | null; raw: string }>();
-  const expected = new Set(batch.map(p => p.pageId));
-  const blocks = parseContinuumChunkBlocks(cleaned);
-  if (blocks.length) {
-    for (const block of blocks) {
-      if (!expected.has(block.pageId) || !validText(block.rawText, 24000)) continue;
-      const formatted = formatContinuumDetail(block.rawText, omitScore);
-      const previous = resolved.get(block.pageId);
-      if (previous && previous.raw !== block.rawText) return new Map();
-      resolved.set(block.pageId, { formatted, raw: block.rawText });
-    }
-    return resolved;
-  }
-  if (cleaned.startsWith("{")) {
-    try {
-      const parsed = parseStructuredBatch(parseJsonObject(cleaned), batch, "detail", undefined, omitScore);
-      if (parsed) for (const segment of parsed.segments) resolved.set(segment.pageId, { formatted: segment.text, raw: segment.text });
-    } catch { /* fall through to repair */ }
-  }
-  return resolved;
-}
-
-/** Cohesive single-session/multi-turn director pipeline under the existing single Strata owner. */
+/** Expand each requested page from the accepted state of its predecessors. */
 export async function enhanceLongVideoWithStrata(
   request: EnhanceRequest,
   settings: Settings,
@@ -158,10 +132,12 @@ export async function enhanceLongVideoWithStrata(
   const duration = planRequest.layout.chunkSeconds;
   const style = h3PromptPresetTextForRequest(preset, settings.h3PromptPresets[preset]);
   const grounding = images.length ? "" : "\n\nThis is text-to-video with no reference image. Establish the opening clearly from the user's brief and carry it forward.";
+  const referenceMode = request.h3PromptMode === "R2V";
+  const loraInstruction = h3LoraPromptInstruction(request.videoLoras);
   const longVideoSkillContext = {
     sourcePrompt: planRequest.brief.text,
     supplementalContext: [request.referenceContext, ...planRequest.segments.map(s => s.text || s.outline)].filter(Boolean).join("\n"),
-    mode: "T2VA" as const,
+    mode: referenceMode ? "R2V" as const : "T2VA" as const,
     preset,
     durationSeconds: duration,
     hasReferenceMedia: images.length > 0,
@@ -173,19 +149,20 @@ export async function enhanceLongVideoWithStrata(
   const buildDetailSystemPrompt = (skills: readonly H3PromptSkill[]): string => [
     `${continuumDirectorContract}${grounding}`,
     `Style direction (${preset}): ${style}`,
+    loraInstruction,
     formatH3PromptSkills(skills, longVideoSkillContext),
     continuumDetailExamples
   ].filter(Boolean).join("\n\n");
   const allocationSystemPrompt = [
     `${continuumDirectorContract}${grounding}`,
+    loraInstruction,
     allocationSkillsBlock,
     allocationCatalogBlock
   ].filter(Boolean).join("\n\n");
 
   const runMessages = async (
     messages: StrataChatRequest["messages"],
-    label: string,
-    onStreamDelta?: (accumulated: string) => void
+    label: string
   ): Promise<string> => {
     signal.throwIfAborted();
     const current: StrataChatRequest = {
@@ -201,7 +178,6 @@ export async function enhanceLongVideoWithStrata(
       signal,
       delta => {
         accumulated += delta;
-        onStreamDelta?.(accumulated);
         progress("generating", null, `${label} · ${accumulated.length}`);
       },
       tokens => { outputBudget = tokens; },
@@ -257,6 +233,7 @@ export async function enhanceLongVideoWithStrata(
       scriptId: planRequest.scriptId,
       revision: planRequest.revision,
       ...(allocated.storyBible ? { storyBible: allocated.storyBible } : {}),
+      craftSkillIds: resolveH3SkillsByIds(allocated.skills ?? [], true).map(skill => skill.id),
       segments: allocated.segments.map(page => ({ ...page, outline: page.text.slice(0, 4000) }))
     });
     parseLongVideoPromptResult(encoded, planRequest);
@@ -264,14 +241,12 @@ export async function enhanceLongVideoWithStrata(
   }
 
   let storyBible = planRequest.storyBible?.trim() || undefined;
-  let activeDetailSkills: readonly H3PromptSkill[] = sharedSkills;
+  let craftSkillIds = planRequest.craftSkillIds;
   const allocatedMap = new Map<string, string>();
   if (!planRequest.operation) {
     const allocated = await runAllocation();
     storyBible = allocated.storyBible ?? storyBible;
-    if (allocated.skills?.length) {
-      activeDetailSkills = mergeH3PromptSkills(activeDetailSkills, resolveH3SkillsByIds(allocated.skills, true));
-    }
+    craftSkillIds = resolveH3SkillsByIds(allocated.skills ?? [], true).map(skill => skill.id);
     for (const seg of allocated.segments) {
       allocatedMap.set(seg.pageId, seg.text);
       const sourcePage = planRequest.segments.find(p => p.pageId === seg.pageId);
@@ -280,17 +255,31 @@ export async function enhanceLongVideoWithStrata(
           scriptId: planRequest.scriptId,
           revision: planRequest.revision,
           stage: "allocation",
+          plan: { storyBible, craftSkillIds },
           segment: { pageId: seg.pageId, text: seg.text, outline: seg.text.slice(0, 4000) }
         });
       }
     }
   }
-  const detailSystemPrompt = buildDetailSystemPrompt(activeDetailSkills);
+  const detailSystemPrompt = buildDetailSystemPrompt(mergeH3PromptSkills(sharedSkills, resolveH3SkillsByIds(craftSkillIds ?? [], true)));
 
   const outlineFor = (page: typeof targets[number]) =>
     allocatedMap.get(page.pageId)?.slice(0, 4000) || page.outline.trim() || page.text.trim().slice(0, 4000);
   const directionFor = (page: typeof targets[number]) =>
     page.text.trim() || allocatedMap.get(page.pageId) || page.outline.trim();
+  const detailIssues = (detail: string, page: typeof targets[number]): string[] => {
+    const issues = continuumDetailFormatIssues(detail, duration);
+    if (referenceMode) {
+      const approved = directionFor(page);
+      const used = extractChunkReferenceOrdinals(detail);
+      const missing = [...extractChunkReferenceOrdinals(approved)].filter(slot => !used.has(slot));
+      if (missing.length) issues.push(`Preserve the approved reference bindings in this chunk: ${missing.map(slot => `<Picture ${slot}>`).join(", ")}.`);
+      if (hasExplicitV39ReferenceTags([approved]) && !hasExplicitV39ReferenceTags([detail])) {
+        issues.push("Keep the explicitly authored @RN reference syntax in this chunk.");
+      }
+    }
+    return issues;
+  };
 
   const buildPageContext = (page: typeof targets[number], adopted: LongVideoPromptResult["segments"]) => {
     const index = planRequest.segments.indexOf(page);
@@ -336,7 +325,7 @@ export async function enhanceLongVideoWithStrata(
       ...(storyBible ? [`STORY BIBLE:\n${storyBible}`] : []),
       originalStory,
       `TARGET CHUNK CONTEXT:\n${JSON.stringify(context)}`,
-      `Fix ONLY these structural issues while preserving the intended actions, continuity, and concise pacing:\n- ${issues.join("\n- ")}`,
+      `Fix ONLY these issues while preserving the intended actions, continuity, and concise pacing:\n- ${issues.join("\n- ")}`,
       ...(draft ? [`DRAFT TO FIX:\n${draft.slice(0, 16000)}`] : [])
     ].join("\n\n");
     const revisedRaw = await runMessages([
@@ -344,7 +333,7 @@ export async function enhanceLongVideoWithStrata(
       { role: "user", content: userContent(instruction, true) }
     ], label);
     const revised = singleDetailText(revisedRaw, page, omitScore);
-    if (!revised || continuumDetailFormatIssues(revised, duration).length) {
+    if (!revised || detailIssues(revised, page).length) {
       throw new StrataPromptValidationError(t(uiKeys.strataPrompt.continuumDetailFormat));
     }
     return revised;
@@ -355,14 +344,13 @@ export async function enhanceLongVideoWithStrata(
     scriptId: planRequest.scriptId,
     revision: planRequest.revision,
     ...(storyBible ? { storyBible } : {}),
+    ...(craftSkillIds ? { craftSkillIds } : {}),
     segments: []
   };
 
-  // Single-page rewrite / assisted mode: one focused plain-text call.
-  if (targets.length === 1) {
-    const page = targets[0]!;
+  for (const page of targets) {
     const index = planRequest.segments.indexOf(page);
-    const label = t(uiKeys.strataPrompt.batchProgress, { first: prefixChunks + index + 1, last: prefixChunks + index + 1, total: totalPlannedChunks });
+    const label = t(uiKeys.strataPrompt.segmentProgress, { segment: prefixChunks + index + 1, total: totalPlannedChunks });
     const instruction = [
       continuumDetailInstruction(duration, preset, true),
       ...(storyBible ? [`STORY BIBLE:\n${storyBible}`] : []),
@@ -374,113 +362,16 @@ export async function enhanceLongVideoWithStrata(
       { role: "user", content: userContent(instruction, true) }
     ], label);
     let detail = singleDetailText(raw, page, omitScore);
-    const issues = detail ? continuumDetailFormatIssues(detail, duration) : ["Return the complete H3 prompt with integrated_multimodal_description, overall_soundscape, and non_diegetic_music."];
+    const issues = detail ? detailIssues(detail, page) : ["Return the complete H3 prompt with integrated_multimodal_description, overall_soundscape, and non_diegetic_music."];
     if (issues.length) detail = await repairSinglePage(page, result.segments, detail ?? raw, issues, label);
     const segment = { pageId: page.pageId, text: detail!, outline: outlineFor(page) };
     result.segments.push(segment);
-    progress("generating", null, label, { scriptId: planRequest.scriptId, revision: planRequest.revision, segment });
-    progress("validating", null, t(uiKeys.strataPrompt.movieValidating));
-    const encoded = JSON.stringify(result);
-    parseLongVideoPromptResult(encoded, planRequest);
-    return encoded;
+    progress("generating", null, label, {
+      scriptId: planRequest.scriptId, revision: planRequest.revision, segment,
+      ...(!planRequest.operation ? { plan: { storyBible, craftSkillIds } } : {})
+    });
   }
 
-  // Cohesive single-session / multi-turn director expansion (up to 6 chunks per turn in ONE conversation).
-  const conversation: StrataChatRequest["messages"] = [{ role: "system", content: detailSystemPrompt }];
-  const emitted = new Set<string>();
-
-  for (let offset = 0; offset < targets.length; offset += COHESIVE_BATCH_SIZE) {
-    const batch = targets.slice(offset, offset + COHESIVE_BATCH_SIZE);
-    const firstChunk = prefixChunks + planRequest.segments.indexOf(batch[0]!) + 1;
-    const lastChunk = prefixChunks + planRequest.segments.indexOf(batch.at(-1)!) + 1;
-    const label = t(uiKeys.strataPrompt.batchProgress, { first: firstChunk, last: lastChunk, total: totalPlannedChunks });
-    const batchIndices = new Set(batch.map(p => planRequest.segments.indexOf(p)));
-    const batchContext = batch.map(page => {
-      const idx = planRequest.segments.indexOf(page);
-      const prev = planRequest.segments[idx - 1];
-      const next = planRequest.segments[idx + 1];
-      const prevAdopted = prev ? result.segments.find(s => s.pageId === prev.pageId)?.text : undefined;
-      const includePrev = prev && !batchIndices.has(idx - 1);
-      const includeNext = next && !batchIndices.has(idx + 1);
-      return {
-        chunkNumber: prefixChunks + idx + 1,
-        pageId: page.pageId,
-        direction: directionFor(page),
-        ...(page.userEditedDirection && { userEditedDirection: true }),
-        ...(includePrev ? {
-          previousChunkNumber: prefixChunks + idx,
-          previousExit: continuumBoundaryExcerpt(prevAdopted ?? directionFor(prev), "handoff"),
-          previousAudio: continuumCarriedAudio(prevAdopted ?? directionFor(prev))
-        } : idx === 0 && prefixChunks > 0 ? {
-          previousChunkNumber: prefixChunks
-        } : {}),
-        ...(includeNext ? { nextEntry: continuumBoundaryExcerpt(directionFor(next), "opening") } : {})
-      };
-    });
-
-    const isFirstTurn = offset === 0;
-    const turnInstruction = isFirstTurn
-      ? [
-          continuumDetailInstruction(duration, preset, false),
-          ...(storyBible ? [`STORY BIBLE:\n${storyBible}`] : []),
-          originalStory,
-          `REQUESTED CHUNKS TO WRITE IN ORDER (${batch.length} of ${totalPlannedChunks} total):\n${JSON.stringify(batchContext)}`
-        ].join("\n\n")
-      : [
-          `Continue seamlessly from the previous chunk you just wrote. Write ONLY the next ${batch.length} chunks in exact order using the same '=== CHUNK <pageId> ===' plain-text format, keeping the same cast, props, camera discipline, and local 0–${duration}s clock.`,
-          `NEXT REQUESTED CHUNKS:\n${JSON.stringify(batchContext)}`
-        ].join("\n\n");
-
-    conversation.push({ role: "user", content: userContent(turnInstruction, isFirstTurn) });
-
-    // Stream-adopt each completed chunk as soon as the next === CHUNK === header starts.
-    const batchExpected = new Map(batch.map(p => [p.pageId, p]));
-    const raw = await runMessages(conversation, label, accumulated => {
-      const blocks = parseContinuumChunkBlocks(accumulated);
-      if (blocks.length < 2) return;
-      for (const block of blocks.slice(0, -1)) {
-        if (emitted.has(block.pageId)) continue;
-        const page = batchExpected.get(block.pageId);
-        if (!page || !validText(block.rawText, 24000)) continue;
-        const formatted = formatContinuumDetail(block.rawText, omitScore);
-        if (!formatted || continuumDetailFormatIssues(formatted, duration).length) continue;
-        emitted.add(block.pageId);
-        progress("generating", null, label, {
-          scriptId: planRequest.scriptId,
-          revision: planRequest.revision,
-          segment: { pageId: page.pageId, text: formatted, outline: outlineFor(page) }
-        });
-      }
-    });
-
-    conversation.push({ role: "assistant", content: raw });
-    const parsed = parseDetailBatchOutput(raw, batch, omitScore);
-
-    for (const page of batch) {
-      const chunkNum = prefixChunks + planRequest.segments.indexOf(page) + 1;
-      const singleLabel = t(uiKeys.strataPrompt.batchProgress, { first: chunkNum, last: chunkNum, total: totalPlannedChunks });
-      const entry = parsed.get(page.pageId);
-      let detail: string | null = entry?.formatted ?? null;
-      const diagnosticSource = detail ?? entry?.raw ?? null;
-      const issues = diagnosticSource
-        ? continuumDetailFormatIssues(diagnosticSource, duration)
-        : [`Missing valid H3 prompt block for chunk ${chunkNum} (${page.pageId}).`];
-      if (!detail && !issues.length) issues.push("Include all three H3 fields in exact order: integrated_multimodal_description:, overall_soundscape:, and non_diegetic_music:.");
-      if (issues.length) {
-        detail = await repairSinglePage(page, result.segments, diagnosticSource, issues, singleLabel);
-      }
-      const segment = { pageId: page.pageId, text: detail!, outline: outlineFor(page) };
-      result.segments.push(segment);
-      if (!emitted.has(page.pageId)) {
-        emitted.add(page.pageId);
-        progress("generating", null, singleLabel, {
-          scriptId: planRequest.scriptId,
-          revision: planRequest.revision,
-          segment
-        });
-      }
-    }
-  }
 
   progress("validating", null, t(uiKeys.strataPrompt.movieValidating));
   const encoded = JSON.stringify(result);

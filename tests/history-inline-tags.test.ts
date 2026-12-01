@@ -25,7 +25,7 @@ it("limits the common row while searching all tags in a keyboard and pointer acc
   const controller = mountInlineTagSuggestions(root, input, { getTags: () => ["COMMON"], getChoices: () => choices, choose });
   try {
     controller.refresh();
-    expect(root.querySelectorAll("[data-history-tag-suggestion]")).toHaveLength(4);
+    expect(root.querySelectorAll("[data-history-tag-suggestion]")).toHaveLength(8);
     expect(root.querySelector("[data-history-tag-suggestion]")!.textContent).toBe("Popular");
     input.focus(); input.value = "Rare27"; controller.refresh();
     expect(document.querySelector('[role="option"]')!.textContent).toBe("Rare27");
@@ -46,6 +46,25 @@ it("limits the common row while searching all tags in a keyboard and pointer acc
     expect(choose).toHaveBeenCalledTimes(2);
   } finally { controller.dispose(); }
   expect(document.querySelector('[role="listbox"]')).toBeNull();
+});
+
+it("shows only whole candidates that fit one row and restores them when the row grows", () => {
+  const root = document.createElement("section");
+  root.innerHTML = '<input aria-label="Add tag"><div data-history-tag-suggestions style="column-gap:6px"></div>';
+  document.body.append(root);
+  const row = root.querySelector<HTMLElement>("[data-history-tag-suggestions]")!;
+  let width = 130;
+  Object.defineProperty(row, "clientWidth", { get: () => width });
+  const measure = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 50 } as DOMRect);
+  const controller = mountInlineTagSuggestions(root, root.querySelector("input")!, {
+    getTags: () => [], getChoices: () => ["one", "two", "three", "four"], choose: vi.fn()
+  });
+  try {
+    controller.refresh();
+    expect([...row.children].filter(button => !(button as HTMLElement).hidden).map(button => button.textContent)).toEqual(["one", "two"]);
+    width = 200; window.dispatchEvent(new Event("resize"));
+    expect([...row.children].filter(button => !(button as HTMLElement).hidden).map(button => button.textContent)).toEqual(["one", "two", "three"]);
+  } finally { controller.dispose(); measure.mockRestore(); }
 });
 
 it("keeps the inline tag input and player connected through add, rename and Escape", async () => {

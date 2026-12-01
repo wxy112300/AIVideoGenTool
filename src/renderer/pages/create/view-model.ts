@@ -279,6 +279,8 @@ export function videoEnqueueBlockReason(
             ? t(uiKeys.create.validation.extensionWorkflowMissing)
             : !input.supportsVideoExtension
               ? t(uiKeys.create.validation.extensionUnsafe)
+              : input.modelCoreBlockReason
+                ? input.modelCoreBlockReason
               : !input.safetySafe
                 ? input.safetyMessage
                 : input.continuumPreflightBlockReason
@@ -1091,7 +1093,7 @@ export function buildVideoCreatePageViewModel(
     spectrumReady,
     r2vSlotsReady,
     turboCoreBlockReason,
-    modelCoreBlockReason: modelCoreVersionBlockReason(draft.modelId, environmentScan?.comfyCompatibility.version, state.settings.uiLocale) ||
+    modelCoreBlockReason: (extending && !piH3 ? "" : modelCoreVersionBlockReason(draft.modelId, environmentScan?.comfyCompatibility.version, state.settings.uiLocale)) ||
       (piH3 ? piH3DependencyBlockReason(environmentScan, h3Steps, state.settings.uiLocale, piH3Continuum) : ""),
     turboLoraBlockReason,
     selectedLoraBlockReason

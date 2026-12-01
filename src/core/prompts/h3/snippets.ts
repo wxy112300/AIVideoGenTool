@@ -8,7 +8,7 @@ import { h3PhotorealisticQualitySeed } from "./visual-quality.js";
 export const h3SnippetDefinitions: readonly PromptSnippetDefinition[] = [
   // Visual craft & camera capture (kills waxy/plastic AI commercial look via concrete optics & physical micro-texture)
   { id: "visual-photorealistic-quality", groupId: "visual-craft", text: h3PhotorealisticQualitySeed },
-  { id: "visual-macro-closeup", groupId: "visual-craft", text: "Extreme macro surface realism focused strictly on what sits closest to the lens: crisp natural skin topography (visible fine pores, organic creases, delicate peach fuzz, subtle subsurface scattering along lit edges) and tactile foreground fabric weave or moisture detail strictly on in-focus surfaces, with soft directional light and gradual specular roll-off." },
+  { id: "visual-macro-closeup", groupId: "visual-craft", text: "Extreme macro surface realism focused strictly on what sits closest to the lens: crisp natural skin topography (visible fine pores, organic creases, subtle subsurface scattering along lit edges) and tactile foreground fabric weave or moisture detail strictly on in-focus surfaces, with soft directional light and gradual specular roll-off." },
   { id: "capture-35mm-natural", groupId: "visual-craft", text: "Shot on a 35mm lens in natural practical light with authentic lens depth, subtle organic grain, and realistic motion blur." },
   { id: "capture-85mm-portrait", groupId: "visual-craft", text: "Shot on an 85mm prime lens in soft directional window light with natural portrait compression, smooth highlight roll-off, subtle shadow-side bounce fill, and organic ungraded color." },
   { id: "capture-smartphone-1x", groupId: "visual-craft", text: "Shot on a 1x smartphone main camera with mild wide-angle perspective, ordinary exposure, slight handheld drift, and candid unpolished framing." },
@@ -21,7 +21,7 @@ export const h3SnippetDefinitions: readonly PromptSnippetDefinition[] = [
   { id: "camera-pull-out-reveal", groupId: "camera-motion", text: "The camera pulls out slowly directly backward along the optical axis, progressively revealing the surrounding environment with realistic parallax." },
   { id: "camera-tracking", groupId: "camera-motion", text: "Smooth Steadicam tracking shot following the subject at a steady matching pace." },
   { id: "camera-orbit", groupId: "camera-motion", text: "Smooth continuous 180-degree horizontal orbit around the subject, settling cleanly on the opposite angle." },
-  { id: "camera-low-angle-macro", groupId: "camera-motion", text: "Ultra-low-angle wide-macro probe lens skimming close to the surface, keeping the foreground subject sharp with deep readable environmental depth behind." },
+  { id: "camera-low-angle-macro", groupId: "camera-motion", text: "Ultra-low-angle wide-macro probe lens gliding low along the surface, keeping the foreground subject sharp with deep readable environmental depth behind." },
 
   // Explicit authored cut (clearly marked [Shot 2] so it never causes accidental cuts in single-take mode)
   { id: "shot-close-up", groupId: "framing", text: "[Shot 2] At 00:02.500, the camera cuts to a close-up capturing the subject's face and subtle expression." },

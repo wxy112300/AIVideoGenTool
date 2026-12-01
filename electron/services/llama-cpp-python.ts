@@ -2,23 +2,16 @@ import { createNativeTranslator } from "../ui-translator.js";
 import { uiKeys } from "../../src/core/i18n-keys.js";
 import type { Settings, LlamaCppPythonStatus, UiLocale } from "../../src/types.js";
 import { pythonProbeCache } from "./python-probe-cache.js";
-import { LLAMA_CPP_PYTHON_JAMEPENG_VERSION, LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE, LLAMA_CPP_PYTHON_REPOSITORY } from "../../src/core/catalog/dependencies/llama-cpp-python.js";
+import { LLAMA_CPP_PYTHON_JAMEPENG_VERSION, LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATES, LLAMA_CPP_PYTHON_REPOSITORY } from "../../src/core/catalog/dependencies/llama-cpp-python.js";
 export { LLAMA_CPP_PYTHON_JAMEPENG_VERSION, LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE } from "../../src/core/catalog/dependencies/llama-cpp-python.js";
 
 export const LLAMA_CPP_PYTHON_REQUIREMENT = "llama-cpp-python>=0.3.34,<0.5";
 export const LLAMA_CPP_PYTHON_WHEEL_ROOT =
   "https://abetlen.github.io/llama-cpp-python/whl";
 
-const LLAMA_CPP_PYTHON_JAMEPENG_CUDA_VARIANTS = new Set([
-  "cu124",
-  "cu126",
-  "cu128",
-  "cu130",
-  "cu131",
-  "cu132"
-]);
+const LLAMA_CPP_PYTHON_JAMEPENG_CUDA_VARIANTS = new Set(Object.keys(LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATES));
 
-// Verified against the published v0.4.8 Windows release assets. Reject an
+// Verified against the published v0.4.9 Windows release assets. Reject an
 // unknown ABI before pip starts so another computer gets an actionable error
 // instead of a long download followed by a GitHub 404.
 export const LLAMA_CPP_PYTHON_JAMEPENG_PYTHON_ABIS = [
@@ -35,7 +28,8 @@ const LLAMA_CPP_PYTHON_JAMEPENG_ABI_SET = new Set<string>(
 const LLAMA_CPP_PYTHON_JAMEPENG_CUDA_FALLBACKS: Record<string, string> = {
   cu125: "cu124",
   cu127: "cu126",
-  cu129: "cu128"
+  cu129: "cu128",
+  cu132: "cu131"
 };
 
 /**
@@ -230,7 +224,9 @@ export function llamaCppJamePengRepairWheel(
   const selection = jamePengCudaSelection(cudaVersion);
   const abi = pythonAbiFromVersion(pythonVersion);
   if (!selection || !LLAMA_CPP_PYTHON_JAMEPENG_ABI_SET.has(abi)) return null;
-  const tag = `v${LLAMA_CPP_PYTHON_JAMEPENG_VERSION}-${selection.wheelKey}-win-${LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE}`;
+  const date = LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATES[selection.wheelKey];
+  if (!date) return null;
+  const tag = `v${LLAMA_CPP_PYTHON_JAMEPENG_VERSION}-${selection.wheelKey}-win-${date}`;
   const filename = `llama_cpp_python-${LLAMA_CPP_PYTHON_JAMEPENG_VERSION}+${selection.wheelKey}-${abi}-${abi}-win_amd64.whl`;
   return `https://github.com/${LLAMA_CPP_PYTHON_REPOSITORY}/releases/download/${tag}/${encodeURIComponent(filename)}`;
 }
@@ -479,6 +475,10 @@ async function installLlamaCppPythonPackageUnlocked(
           ? t(uiKeys.llamaInstaller.wheelInstall, { cuda: before.cudaVersion })
           : t(uiKeys.llamaInstaller.installing)
       );
+    }
+    const dynamicSelection = repairWheel ? jamePengCudaSelection(before.cudaVersion) : null;
+    if (dynamicSelection && dynamicSelection.requestedKey !== dynamicSelection.wheelKey) {
+      report(t(uiKeys.llamaInstaller.wheelFallback, { cuda: before.cudaVersion, fallback: cudaVersionLabelFromWheelKey(dynamicSelection.wheelKey) }));
     }
     const args = [
       "-m", "pip", "install", "--upgrade",

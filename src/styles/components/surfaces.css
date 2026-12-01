@@ -15,7 +15,7 @@
 .ui-tooltip > span, .ui-tooltip > strong, .ui-tooltip > small { display: block; }
 .ui-tooltip b { margin-right: var(--sp-2); }
 .ui-notifications {
-  position: fixed; z-index: var(--z-notice); top: var(--sp-3); left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: var(--z-notice); top: calc(var(--window-titlebar-height, 0px) + var(--sp-3)); left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; gap: var(--sp-2); width: max-content;
   max-width: min(560px, calc(100vw - 32px)); pointer-events: none;
 }

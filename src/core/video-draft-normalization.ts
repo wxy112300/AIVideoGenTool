@@ -40,11 +40,8 @@ export function normalizeVideoDraft(draft: Draft, previousGuideSlots?: readonly 
     ? "source"
     : draft.ratio;
   const inheritedGroup = modelId === "minimax_h3_continuum" && draft.longVideoRunSource && draft.longVideoEditor?.active;
-  const compatibleVideoLoras = inheritedGroup ? structuredClone(draft.videoLoras) : videoLorasForCreation(normalizeVideoLoras(draft.videoLoras, legacyModelId))
+  const videoLoras = inheritedGroup ? structuredClone(draft.videoLoras) : videoLorasForCreation(normalizeVideoLoras(draft.videoLoras, legacyModelId))
     .filter((lora) => videoLoraCompatibleWithDraft(lora, modelId, draft.inputMode));
-  const videoLoras = modelCatalog.get(modelId)?.definition.runtimeProfile === "h3-q3-3080"
-    ? []
-    : compatibleVideoLoras;
   const policy = resolveVideoGenerationPolicy({
     modelId,
     inputMode: draft.inputMode,

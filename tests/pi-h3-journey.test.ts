@@ -9,6 +9,7 @@ import { registerWorkflowIpc } from "../electron/workflow-ipc";
 import { evaluateModelProfiles } from "../electron/services/environment";
 import { PI_H3_ADAPTERS, PI_H3_MODEL_ID, PI_H3_NODE_ID, PI_H3_WORKFLOW_FILENAME, minimaxH3Pi } from "../src/core/catalog/models/minimax_h3_pi/definition";
 import { renderWorkflow, validateApiWorkflow } from "../src/core/workflow";
+import { H3_REALISM_PEOPLE_LORA } from "../src/core/video-loras";
 
 it("selects the installed Pi-H3 step in the draft and queues it without a manual step change", async () => {
   const journey = await createJourney();
@@ -30,7 +31,12 @@ it("selects the installed Pi-H3 step in the draft and queues it without a manual
     });
     journey.dependencies.bundledWorkflows["minimax_h3_fl2va:image"] =
       (await bundled("minimax_h3_fl2va", "image"))!;
-    expect(await bundled(PI_H3_MODEL_ID, "video")).toBeNull();
+    expect(await bundled(PI_H3_MODEL_ID, "video")).toMatchObject({
+      path: path.resolve("workflows", PI_H3_WORKFLOW_FILENAME), supportsVideoExtension: true
+    });
+    expect(await bundled("minimax_h3_fl2va_q3_gguf", "video")).toMatchObject({
+      path: path.resolve("workflows/minimax_h3_i2v_gguf_q3_api.json"), supportsVideoExtension: true
+    });
     journey.scan.comfyCompatibility.version = "0.46.0";
     const components = minimaxH3Pi.definition.scan!.components;
     const files = components.map(component => component.expected).filter(filename => !filename.endsWith(PI_H3_ADAPTERS[4]));
@@ -91,7 +97,7 @@ it("selects the installed Pi-H3 step in the draft and queues it without a manual
     const source = JSON.parse(await fs.readFile(task.workflowPath, "utf8"));
     expect(validateApiWorkflow(source).valid).toBe(true);
     for (const steps of [2, 4] as const) {
-      const graph = renderWorkflow(source, { ...task, steps }, steps === 2 ? {} : { endImage: "last.png" }) as
+      const graph = renderWorkflow(source, { ...task, steps, videoLoras: [H3_REALISM_PEOPLE_LORA] }, steps === 2 ? {} : { endImage: "last.png" }) as
         Record<string, { class_type: string; inputs: Record<string, unknown> }>;
       const node = (classType: string) => Object.values(graph).find(value => value.class_type === classType);
       expect(JSON.stringify(graph)).not.toContain("{{");
@@ -101,6 +107,9 @@ it("selects the installed Pi-H3 step in the draft and queues it without a manual
         }
       }
       expect(node("Load LakonLab Adapter")?.inputs.adapter_name).toBe(PI_H3_ADAPTERS[steps]);
+      const lora = Object.entries(graph).find(([, value]) => value.class_type === "LoraLoaderModelOnly")!;
+      expect(lora[1].inputs).toMatchObject({ model: ["1", 0], lora_name: H3_REALISM_PEOPLE_LORA.filename });
+      expect(node("Load LakonLab Adapter")?.inputs.model).toEqual([lora[0], 0]);
       expect(node("pi-Flow Scheduler")?.inputs).toMatchObject({ steps, max_raw_t: steps === 2 ? 0.93 : 0.96, final_step_size_scale: 0.6 });
       expect(node("MiniMaxH3ImageToVideo")?.inputs.first_frame).toBeUndefined();
       expect(node("MiniMaxH3ImageToVideo")?.inputs.last_frame).toEqual(steps === 2 ? undefined : ["6", 0]);

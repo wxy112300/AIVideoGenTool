@@ -28,7 +28,8 @@ export const PI_H3_CONTINUUM_ADAPTERS = {
 
 function adapterComponent(steps: keyof typeof PI_H3_ADAPTERS, sha256: string, continuum = false): CatalogModelComponent {
   const filename = (continuum ? PI_H3_CONTINUUM_ADAPTERS : PI_H3_ADAPTERS)[steps];
-  const upstreamFile = continuum ? `pi_h3_${steps}step_adapter/diffusion_pytorch_model.safetensors` : filename;
+  const downloadFilename = "diffusion_pytorch_model.safetensors";
+  const upstreamFile = continuum ? `pi_h3_${steps}step_adapter/${downloadFilename}` : filename;
   return {
     label: `Pi-H3 ${continuum ? "Continuum (VAE)" : "DWD"} · ${steps} steps`,
     expected: `loras/${filename}`,
@@ -39,6 +40,7 @@ function adapterComponent(steps: keyof typeof PI_H3_ADAPTERS, sha256: string, co
       downloadUrl: `https://huggingface.co/Lakonik/pi-H3/resolve/${adapterRevision}/${upstreamFile}`,
       targetSubdirectory: "loras",
       recommendedFilename: filename,
+      ...(continuum ? { downloadFilename } : {}),
       revision: adapterRevision,
       bytes: continuum ? 503_383_808 : 2_192_176_240,
       sha256,
@@ -57,9 +59,10 @@ export const minimaxH3Pi: CatalogModelEntry = {
     adapterId: "minimax-h3",
     promptPackId: "h3",
     order: 95,
-    inputModes: ["image"],
+    inputModes: ["image", "video"],
     capabilities: {
       supportsEndFrame: true,
+      supportsVideoExtension: true,
       supportsLivePreview: false,
       maxDurationSeconds: H3_MAX_DURATION_SECONDS,
       maxGeneratedFrames: H3_MAX_GENERATED_FRAMES,

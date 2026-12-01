@@ -448,7 +448,7 @@ export function auditH3Layer2Output(
     { code: "l2-leak-worksheet", pattern: /\b(?:PRIVATE THINKING WORKSHEET|IMAGE GROUND TRUTH|SELF-CHECK before outputting|ROLE \(TWO LAYERS\)|H3 PITFALLS)\b/iu, label: "Layer-1 worksheet or compiler heading" },
     { code: "l2-leak-skill-heading", pattern: /(?:^|\n)\s*###\s*Skill:|^\s*(?:LOAD_SKILLS|ZOOM_CROP)\s*:/imu, label: "Layer-1 skill header, LOAD_SKILLS, or ZOOM_CROP directive" },
     { code: "l2-leak-wrong-right", pattern: /\bWRONG:\s+[\s\S]{0,80}\|\s*RIGHT:/u, label: "Layer-1 WRONG/RIGHT teaching syntax" },
-    { code: "l2-leak-meta-boilerplate", pattern: /(?:\b(?:Preserve the requested action, camera, lighting|enlarging or shrinking at identical rate|enlarge together at (?:the )?(?:identical|exact same) rate|temporally locked|Viewport-only)\b|外部感官词|感官词|不出现在画面(?:或声音)?描述中|声音描述中)/iu, label: "pasted draft/compiler meta-instruction or technical leakage" }
+    { code: "l2-leak-meta-boilerplate", pattern: /(?:\b(?:Preserve the requested action, camera, lighting|enlarging or shrinking at identical rate|enlarge together at (?:the )?(?:identical|exact same) rate|temporally locked|Viewport-only|as a high-level presence(?:\s+only)?|tiny viewpoint)\b|外部感官词|感官词|不出现在画面(?:或声音)?描述中|声音描述中)/iu, label: "pasted draft/compiler meta-instruction or technical leakage" }
   ];
   for (const check of layer1LeakChecks) {
     if (check.pattern.test(trimmed)) {
@@ -506,10 +506,10 @@ export function auditH3Layer2Output(
       message: `Toy/diorama trigger word '${toyMatch[0]}' leaked into MiniMax H3 prompt.`
     });
   }
-  // Enclosed cavity / garment interior guard: once deep inside an enclosed mouth/throat/garment/shoe,
+  // Enclosed cavity / garment interior guard: once deep inside an enclosed mouth/throat/garment/shoe/body-space,
   // off-screen giant ocular/facial verbs cause H3 to sprout eyeballs onto interior walls/organs.
-  if (options.sourcePrompt && /(?:\b(?:mouth|throat|esophagus|gullet|underwear|panties|bra|socks?|shoe|boot|pocket|clothing|clothes|waistband)\b|口腔|喉咙|咽喉|食道|内衣|内裤|文胸|袜子|鞋里|鞋内|衣服|口袋)/iu.test(options.sourcePrompt)) {
-    const deepEntryMatch = /\b(?:deep(?:er)?\s+into\s+(?:the\s+)?(?:throat|pharyngeal|esophagus|gullet|passage|garment|clothing|pocket|sock|shoe|bra|underwear)|enclosed\s+(?:pharyngeal|throat|garment|clothing|shoe|sock|pocket)\s+(?:passage|interior|space|cavity)|past\s+the\s+(?:posterior|uvula|waistband|collar|opening))\b/iu.exec(mainText);
+  if (options.sourcePrompt && /(?:\b(?:mouth|throat|esophagus|gullet|underwear|panties|bra|lingerie|socks?|shoe|boot|pocket|clothing|clothes|waistband|cleavage|breasts?|bosom|thighs?|groin|crotch|cavity|crevice)\b|口腔|喉咙|咽喉|食道|内衣|内裤|文胸|胸罩|袜子|鞋里|鞋内|衣服|口袋|乳沟|胸部|腿缝|裆|体腔|私密)/iu.test(options.sourcePrompt)) {
+    const deepEntryMatch = /\b(?:deep(?:er)?\s+into\s+(?:the\s+)?(?:throat|pharyngeal|esophagus|gullet|passage|garment|clothing|pocket|sock|shoe|bra|underwear|crevice|cavity|cleavage|channel)|enclosed\s+(?:pharyngeal|throat|garment|clothing|shoe|sock|pocket|body|skin)\s+(?:passage|interior|space|cavity|channel)|past\s+the\s+(?:posterior|uvula|waistband|collar|opening))\b/iu.exec(mainText);
     if (deepEntryMatch) {
       const afterEntry = mainText.slice(deepEntryMatch.index + deepEntryMatch[0].length);
       const offscreenEyeMatch = /\b(?:giant(?:ess)?(?:'s|\s+woman(?:'s)?|\s+girl(?:'s)?)?\s+(?:eyes?|gaze|smiling\s+face|face|looks?\s+down|watches?)|looks?\s+down\s+(?:at|toward|into)\s+(?:her|him|the))\b/iu.exec(afterEntry);
@@ -646,6 +646,9 @@ export function sanitizeH3Layer2MechanicalSlips(
   next = next.replace(mainHeaderPattern, (_full, head: string, body: string) => {
     let cleaned = body
       .replace(/(?:^|(?<=[\s:]))Viewport-only[.:;,\s-]+/giu, "")
+      .replace(/\bas a high-level presence(?:\s+only)?\b/giu, "in soft out-of-focus background")
+      .replace(/\bthe tiny viewpoint\b/giu, "the low close-up lens")
+      .replace(/\bstands already planted\b/giu, "stands firmly planted")
       .replace(/\b(?:a\s+)?(?:tiny|smaller?|little|miniature)\s+figure\b/giu, (match) =>
         /^a\s+/iu.test(match) ? "a scaled-down adult" : "scaled-down adult"
       );

@@ -1,5 +1,6 @@
 import { cameraCraftSkills } from "./camera.js";
 import { continuumCraftSkills } from "./continuum.js";
+import { intimateCraftSkills } from "./intimate.js";
 import { performanceCraftSkills } from "./performance.js";
 import { physicsCraftSkills } from "./physics.js";
 import { scaleCraftSkills } from "./scale.js";
@@ -15,6 +16,7 @@ export const h3PromptSkills: readonly H3PromptSkill[] = [
   ...scaleCraftSkills,
   ...continuumCraftSkills,
   ...cameraCraftSkills,
+  ...intimateCraftSkills,
   ...performanceCraftSkills,
   ...physicsCraftSkills,
   ...styleCraftSkills

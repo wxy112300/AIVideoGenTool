@@ -88,7 +88,7 @@ export function restoreH3ReferenceGuideDraft(
 }
 
 export function supportsH3TimedGuides(draft: Pick<Draft, "modelId" | "inputMode">): boolean {
-  return draft.inputMode === "image" && draft.modelId === "minimax_h3_fl2va";
+  return draft.inputMode === "image" && (draft.modelId === "minimax_h3_fl2va" || draft.modelId === "minimax_h3_fl2va_int4");
 }
 
 export function activeH3TimedGuides(draft: Pick<Draft, "modelId" | "inputMode" | "h3GuideEditor">) {

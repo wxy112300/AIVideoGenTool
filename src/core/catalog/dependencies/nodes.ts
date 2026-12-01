@@ -77,7 +77,7 @@ type NodeVersionDefaults = Pick<
 const nodeVersionDefaults: Readonly<Record<string, NodeVersionDefaults>> = {
   "video-helper-suite": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.7.10", latestVersion: "1.7.10" },
   "comfyui-gguf": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "2.0.0", latestVersion: "2.0.0" },
-  kjnodes: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.5.5", latestVersion: "1.5.5" },
+  kjnodes: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.5.6", latestVersion: "1.5.6" },
   "ltx-video": { versionMode: "rolling", recommendedVersion: "", latestVersion: "" },
   "minimax-h3-prompt-writer": { versionMode: "release", releaseSource: "github-release", recommendedVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION, latestVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION },
   "comfyui-multimodal-prompt-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.16", latestVersion: "1.0.16" },
@@ -264,10 +264,10 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
     description: "用于运行统计与显存调试，不是生成必需节点。"
   }],
   compatibilityEvidence: [{
-    verifiedAt: "2026-11-21",
-    sourceUrl: "https://github.com/kijai/ComfyUI-KJNodes/tree/aa2b5ea5e7f61b51f5d26d726f23c1d74e951016",
-    commit: "aa2b5ea5e7f61b51f5d26d726f23c1d74e951016",
-    note: "源码1.5.5（无GitHub Release），H3提示词权重新增视频编辑、首尾帧及参考生效区间，新增GetWorkflowKJ与嵌套参考连线恢复。Python依赖声明、Sage补丁/get_sage_func、VRAM_Debug、ModelPreviewOverrideKJ及视频预览实现与1.5.4不变；新增节点未接入应用图。保持跟随HEAD的安装策略，不自动安装或外推GPU性能/画质收益。",
+    verifiedAt: "2026-12-01",
+    sourceUrl: "https://github.com/kijai/ComfyUI-KJNodes/tree/3775437db9f8ab0cca54d1afc79d589a9a27feb7",
+    commit: "3775437db9f8ab0cca54d1afc79d589a9a27feb7",
+    note: "源码1.5.6，新增SkipDiTBlocksKJ、MingImagePromptBuilderKJ和LatentPatchGridRemoveKJ，修复Ideogram颜色输入容错。依赖声明、Sage补丁/get_sage_func、VRAM_Debug和ModelPreviewOverrideKJ与1.5.5不变，未移除注册节点；新增功能不自动接入应用图。保留跟随HEAD的安装策略，本轮仅静态验证，不自动安装或外推GPU收益。",
     checks: ["static"]
   }],
   required: false

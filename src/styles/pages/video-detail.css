@@ -100,7 +100,8 @@ media-controller.history-player:has(> .video-buffering-status:not([hidden])) > .
 .history-media-detail .history-tag-suggestion::before { content: "+"; margin-right: 4px; color: var(--text-3); }
 .history-media-detail .history-tag-suggestions { flex-wrap: nowrap; max-height: 26px; overflow: hidden; }
 .history-media-detail .history-tag-suggestion { flex: 0 0 auto; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.history-media-detail .history-tag-suggestions > .history-tag-suggestion { flex-shrink: 1; min-width: 0; }
+.history-media-detail .history-tag-suggestions > .history-tag-suggestion { flex-shrink: 0; min-width: 0; }
+.history-media-detail .history-tag-suggestions > [hidden] { display: none; }
 .history-tag-completions { position: fixed; z-index: 200; display: grid; gap: 2px; overflow: auto; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface-3); color: var(--text-1); box-shadow: var(--shadow-float); }
 .history-tag-completions[hidden] { display: none; }
 .history-tag-completions > button { display: block; min-height: 30px; padding: 5px 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); text-align: left; overflow-wrap: anywhere; font: var(--fs-12)/1.5 var(--font-sans); cursor: pointer; }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { compileContinuumGroupWorkflow, continuumRuntimeSettings, type ContinuumGroupProfile } from "../src/core/long-video/group-workflow";
+import { compileContinuumGroupWorkflow, continuumRuntimeSettings, isContinuumFl2vaModel, isContinuumReferenceModel, type ContinuumGroupProfile } from "../src/core/long-video/group-workflow";
+import { modelCatalog } from "../src/core/catalog";
+import { H3_REF2V_TURBO_8STEP_LORA_ID } from "../src/core/catalog/loras/definitions";
 import { longVideoProfileIdentity } from "../src/core/long-video/run-source";
 import { longVideoContinuationDraft } from "../src/core/long-video/continuation-draft";
 import { createDefaultState } from "../src/core/defaults";
@@ -18,6 +20,62 @@ const style = (id: string): VideoLoraSelection => ({ id, name: id, filename: `${
 const profile = (): ContinuumGroupProfile => ({ diffusionModel: "model", textEncoder: "clip", videoVae: "vae", width: 512, height: 512, seed: 42, steps: 20, sampler: "res_multistep", scheduler: "simple", chunkSeconds: 5, prompts: ["film look, first", "second"], firstImage: "first.png", attention: "sage-triton", spectrumMode: "balanced", h3: { modelId: "minimax_h3_fl2va", videoLoras: [style("first"), style("second")], sparseAttentionMode: "sol-attn", runtimeMode: "native", comfyCompilerMode: "auto", spectrumModelAwareMode: "off" } });
 
 describe("shared H3 options in Continuum", () => {
+  it("compiles Ref2VA INT4 Full Run with signed Detail Slider strength and the separate eight-step recipe", () => {
+    const frozen = profile();
+    const turbo = BUILTIN_VIDEO_LORAS.find(lora => lora.id === H3_REF2V_TURBO_8STEP_LORA_ID)!;
+    const detail = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-detail-slider-v1")!;
+    delete frozen.firstImage;
+    Object.assign(frozen, { referenceImages: ["reference.png"], steps: 8, executionMode: "full_run", spectrumMode: "off", attention: "sdpa" });
+    Object.assign(frozen.h3!, { modelId: "minimax_h3_ref2va_int4", videoLoras: [videoLoraSelection(turbo), videoLoraSelection(detail, -0.5)], sparseAttentionMode: "off" });
+    const graph = compileContinuumGroupWorkflow(template, { ...request, execution_mode: "full_run" }, frozen);
+    expect(graph["6"].inputs.sampler_name).toBe("euler");
+    expect(graph["7"].inputs).toMatchObject({ scheduler: "simple", steps: 8 });
+    expect(Object.values(graph).find(node => node.class_type === "MiniMaxH3SigmaShift")?.inputs).toMatchObject({ shift_video: 6, shift_audio: 3 });
+    expect(Object.values(graph).find(node => node.inputs.lora_name === detail.filename)?.inputs.strength_model).toBe(-0.5);
+  });
+
+  it("registers catalog H3 video generators for their corresponding Full Run input", () => {
+    for (const { definition } of modelCatalog.list("video")) {
+      if (definition.family !== "minimax-h3" || !definition.inputModes.includes("image")) continue;
+      if (definition.variant === "fl2va") expect(isContinuumFl2vaModel(definition.id), definition.id).toBe(true);
+      if (definition.variant === "r2v") expect(isContinuumReferenceModel(definition.id), definition.id).toBe(true);
+    }
+  });
+
+  it("uses the accepted Q3 Run's runtime profile when continuing from History", () => {
+    const version = completedGroupVersion();
+    const savedProfile = version.longVideoExecution!.profile;
+    savedProfile.steps = 8;
+    savedProfile.h3 = { ...profile().h3!, modelId: "minimax_h3_fl2va_q3_gguf", videoLoras: [], sparseAttentionMode: "off" };
+    let nextId = 0;
+    const draft = longVideoContinuationDraft(createDefaultState().draft, "asset", version, version.files[0]!.absolutePath!, () => `draft-${++nextId}`);
+    const settings = comfyUiSettingsForQueueTask({
+      taskType: "extension", modelId: "minimax_h3_continuum", longVideoRunSource: draft.longVideoRunSource
+    }, createDefaultState().settings);
+    expect(comfyUiMemoryArgs(settings)).toContain("--cpu-vae");
+  });
+  it.each([
+    ["minimax_h3_fl2va_int4", "UNETLoader", "CLIPLoader", "res_multistep", 20, false],
+    ["minimax_h3_fl2va_q3_gguf", "H3UnetLoaderGGUFAdvanced", "H3CLIPLoaderGGUF", "res_multistep", 8, false],
+    ["minimax_h3_omni", "UNETLoader", "CLIPLoader", "euler", 8, true],
+    ["ten_eros_max", "UNETLoader", "CLIPLoader", "lcm", 10, true]
+  ] as const)("reopens the Full Run graph for %s with the matching loader and sampling recipe", (modelId, unet, clip, sampler, steps, vsa) => {
+    const frozen = profile();
+    Object.assign(frozen, { executionMode: "full_run", steps, attention: vsa ? "comfy-kitchen" : "sdpa", spectrumMode: "off" });
+    Object.assign(frozen.h3!, { modelId, sparseAttentionMode: vsa ? "vsa" : "off",
+      videoLoras: [{ ...style("shared"), compatibleModelIds: ["minimax_h3_fl2va", "minimax_h3_ref2va"] }] });
+    if (vsa) {
+      delete frozen.firstImage;
+      frozen.referenceImages = ["reference.png"];
+    }
+    const graph = compileContinuumGroupWorkflow(template, { ...request, execution_mode: "full_run" }, frozen);
+    expect(graph["1"].class_type).toBe(unet);
+    expect(graph["2"].class_type).toBe(clip);
+    expect(graph["6"].inputs.sampler_name).toBe(sampler);
+    expect(graph["7"].inputs.steps).toBe(steps);
+    expect(Object.values(graph).find(node => node.class_type === "LoraLoaderModelOnly")?.inputs.model).toEqual(["1", 0]);
+    expect(Object.values(graph).some(node => node.class_type === "BlockSparseAttention" && node.inputs.selection === "vsa")).toBe(vsa);
+  });
   it.each(["sage", "sage-triton", "comfy-kitchen", "sdpa"] as const)("wires the ordered LoRA/dense/SOL/Spectrum chain with %s", attention => {
     const frozen = { ...profile(), attention }, before = structuredClone(frozen);
     const graph = compileContinuumGroupWorkflow(template, request, frozen);

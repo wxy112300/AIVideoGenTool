@@ -8,6 +8,8 @@ import type { AppState, HistoryMetadataPatch } from "../../../types";
 import type { RendererCleanup, RendererContext } from "../../contracts";
 import { renderIcons } from "../../shared/icons";
 import { mountInlineTagSuggestions } from "./tag-suggestions";
+import { historyPromptTagSuggestions } from "../../../core/history-tag-suggestions";
+import { currentHistoryVersion, historyVideoPrompt } from "../../../core/history-video";
 import { HistoryMetadataSaveError } from "./metadata-update";
 
 export type HistoryTagEditorOperation =
@@ -263,12 +265,25 @@ export function mountHistoryTagsController(
   if (!tagsRoot) return () => undefined;
   const assetId = tagsRoot.dataset.historyTagAsset ?? "";
   if (!assetId) return () => undefined;
+  let choicesState: AppState | undefined;
+  let choices: string[] = [];
   return mountHistoryTagEditor(context, tagsRoot, {
     getTags: () => currentTags(context, assetId),
     getAvailableTags: () => {
       const state = context.getState();
+      if (!state) return [];
+      if (state === choicesState) return choices;
+      choicesState = state;
+      const kind = isImageDetail(context.root) ? "image" : "video";
       const names = tagsRoot.hasAttribute("data-history-tags-inline") ? historyFrequentTagNames : historyTagNames;
-      return state ? names(state.history, state.imageHistory, isImageDetail(context.root) ? "image" : "video") : [];
+      const versionId = tagsRoot.dataset.historyTagVersion;
+      const asset = state.history.find(item => item.id === assetId);
+      const project = state.imageHistory.find(item => item.id === assetId);
+      const prompt = kind === "video" && asset
+        ? historyVideoPrompt(asset, asset.versions.length ? currentHistoryVersion(asset, versionId) : undefined)
+        : project?.versions.find(version => version.id === versionId)?.prompt ?? "";
+      choices = historyPromptTagSuggestions(names(state.history, state.imageHistory, kind), prompt, state.settings.uiLocale);
+      return choices;
     },
     escapeHtml: options.escapeHtml,
     icon: options.icon,

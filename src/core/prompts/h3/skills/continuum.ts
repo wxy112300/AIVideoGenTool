@@ -22,8 +22,13 @@ export const continuumContinuitySkill: H3PromptSkill = {
 
     if (ctx.inspectAll || ctx.isNativeContinuum || ctx.isLongVideo) {
       lines.push(
-        `- Native Continuum chunk format: write only the current chunk body in T2VA field shape (integrated_multimodal_description:, overall_soundscape:, non_diegetic_music:) with zero <Picture 1>, <Video 1>, or alignment line—any attached boundary frame is visual inspection evidence only. Begin continuous Chunk 2+ right after [Shot 1] with '${opener}'. Never emit [Chunk N] routing headers, earlier chunk bodies, or a new global preamble.`
+        `- Native Continuum chunk format: write only the current chunk body (integrated_multimodal_description:, overall_soundscape:, non_diegetic_music:). Begin continuous Chunk 2+ right after [Shot 1] with '${opener}', then describe the inherited physical state. Never emit [Chunk N] routing headers, earlier chunk bodies, or a new global preamble.`
       );
+      if (ctx.isLongVideo && ctx.mode === "R2V") {
+        lines.push("- R2V reference routing: use the connected image-slot mapping in the request. Carry user-assigned slots into the corresponding storyboard beats, then keep those bindings in each approved chunk. In the app draft use <Picture N> with the mapped slot number; preserve @RN when the user explicitly wrote it. Mention each reference only where it is used, and describe actual entrances and exits in the action.");
+      } else {
+        lines.push("- Visual anchors: describe attached boundary frames and timed keyframes in plain language. Do not emit <Picture 1>, <Video 1>, or a reference alignment line for these inspection-only images.");
+      }
     }
     if (ctx.inspectAll || (ctx.isExtension && !ctx.isNativeContinuum)) {
       lines.push(

@@ -13,6 +13,18 @@ function ipcFixture() {
 }
 
 describe("window shell IPC adapter", () => {
+  it("accepts chrome colors only from the owned main renderer", async () => {
+    const { ipc, handlers } = ipcFixture(), target = {}, syncWindowChrome = vi.fn();
+    registerWindowShellIpc({ ipc: ipc as never, getWindowWebContents: () => target as never,
+      syncWindowChrome, setRendererSettingsDirty: vi.fn(), getPendingWindowCloseRequest: () => null,
+      clearPendingWindowCloseRequest: vi.fn(), setCloseFlowRunning: vi.fn(),
+      finishWindowClose: vi.fn(async () => {}), finishRunningWorkClose: vi.fn(async () => {}) });
+    const colors = { background: "#111111", foreground: "#bbbbbb" };
+    await handlers.get("window:chrome-colors")!({ sender: {} }, colors);
+    expect(syncWindowChrome).not.toHaveBeenCalled();
+    await handlers.get("window:chrome-colors")!({ sender: target }, colors);
+    expect(syncWindowChrome).toHaveBeenCalledWith(colors);
+  });
   it("ignores responses during shutdown but allows retry after a reported failure", async () => {
     const { ipc, handlers } = ipcFixture(), target = {};
     let request: WindowCloseRequest | null = { kind: "closing", shutdownStage: "services" };

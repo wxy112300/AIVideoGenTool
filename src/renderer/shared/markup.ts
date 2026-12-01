@@ -30,7 +30,7 @@ export function videoLoraInfoButton(
     ...(definition?.rules.settingConflicts.map((conflict) => conflict.message) ?? []),
     ...(definition?.rules.combinations.map((combination) => combination.message) ?? [])
   ];
-  const ariaLabel = [guide.summary, guide.recommendedStrength, guide.effects, guide.stacking, guide.compatibility, ...constraintNotes].join(" ");
+  const ariaLabel = [guide.summary, guide.recommendedStrength, guide.effects, guide.stacking, guide.compatibility, ...constraintNotes].filter(Boolean).join(" ");
   return `<span class="field-info video-lora-info" tabindex="0" aria-label="${escapeHtml(ariaLabel)}">
     ${icon("info")}
     <span class="field-info-tip video-lora-info-tip" role="tooltip">
@@ -38,7 +38,7 @@ export function videoLoraInfoButton(
       <span><b>${t(uiKeys.shared.loraRole)}</b>${escapeHtml(guide.summary)}</span>
       <span><b>${t(uiKeys.shared.loraStrength)}</b>${escapeHtml(guide.recommendedStrength)}</span>
       <span><b>${t(uiKeys.shared.loraEffects)}</b>${escapeHtml(guide.effects)}</span>
-      <span><b>${t(uiKeys.shared.loraStacking)}</b>${escapeHtml(guide.stacking)}</span>
+      ${guide.stacking ? `<span><b>${t(uiKeys.shared.loraStacking)}</b>${escapeHtml(guide.stacking)}</span>` : ""}
       <span><b>${t(uiKeys.shared.loraCompatibility)}</b>${escapeHtml(guide.compatibility)}</span>
       ${constraintNotes.length ? `<span><b>${t(uiKeys.shared.loraConflicts)}</b>${escapeHtml(constraintNotes.join(" "))}</span>` : ""}
       <small>${escapeHtml(t(uiKeys.shared.loraSource, { source: guide.source }))}</small>

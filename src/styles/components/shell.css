@@ -1,8 +1,12 @@
 /* Application frame; page-specific geometry remains with each migration phase. */
+[data-window-chrome="overlay"] body { padding-top: var(--window-titlebar-height); }
+.desktop-titlebar { position: fixed; inset: 0 0 auto; height: var(--window-titlebar-height); z-index: 1000; background: var(--canvas); color: var(--text-2); -webkit-app-region: drag; user-select: none; }
+.desktop-titlebar::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--line); pointer-events: none; }
+[data-window-chrome="overlay"] .app-shell { min-height: calc(100vh - var(--window-titlebar-height)); }
 .app-shell { width: 100%; max-width: 1440px; min-height: 100vh; margin: 0 auto; padding: 0 var(--shell-gutter, 32px) 72px; }
 .app-shell > main { min-width: 0; padding-top: 16px; }
 .topbar {
-  position: sticky; top: 0; z-index: 40; display: grid;
+  position: sticky; top: var(--window-titlebar-height, 0px); z-index: 40; display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px;
   min-height: 64px; margin-inline: calc(-1 * var(--shell-gutter, 32px)); padding: 8px var(--shell-gutter, 32px);
   border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--canvas) 88%, transparent);

@@ -189,8 +189,8 @@ describe("dependency catalog", () => {
       required: false
     });
     expect(customNodeDefinition("kjnodes")).toMatchObject({
-      recommendedVersion: "1.5.5",
-      latestVersion: "1.5.5",
+      recommendedVersion: "1.5.6",
+      latestVersion: "1.5.6",
       nodeTypes: ["VRAM_Debug", "PathchSageAttentionKJ"]
     });
     expect(customNodeDefinition("inpaint-cropandstitch")).toMatchObject({

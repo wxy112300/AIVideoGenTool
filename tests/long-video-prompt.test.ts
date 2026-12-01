@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createDefaultState } from "../src/core/defaults";
+import { BUILTIN_VIDEO_LORAS, videoLoraSelection } from "../src/core/video-loras";
 import { createLongVideoLayout, proposeLongVideoExtension } from "../src/core/long-video/layout";
 import { withPromptExtensionMedia } from "../electron/services/prompt-extension-media";
 import { renderRichPromptHtml } from "../src/renderer/pages/create/rich-prompt";
@@ -8,6 +9,7 @@ import { applyLongVideoPromptResult, longVideoPromptRequest, parseLongVideoPromp
 import { enhanceLongVideoWithStrata } from "../electron/services/long-video-prompt";
 import type { EnhanceRequest } from "../src/types";
 import { compileContinuumDetailText, continuumDetailFormatIssues, continuumOmitsScore, formatContinuumDetail, parseContinuumChunkBlocks } from "../src/core/prompts/h3/continuum";
+import { deriveContinuumReferenceRouting } from "../src/core/long-video/reference-routing";
 
 vi.mock("../electron/services/strata-prompt.js", () => ({
   buildStrataPromptRequest: async () => ({ messages: [], modelId: "strata/test", maxTokens: 8192, contextSize: 32768, temperature: 0.7 }),
@@ -18,9 +20,9 @@ afterEach(() => vi.restoreAllMocks());
 const chunkBlock = (pageId: string, body: string, soundscape = "Street traffic.", music = "N/A") =>
   `=== CHUNK ${pageId} ===\nintegrated_multimodal_description: ${body}\noverall_soundscape: ${soundscape}\nnon_diegetic_music: ${music}`;
 
-function fixture() {
+function fixture(chunks = 12) {
   let n = 0;
-  const plan = longVideoPromptRequest(createLongVideoScript(createLongVideoLayout(120, 12), () => `page-${++n}`, "Street story"));
+  const plan = longVideoPromptRequest(createLongVideoScript(createLongVideoLayout(120, chunks), () => `page-${++n}`, "Street story"));
   return { plan, request: { prompt: "Street story", modelId: "minimax_h3_fl2va", mode: "h3-vision", longVideo: plan } as EnhanceRequest };
 }
 
@@ -38,7 +40,7 @@ it("compiles authored sibling sound fields into the single sampler string withou
   expect(compileContinuumDetailText({ text: body })).toBe(body);
 });
 
-it("allocates pure user-language storyboard + storyBible and expands up to 6 chunks in ONE cohesive streaming pass", async () => {
+it("carries the adopted storyboard and saved craft skills into each separate expansion", async () => {
   let id = 0;
   const nextId = () => `story-${++id}`;
   const script = createLongVideoScript(createLongVideoLayout(60, 6), nextId, "骑手弄丢了黄色午饭袋，后来在排水沟旁找到并与路人分享。");
@@ -49,6 +51,7 @@ it("allocates pure user-language storyboard + storyBible and expands up to 6 chu
       expect(body.presencePenalty).toBe(0.2);
       return JSON.stringify({
         bible: { cast: "穿黑夹克的骑手，黄色纸袋", setting: "桥下涂鸦街区，自然阴天光", sound: "低沉车流，无配乐" },
+        skills: ["stylized-animation-craft", "unknown-skill-id"],
         segments: allocate.segments.map((page, index) => ({
           pageId: page.pageId,
           transition: index === 0 ? "opening" : "continue",
@@ -67,6 +70,7 @@ it("allocates pure user-language storyboard + storyBible and expands up to 6 chu
   const allocated = applyLongVideoPromptResult(script, allocate, allocatedRaw, nextId);
   expect(allocator.chat).toHaveBeenCalledOnce();
   expect(allocated.storyBible).toContain("穿黑夹克的骑手");
+  expect(allocated.craftSkillIds).toEqual(["stylized-animation-craft"]);
   expect(scriptPageText(allocated.segments[0]!)).toBe("[开场] 画面：第 1 段动作推进\n镜头：中景缓慢跟拍\n段尾：第 1 段末保持向前动作");
   expect(scriptPageText(allocated.segments[2]!)).toContain("声音：骑手说：找到了！");
   expect(scriptPageText(allocated.segments[1]!)).not.toMatch(/Handoff|Outgoing/u);
@@ -78,18 +82,16 @@ it("allocates pure user-language storyboard + storyBible and expands up to 6 chu
 
   const streamed: string[] = [];
   const writer = {
-    chat: vi.fn(async (body, _signal, onText) => {
+    chat: vi.fn(async body => {
       const payload = JSON.stringify(body.messages);
+      const index = streamed.length;
       expect(payload).toContain("STORY BIBLE:");
-      expect(payload).toContain("骑手扶稳自己的摩托车");
+      expect(payload).toContain("Stylized Medium & Animation Consistency Lock");
+      if (!index) expect(payload).toContain("骑手扶稳自己的摩托车");
       expect(payload).not.toContain("700 grounded words");
       expect(payload).not.toContain("minimum");
-      const blocks = expand.segments.map((p, i) =>
-        chunkBlock(p.pageId, `[Shot 1] ${i > 0 ? `Continuation of Chunk ${i}. ` : ""}Concise concrete action ${i + 1}.`)
-      );
-      const full = blocks.join("\n\n");
-      for (const block of blocks) onText?.(`${block}\n\n`);
-      return full;
+      return chunkBlock(expand.segments[index]!.pageId,
+        `[Shot 1] ${index ? `Continuation of Chunk ${index}. ` : ""}Concise concrete action ${index + 1}.`);
     })
   };
   const progress = vi.fn((_stage, _pct, _msg, pageEvent) => {
@@ -99,8 +101,7 @@ it("allocates pure user-language storyboard + storyBible and expands up to 6 chu
     { prompt: expand.brief.text, modelId: "minimax_h3_fl2va", mode: "h3-vision", h3PromptPreset: "detailed-cinematic", longVideo: expand } as EnhanceRequest,
     settings, writer, new AbortController().signal, progress, async () => {}
   );
-  // 6 chunks completed in ONE single cohesive Strata call, with zero word-count bloat retries!
-  expect(writer.chat).toHaveBeenCalledOnce();
+  expect(writer.chat).toHaveBeenCalledTimes(6);
   expect(streamed).toEqual(expand.segments.map(p => p.pageId));
   const finished = applyLongVideoPromptResult(edited, expand, expandedRaw, nextId);
   const compiled = compileLongVideoPrompts(freezeLongVideoScript(finished));
@@ -137,8 +138,8 @@ it("gives a middle-page rewrite the exact current direction and both adjacent ed
   expect(sent).not.toContain(unrelated!.text);
 });
 
-it("uses ONE continuous multi-turn conversation for 12-chunk automatic planning + expansion (1 plan + 2 cohesive turns)", async () => {
-  const { plan, request } = fixture();
+it.each([12, 16])("completes all %i chunks in order with each accepted predecessor and bounded context", async chunks => {
+  const { plan, request } = fixture(chunks);
   const messageLengths: number[] = [];
   let call = 0;
   const owner = {
@@ -156,23 +157,24 @@ it("uses ONE continuous multi-turn conversation for 12-chunk automatic planning 
           }))
         });
       }
-      const start = (call - 2) * 6;
-      return plan.segments.slice(start, start + 6).map((p, i) =>
-        chunkBlock(p.pageId, `[Shot 1] ${start + i > 0 ? `Continuation of Chunk ${start + i}. ` : ""}Beat ${start + i + 1}.`)
-      ).join("\n\n");
+      const index = call - 2;
+      const payload = String(body.messages[1]?.content);
+      expect(payload).toContain(plan.brief.text);
+      if (index) expect(payload).toContain(`Beat ${index}.`);
+      if (index > 3) expect(payload).not.toContain("Beat 1.");
+      return chunkBlock(plan.segments[index]!.pageId, `[Shot 1] ${index ? `Continuation of Chunk ${index}. ` : ""}Beat ${index + 1}.`);
     })
   };
   const before = vi.fn(async () => {});
   const progress = vi.fn();
   const raw = await enhanceLongVideoWithStrata(request, createDefaultState().settings, owner, new AbortController().signal, progress, before);
-  // 1 allocation + 2 cohesive multi-turn batches (6 + 6) = 3 total calls instead of 5–13!
-  expect(owner.chat).toHaveBeenCalledTimes(3);
-  expect(messageLengths).toEqual([2, 2, 4]); // Turn 2 preserves Turn 1 [system, user, assistant, user]!
-  expect(parseLongVideoPromptResult(raw, plan).segments).toHaveLength(12);
+  expect(owner.chat).toHaveBeenCalledTimes(chunks + 1);
+  expect(messageLengths).toEqual(Array(chunks + 1).fill(2));
+  expect(parseLongVideoPromptResult(raw, plan).segments).toHaveLength(chunks);
   expect(progress.mock.calls.some(c => String(c[2]).includes("24576"))).toBe(true);
 });
 
-it("repairs ONLY a malformed chunk in a cohesive batch without discarding healthy chunks", async () => {
+it("repairs the current chunk before any later chunk uses its handoff", async () => {
   let n = 0;
   const id = () => `repair-${++n}`;
   const draft = createLongVideoScript(createLongVideoLayout(10, 2), id, "Hand over the bag.");
@@ -185,12 +187,8 @@ it("repairs ONLY a malformed chunk in a cohesive batch without discarding health
   const owner = {
     chat: vi.fn(async () => {
       call++;
-      if (call === 1) {
-        return [
-          chunkBlock(expand.segments[0]!.pageId, "[Shot 1] The rider steps up and holds the yellow bag."),
-          `=== CHUNK ${expand.segments[1]!.pageId} ===\nintegrated_multimodal_description: [Shot 1] At 00:08.500, she hands over the bag.`
-        ].join("\n\n");
-      }
+      if (call === 1) return chunkBlock(expand.segments[0]!.pageId, "[Shot 1] At 00:08.500, the rider holds the red bag.");
+      if (call === 2) return chunkBlock(expand.segments[0]!.pageId, "[Shot 1] The rider steps up and holds the yellow bag.");
       return "integrated_multimodal_description: [Shot 1] Continuation of Chunk 1. At 00:02.000, she hands over the yellow bag.\noverall_soundscape: Paper rustles.\nnon_diegetic_music: N/A";
     })
   };
@@ -198,8 +196,10 @@ it("repairs ONLY a malformed chunk in a cohesive batch without discarding health
     { prompt: expand.brief.text, modelId: "minimax_h3_fl2va", mode: "h3-vision", longVideo: expand } as EnhanceRequest,
     createDefaultState().settings, owner, new AbortController().signal, vi.fn(), async () => {}
   );
-  expect(owner.chat).toHaveBeenCalledTimes(2);
+  expect(owner.chat).toHaveBeenCalledTimes(3);
   expect(JSON.stringify(owner.chat.mock.calls[1])).toContain("Use only local timecodes inside 0–5s");
+  expect(JSON.stringify(owner.chat.mock.calls[2])).toContain("holds the yellow bag");
+  expect(JSON.stringify(owner.chat.mock.calls[2])).not.toContain("holds the red bag");
   const parsed = parseLongVideoPromptResult(raw, expand);
   expect(parsed.segments[0]!.text).toContain("holds the yellow bag");
   expect(parsed.segments[1]!.text).toContain("At 00:02.000");
@@ -256,10 +256,12 @@ it("uses global chunk numbering, previousChunkNumber, and real tail-frame calibr
   ], 0, "user", id);
   const expand = longVideoPromptRequest(script, undefined, "expand");
   const owner = {
-    chat: vi.fn(async () => [
+    chat: vi.fn()
+      .mockResolvedValueOnce(
       chunkBlock(expand.segments[0]!.pageId, "[Shot 1] Continuation of Chunk 2. The man steps through the doorway."),
+      ).mockResolvedValueOnce(
       chunkBlock(expand.segments[1]!.pageId, "[Shot 1] Continuation of Chunk 3. He pauses on the wet concrete steps.")
-    ].join("\n\n"))
+      )
   };
   let seenContext = "";
   const cleanup = vi.fn(async () => {});
@@ -292,7 +294,7 @@ it("uses global chunk numbering, previousChunkNumber, and real tail-frame calibr
   const userMsg = String(owner.chat.mock.calls[0]?.[0]?.messages?.[1]?.content ?? "");
   expect(userMsg).toContain('"chunkNumber":3');
   expect(userMsg).toContain('"previousChunkNumber":2');
-  expect(userMsg).toContain('"chunkNumber":4');
+  expect(String(owner.chat.mock.calls[1]?.[0]?.messages?.[1]?.content)).toContain('"chunkNumber":4');
   const parsed = parseLongVideoPromptResult(encoded, expand);
   expect(parsed.segments[0]!.text).toContain("Continuation of Chunk 2.");
   expect(parsed.segments[1]!.text).toContain("Continuation of Chunk 3.");
@@ -302,6 +304,29 @@ it("highlights Continuum V3.9 @R1..@R9 tokens in rich prompt rendering", () => {
   const html = renderRichPromptHtml("integrated_multimodal_description: [Shot 1] @R1 hands the key to @R3.");
   expect(html).toContain('<span class="create-rich-ref">@R1</span>');
   expect(html).toContain('<span class="create-rich-ref">@R3</span>');
+});
+
+it("retains assigned R2V slots across segments and repairs a missing approved binding", async () => {
+  const { plan, request } = fixture();
+  const segments = plan.segments.slice(0, 2).map((page, index) => ({
+    ...page, text: index ? "The rider from <Picture 3> enters at the far gate." : "The owner from <Picture 1> closes the near gate."
+  }));
+  const expand = { ...plan, layout: createLongVideoLayout(10, 2), segments, operation: "expand" as const };
+  const author = { chat: vi.fn()
+    .mockResolvedValueOnce(chunkBlock(segments[0]!.pageId, "[Shot 1] The owner closes the near gate."))
+    .mockResolvedValueOnce(chunkBlock(segments[0]!.pageId, "[Shot 1] The owner from <Picture 1> closes the near gate."))
+    .mockResolvedValueOnce(chunkBlock(segments[1]!.pageId, "[Shot 1] The rider from <Picture 3> enters at the far gate.")) };
+  const realism = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-mmh3-realism-slider-v2")!;
+  const raw = await enhanceLongVideoWithStrata({ ...request, h3PromptMode: "R2V", longVideo: expand, videoLoras: [videoLoraSelection(realism)],
+    referenceContext: "Attachment 1 = <Picture 1> (owner). Attachment 2 = <Picture 3> (rider)." },
+    createDefaultState().settings, author, new AbortController().signal, vi.fn(), async () => {});
+  const prompts = parseLongVideoPromptResult(raw, expand).segments.map(segment => segment.text);
+  expect(String(author.chat.mock.calls[0]?.[0]?.messages?.[0]?.content)).toContain("R2V reference routing");
+  for (const [chat] of author.chat.mock.calls) expect(String(chat?.messages?.[0]?.content)).toContain("matte skin texture");
+  expect(String(author.chat.mock.calls[1]?.[0]?.messages?.[1]?.content)).toContain("Preserve the approved reference bindings");
+  expect(deriveContinuumReferenceRouting(prompts, ["owner.png", "", "rider.png"])).toMatchObject({
+    mode: "per_chunk", selectors: { R1: "1", R2: "off", R3: "2" }
+  });
 });
 
 it("injects skills selected during Long-Video Allocation into Detail Writing with zero extra turns", async () => {
@@ -328,17 +353,14 @@ it("injects skills selected during Long-Video Allocation into Detail Writing wit
         });
       }
       detailSystemPrompt = String(body.messages[0]?.content ?? "");
-      return plan.segments.map((p, i) =>
-        chunkBlock(p.pageId, `[Shot 1] ${i > 0 ? `Continuation of Chunk ${i}. ` : ""}She steps across the tabletop.`)
-      ).join("\n\n");
+      return chunkBlock(plan.segments[call - 2]!.pageId, "[Shot 1] She steps across the tabletop.");
     })
   };
   await enhanceLongVideoWithStrata(
     { prompt: plan.brief.text, modelId: "minimax_h3_continuum", mode: "h3-vision", longVideo: plan } as EnhanceRequest,
     createDefaultState().settings, owner, new AbortController().signal, vi.fn(), async () => {}
   );
-  // Allocation + Detail = 2 calls total (zero extra turn for skill loading)
-  expect(owner.chat).toHaveBeenCalledTimes(2);
+  expect(owner.chat).toHaveBeenCalledTimes(3);
   expect(detailSystemPrompt).toContain("Scale Difference, World Physics & Giant Interaction");
   expect(detailSystemPrompt).toContain("Stylized Medium & Animation Consistency Lock");
 });

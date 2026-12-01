@@ -49,6 +49,7 @@ import {
   isMiniMaxH3Q3GgufModel,
   isMiniMaxH3R2vModel,
   h3WorkflowPathForInput,
+  h3BoundaryWorkflowFilename,
   h3ContinuumWorkflowPathForInput,
   h3ContinuumManagedWorkflowPathForInput,
   continuumTimelinePromptForTask,
@@ -184,7 +185,7 @@ function defaultExtensionWorkflowPathForDraft(draft: Draft): string | undefined 
       ? "minimax_h3_continuum_v38_managed_extend_api.json"
       : "minimax_h3_continuum_v38_extend_api.json";
   } else if (isMiniMaxH3Fl2vaModel(draft.modelId)) {
-    filename = "minimax_h3_i2v_api.json";
+    filename = h3BoundaryWorkflowFilename(draft.modelId);
   }
   return filename
     ? fileURLToPath(new URL(`../workflows/${filename}`, import.meta.url))
@@ -707,9 +708,6 @@ export class QueueEnqueueService {
       resolution: isH3NativeHighResolution(draft.resolution) ? 720 : draft.resolution
     }, enqueueSettings.uiLocale);
     if (!longVideo && !safety.safe) throw new Error(safety.message);
-    if (isMiniMaxH3Q3GgufModel(draft.modelId) && draft.videoLoras.length) {
-      throw new Error(this.t(uiKeys.serviceChecks.q3Lora));
-    }
     const videoPolicy = resolveVideoGenerationPolicy({
       modelId: draft.modelId,
       inputMode: draft.inputMode,
@@ -747,8 +745,8 @@ export class QueueEnqueueService {
     )) && !workflowSupportsH3PddSampling(workflow, { modelId: draft.modelId })) {
       throw new Error(this.t(uiKeys.serviceChecks.pddWorkflow));
     }
-    const h3UsesSageAttention = draft.modelId !== PI_H3_MODEL_ID && isMiniMaxH3Model(draft.modelId) &&
-      (enqueueSettings.h3AttentionMode === "sage" || enqueueSettings.h3AttentionMode === "sage-triton");
+    const h3UsesSageAttention = isMiniMaxH3Model(draft.modelId) &&
+      (initialH3ExecutionPolicy.attentionMode === "sage" || initialH3ExecutionPolicy.attentionMode === "sage-triton");
     const dependencyScanRequired = isMiniMaxH3Model(draft.modelId) || draft.videoLoras.length > 0 || draft.spectrumMode === "balanced" ||
       h3UsesSageAttention;
     const dependencyScan = dependencyScanRequired
@@ -1076,6 +1074,11 @@ export class QueueEnqueueService {
     const dependencyScan = dependencyScanRequired
       ? getCachedEnvironmentScan(enqueueSettings)
       : undefined;
+    if (draft.modelId === PI_H3_MODEL_ID && dependencyScan) {
+      const reason = modelCoreVersionBlockReason(draft.modelId, dependencyScan.comfyCompatibility.version, enqueueSettings.uiLocale) ||
+        piH3DependencyBlockReason(dependencyScan, draft.steps, enqueueSettings.uiLocale);
+      if (reason) throw new Error(reason);
+    }
     if (dependencyScanRequired && !dependencyScan) {
       logger.info("queue", "enqueue-environment-preflight-deferred", "未阻塞入队：环境依赖检查将在任务准备阶段执行", {
         taskType: "extension",

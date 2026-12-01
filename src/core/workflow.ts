@@ -12,6 +12,7 @@ import {
   H3_TURBO_LORA_ID,
   H3_TURBO_8STEP_V1_LORA_ID,
   isH3Ref2vTurboEnabled,
+  isH3Ref2vEightStepTurboLora,
   isH3PddLoraId,
   isH3SlaTurboLoraId,
   isH3TurboFourStepLoraId,
@@ -166,9 +167,14 @@ export function isMiniMaxH3ContinuumModel(modelId: string): boolean {
 
 export function isMiniMaxH3BoundaryExtensionModel(modelId: string): boolean {
   const variant = modelCatalog.get(modelId)?.definition.variant;
-  return modelId !== PI_H3_MODEL_ID && (variant === "fl2va" || variant === "turbo");
+  return variant === "fl2va" || variant === "turbo";
 }
 
+export function h3BoundaryWorkflowFilename(modelId: string): string {
+  if (modelId === PI_H3_MODEL_ID) return PI_H3_WORKFLOW_FILENAME;
+  if (isMiniMaxH3Q3GgufModel(modelId)) return "minimax_h3_i2v_gguf_q3_api.json";
+  return "minimax_h3_i2v_api.json";
+}
 export const retiredVideoModelIds = [
   "wan22_5b",
   "hunyuan15",
@@ -418,7 +424,10 @@ export function applyVideoLoraStack(
     (node.class_type === "BasicScheduler" || node.class_type === "BasicGuider" || node.class_type === "H3ContinuumSamplerV38" || node.class_type === "H3ContinuumSamplerV39" || node.class_type === "LocalVideoStudioH3ContinuumSamplerV38") &&
     Array.isArray(node.inputs?.model)
   );
-  const targets = attentionNodes.length ? attentionNodes : directConsumers;
+  const piAdapter = task.modelId === PI_H3_MODEL_ID
+    ? Object.values(workflow).find((node) => node.class_type === "Load LakonLab Adapter")
+    : undefined;
+  const targets = piAdapter ? [piAdapter] : attentionNodes.length ? attentionNodes : directConsumers;
   const targetInput = targets[0]?.inputs?.model;
   if (!Array.isArray(targetInput) || typeof targetInput[0] !== "string") {
     throw new Error(workflowMessage("loraChainUnknown", {}, locale));
@@ -597,6 +606,8 @@ export function applyMiniMaxH3Ref2vTurboSampling(
     isH3PddLoraId(lora.id) && videoLoraCompatibleWithModel(lora, task.modelId)
   )) return;
   const ref2vTurbo = isH3Ref2vTurboEnabled(task);
+  const ref2vEightStepTurbo = ref2vTurbo && task.videoLoras?.some((lora) =>
+    isH3Ref2vEightStepTurboLora(lora) && videoLoraCompatibleWithModel(lora, task.modelId));
   const currentLightX2v = task.videoLoras?.some((lora) =>
     usesCurrentH3LightX2vSampling(lora) && videoLoraCompatibleWithModel(lora, task.modelId)
   ) === true;
@@ -630,7 +641,7 @@ export function applyMiniMaxH3Ref2vTurboSampling(
   for (const scheduler of schedulers) scheduler.inputs!.scheduler = currentLightX2v ? "simple" : "beta";
   if (!ref2vTurbo && !fl2vaEightStepTurbo && !fl2vaFourStepTurbo && !fl2vaV4Turbo && !fl2vaSlaTurbo) return;
   upsertMiniMaxH3SamplingShift(workflow, consumers, {
-    shiftVideo: fl2vaFourStepTurbo || fl2vaSlaTurbo || (currentLightX2v && fl2vaEightStepTurbo) ? 6 : 12,
+    shiftVideo: ref2vEightStepTurbo || fl2vaFourStepTurbo || fl2vaSlaTurbo || (currentLightX2v && fl2vaEightStepTurbo) ? 6 : 12,
     shiftAudio: fl2vaFourStepTurbo || fl2vaSlaTurbo ? 3 : fl2vaV4Turbo ? 6 : 3
   });
 }
@@ -893,7 +904,7 @@ export function workflowSupportsH3TurboSampling(
     nodes.some((node) =>
       (node.class_type === "MiniMaxH3SigmaShift" || node.class_type === "ModelSamplingMiniMaxH3") &&
       Boolean(node.inputs) && typeof node.inputs === "object" && !Array.isArray(node.inputs) &&
-      (node.inputs as Record<string, unknown>).shift_video === (currentRef2v ? 12 : 6) &&
+      (node.inputs as Record<string, unknown>).shift_video === (currentRef2v && !isH3Ref2vEightStepTurboLora(currentLightX2v) ? 12 : 6) &&
       (node.inputs as Record<string, unknown>).shift_audio === 3
     )) return true;
   if (currentLightX2v) return false;

@@ -142,7 +142,7 @@ export function mountShellGeometry(): () => void {
   if (!header) return () => undefined;
   const pageHeading = document.querySelector<HTMLElement>(".create-page-heading, .queue-page-heading, .history-heading, .settings-heading, .history-detail-back");
   const measure = () => {
-    const height = header.getBoundingClientRect().height;
+    const height = header.getBoundingClientRect().bottom;
     if (!height) return;
     for (const name of ["--topbar-h", "--page-sticky-offset"]) {
       document.documentElement.style.setProperty(name, `${height}px`);
@@ -154,9 +154,10 @@ export function mountShellGeometry(): () => void {
     }
   };
   measure();
-  if (typeof ResizeObserver === "undefined") return () => undefined;
+  window.addEventListener("resize", measure);
+  if (typeof ResizeObserver === "undefined") return () => window.removeEventListener("resize", measure);
   const observer = new ResizeObserver(measure);
   observer.observe(header);
   if (pageHeading) observer.observe(pageHeading);
-  return () => observer.disconnect();
+  return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
 }

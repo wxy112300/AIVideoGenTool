@@ -13,6 +13,7 @@ import {
 import { releaseVersionAtLeast } from "./release-version.js";
 import {
   isH3Ref2vTurboEnabled,
+  isH3Ref2vEightStepTurboLora,
   isH3PddLoraId,
   isH3SlaTurboLoraId,
   isH3TurboFourStepLoraId,
@@ -74,7 +75,8 @@ export function resolveVideoGenerationPolicy(
   ) === true;
   const lowStepPathEnabled = turboEnabled || pddEnabled;
   const currentEightStepEnabled = input.videoLoras?.some((lora) =>
-    lora.id === H3_TURBO_8STEP_V1_LORA_ID && usesCurrentH3LightX2vSampling(lora) &&
+    ((lora.id === H3_TURBO_8STEP_V1_LORA_ID && usesCurrentH3LightX2vSampling(lora)) ||
+      isH3Ref2vEightStepTurboLora(lora)) &&
     videoLoraCompatibleWithModel(lora, input.modelId)
   ) === true;
   const ref2vTurboEnabled = isH3Ref2vTurboEnabled({

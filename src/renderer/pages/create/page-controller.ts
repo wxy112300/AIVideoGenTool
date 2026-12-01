@@ -11,7 +11,7 @@ import type {
   WorkflowCapabilities
 } from "../../../types";
 import type { CreationMode, RendererCleanup, RendererContext } from "../../contracts";
-import { bundledWorkflowModelId, isH3TurboEnabled, videoLoraSelection, videoLoraCompatibleWithDraft, videoLorasAfterAdding, BUILTIN_VIDEO_LORAS, detectedVideoLoraFilename } from "../../../core/video-loras";
+import { bundledWorkflowModelId, isH3TurboEnabled, videoLoraMaxStrength, videoLoraMinStrength, videoLoraSelection, videoLoraCompatibleWithDraft, videoLorasAfterAdding, BUILTIN_VIDEO_LORAS, detectedVideoLoraFilename } from "../../../core/video-loras";
 import { continuumV38MaxDurationSeconds, generationSafetyForTask, h3ContinuumModeForSource, isMiniMaxH3ContinuumModel, isMiniMaxH3Fl2vaModel, isMiniMaxH3Model, isMiniMaxH3Q3GgufModel, isMiniMaxH3R2vModel, motionContextMaxDurationSeconds, normalizeH3Steps } from "../../../core/workflow";
 import { ensureMotionContextSourceSlot, h3ReferenceSlotCounts } from "../../../core/h3-reference";
 import { extensionSafetyForDraft, modelSupportsCreateInputMode, newH3ReferenceSlot } from "./helpers";
@@ -453,7 +453,7 @@ export function mountCreatePageController(
   const updateLoraStrength = (id: string, rawValue: string): void => {
     const state = getState();
     if (!state) return;
-    const strength = Math.max(0, Math.min(2, Number(rawValue) || 0));
+    const strength = Math.max(videoLoraMinStrength(id), Math.min(videoLoraMaxStrength(id), Number(rawValue) || 0));
     options.patchDraft({
       videoLoras: state.draft.videoLoras.map((lora) => lora.id === id ? { ...lora, strength } : lora)
     });

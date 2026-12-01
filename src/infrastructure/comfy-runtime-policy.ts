@@ -2,7 +2,9 @@ import path from "node:path";
 import { freemem } from "node:os";
 import { H3_IMAGE_W4A8_ID } from "../core/minimax-h3-image-spec.js";
 import { isH3PixelRefiner } from "../core/h3-upscale-performance.js";
+import { TEN_EROS_MAX_MODEL_ID } from "../core/catalog/models/ten_eros_max/definition.js";
 import type {
+  ExtensionQueueTask,
   QueueTask,
   Settings
 } from "../types.js";
@@ -37,6 +39,7 @@ export function comfyUiSettingsForQueueTask(
     h3ComfyCompilerMode?: Settings["h3ComfyCompilerMode"];
     upscaleMode?: "pixel" | "h3-native";
     modelDirectories?: string[];
+    longVideoRunSource?: ExtensionQueueTask["longVideoRunSource"];
   }) | undefined,
   settings: Settings,
   resources: { ramAvailableBytes?: number } = { ramAvailableBytes: freemem() }
@@ -48,13 +51,16 @@ export function comfyUiSettingsForQueueTask(
   const isVideoTask = task?.taskType === "generation" ||
     task?.taskType === "extension" ||
     (task?.taskType === "upscale" && task.upscaleMode === "h3-native") || isPixelRefiner;
-  const isH3VideoTask = isVideoTask && task?.modelId.startsWith("minimax_h3_");
+  const videoModelId = task?.taskType === "extension"
+    ? task.longVideoRunSource?.profile.h3?.modelId ?? task.modelId
+    : task?.modelId;
+  const isH3VideoTask = isVideoTask && Boolean(videoModelId?.startsWith("minimax_h3_") || videoModelId === TEN_EROS_MAX_MODEL_ID);
   return {
     ...baseSettings,
     ...(task?.modelDirectories?.length ? { modelDirectories: [...task.modelDirectories], modelDirectory: task.modelDirectories[0] } : {}),
     defaultImageModel: isImageTask ? task.modelId : "",
     defaultVideoModel: isVideoTask
-      ? task.modelId
+      ? videoModelId ?? task.modelId
       : task
         ? ""
         : settings.defaultVideoModel,
@@ -124,7 +130,7 @@ export function comfyUiMemoryArgs(
   if (
     settings.h3ComfyCompilerMode === "disabled" &&
     typeof settings.defaultVideoModel === "string" &&
-    settings.defaultVideoModel.startsWith("minimax_h3_")
+    (settings.defaultVideoModel.startsWith("minimax_h3_") || settings.defaultVideoModel === TEN_EROS_MAX_MODEL_ID)
   ) {
     args.push("--disable-comfy-compiler");
   }
@@ -137,7 +143,8 @@ export function comfyUiRuntimeProfileForSettings(
   if (settings.comfyRuntimeProfileOverride) return settings.comfyRuntimeProfileOverride;
   if (settings.defaultImageModel === H3_IMAGE_W4A8_ID) return "h3-image-w4a8";
   if (settings.defaultVideoModel === "minimax_h3_fl2va_q3_gguf") return "h3-q3-3080";
-  if (typeof settings.defaultVideoModel === "string" && settings.defaultVideoModel.startsWith("minimax_h3_")) {
+  if (typeof settings.defaultVideoModel === "string" &&
+    (settings.defaultVideoModel.startsWith("minimax_h3_") || settings.defaultVideoModel === TEN_EROS_MAX_MODEL_ID)) {
     return settings.h3RuntimeMode === "native" ? "h3-native" : "standard";
   }
   return settings.defaultImageModel === "qwen-image-edit-2511"

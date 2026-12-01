@@ -21,9 +21,10 @@ export const minimaxH3Fl2vaQ3Gguf: CatalogModelEntry = {
     promptPackId: "h3",
     order: 80,
     runtimeProfile: "h3-q3-3080",
-    inputModes: ["image"],
+    inputModes: ["image", "video"],
     capabilities: {
       supportsEndFrame: true,
+      supportsVideoExtension: true,
       supportsSpectrum: false,
       supportsLivePreview: false,
       maxDurationSeconds: 5,

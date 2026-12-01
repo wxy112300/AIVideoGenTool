@@ -1,4 +1,5 @@
 import { historyTagKey } from "../../../core/history-filter";
+import { HISTORY_QUICK_TAG_LIMIT } from "../../../core/history-tag-suggestions";
 import { positionFloating } from "../../shared/ui/floating";
 
 let nextTagList = 0;
@@ -11,6 +12,23 @@ export function mountInlineTagSuggestions(root: HTMLElement, field: HTMLInputEle
 }) {
   const events = new AbortController(), { signal } = events;
   const row = root.querySelector<HTMLElement>("[data-history-tag-suggestions]");
+  const fitCommonRow = () => {
+    if (!row) return;
+    const buttons = [...row.children] as HTMLButtonElement[];
+    for (const button of buttons) button.hidden = false;
+    const available = row.clientWidth;
+    if (!available) return;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    let used = 0, visible = 0;
+    for (const button of buttons) {
+      const width = button.getBoundingClientRect().width;
+      const needed = width + (visible ? gap : 0);
+      button.hidden = used + needed > available;
+      if (!button.hidden) { used += needed; visible += 1; }
+    }
+  };
+  const rowObserver = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(fitCommonRow);
+  if (row) rowObserver?.observe(row);
   const popup = document.createElement("div");
   popup.className = "history-tag-completions";
   popup.id = `history-tag-completions-${++nextTagList}`;
@@ -41,7 +59,7 @@ export function mountInlineTagSuggestions(root: HTMLElement, field: HTMLInputEle
   const refresh = () => {
     const assigned = new Set(options.getTags().map(historyTagKey));
     const choices = options.getChoices().filter(tag => !assigned.has(historyTagKey(tag)));
-    const common = choices.slice(0, 4), nextCommon = JSON.stringify(common);
+    const common = choices.slice(0, HISTORY_QUICK_TAG_LIMIT), nextCommon = JSON.stringify(common);
     if (row && nextCommon !== commonSignature) {
       commonSignature = nextCommon; row.replaceChildren();
       for (const tag of common) {
@@ -50,6 +68,7 @@ export function mountInlineTagSuggestions(root: HTMLElement, field: HTMLInputEle
         button.textContent = tag; button.title = tag; row.append(button);
       }
     }
+    fitCommonRow();
     const query = historyTagKey(field.value);
     if (!query || document.activeElement !== field || composing) { close(); return; }
     matches = choices.filter(tag => historyTagKey(tag).includes(query))
@@ -93,6 +112,7 @@ export function mountInlineTagSuggestions(root: HTMLElement, field: HTMLInputEle
     if (event.target instanceof Node && event.target !== field && !popup.contains(event.target)) close();
   }, { signal });
   window.addEventListener("resize", position, { signal });
+  window.addEventListener("resize", fitCommonRow, { signal });
   window.addEventListener("scroll", position, { signal, capture: true, passive: true });
-  return { refresh, close, dispose: () => { events.abort(); close(); } };
+  return { refresh, close, dispose: () => { events.abort(); rowObserver?.disconnect(); close(); } };
 }

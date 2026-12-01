@@ -732,7 +732,7 @@ describe("Strata Pack, image and output contracts", () => {
     const singleTurnChat = vi.fn(async () => [
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
       "integrated_multimodal_description:",
-      "[Shot 1] 6.08–8.10s: Viewport-only. She becomes a smaller figure walking deeper along the dark channel between warm skin and ribbed fabric.",
+      "[Shot 1] 6.08–8.10s: Viewport-only. She stands already planted as a smaller figure before the tiny viewpoint while the giant face remains visible as a high-level presence only.",
       "overall_soundscape:",
       "At 0s muffled sub-bass rumbles. From 2s soft footsteps rustle against fabric. No music.",
       "non_diegetic_music:",
@@ -742,6 +742,9 @@ describe("Strata Pack, image and output contracts", () => {
     const cleaned = await enhancePromptWithStrata(req, settings, { chat: singleTurnChat }, new AbortController().signal, vi.fn());
     expect(singleTurnChat).toHaveBeenCalledOnce();
     expect(cleaned).not.toContain("Viewport-only");
+    expect(cleaned).not.toContain("high-level presence");
+    expect(cleaned).not.toContain("tiny viewpoint");
+    expect(cleaned).not.toContain("already planted");
     expect(cleaned).not.toContain("smaller figure");
     expect(cleaned).toContain("scaled-down adult");
     expect(cleaned).not.toContain("At 0s");

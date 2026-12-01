@@ -4,6 +4,8 @@
 
 用户为切换对话要求记录进度；本节为当前接手入口，下方阶段记录保留历史。当前目标是「真实历史单图＋一句故事方向→Strata/QwenFlash整片规划与分段详稿→Continuum完整短剧」，最新验收范围为至少60秒。技术闭环已通过，画面叙事质量仍需改善；不把早期120秒及已有Run Extend标为完成。
 
+- **专项 Skill 与逐段交接（2026-12-01）**：整片扩写依次完成全部目标段，每次使用原文、人物与环境设定、最近已采用的段尾和下一段入口。拆解选择的专项 Skill 随草稿保存，R2V 在详稿中校验已确认的参考图绑定。逐段请求参考 [Continuity Studio 写作器](https://github.com/KadoBOT/ComfyUI-H3-Continuity-Studio/blob/main/guide/story/writer.md)，接缝和槽位参考 [LongMedia 示例](https://github.com/vizart-vj/ComfyUI-MiniMax-H3-LongMedia/blob/main/docs/MULTICLIP_PROMPTING_GUIDE.md) 和 [Continuum V3.9 Skill](https://github.com/ukr8b3g-cmyk/ComfyUI-H3-Continuum/blob/main/write-h3-v39-reference-prompts/SKILL.md)。
+
 - **Full Run 运行统计（2026-11-30）**：历史复用普通视频的运行统计面板，队列完成日志使用同一统计字段。估时区分 Full Run、Review 和普通生成，使用实测耗时及队列冻结的分段计划。未保存实测耗时的早期 Continuum 记录不作为估时样本。
 
 - **Full Run 交付与历史（2026-11-29）**：长视频完成时保存运行统计。重连后结合已接受的 ComfyUI 执行时长，监控采样窗口单独记录。采样阶段耗时按成功收据的物理组归属，末尾合并组共享耗时。Full Run 用队列分配的标准成片名前缀。历史详情显示每段实际提示词、已有版本、组内帧数、已保存的过程视频及校验后的 Run 清单和潜变量。107 项定向检查、完整 verify（3,634 项测试及 440 项对比度检查）和隔离 Electron 历史实点均通过。真实 GPU 生成待验，已有任务和媒体用原记录读取。

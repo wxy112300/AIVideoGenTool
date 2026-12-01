@@ -1864,6 +1864,7 @@ export interface ModelComponentStatus {
     downloadUrl: string;
     targetSubdirectory: string;
     recommendedFilename: string;
+    downloadFilename?: string;
     notes?: string;
     version?: string;
     revision?: string;
@@ -2308,6 +2309,7 @@ export interface PromptProgress {
     scriptId: string;
     revision: number;
     stage?: "allocation";
+    plan?: Pick<import("./core/long-video/enhancement.js").LongVideoPromptResult, "storyBible" | "craftSkillIds">;
     segment: import("./core/long-video/enhancement.js").LongVideoPromptResult["segments"][number];
   };
 }
@@ -2570,6 +2572,8 @@ export interface AppApi {
   getComfyRuntimeState(): Promise<ComfyRuntimeState>;
   getPromptRuntimeState(): Promise<PromptRuntimeState>;
   getAppVersion(): Promise<string>;
+  setWindowChrome?(colors: import("./core/window-chrome.js").WindowChromeColors): Promise<void>;
+  onWindowFullscreenChanged?(listener: (fullscreen: boolean) => void): () => void;
   setSettingsDirty(dirty: boolean): Promise<void>;
   respondWindowClose(response: WindowCloseResponse): Promise<void>;
   saveDraft(draft: Draft, snapshots?: CreationDraftSnapshots): Promise<void>;

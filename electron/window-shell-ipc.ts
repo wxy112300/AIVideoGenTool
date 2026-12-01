@@ -7,6 +7,7 @@ import type {
 export interface WindowShellIpcDependencies {
   ipc: IpcMain;
   getWindowWebContents(): WebContents | null;
+  syncWindowChrome?(colors: unknown): void;
   setRendererSettingsDirty(dirty: boolean): void;
   getPendingWindowCloseRequest(): WindowCloseRequest | null;
   clearPendingWindowCloseRequest(): void;
@@ -20,6 +21,9 @@ export interface WindowShellIpcDependencies {
 
 /** Registers only renderer/window shell channels; business IPC stays in named adapters. */
 export function registerWindowShellIpc(deps: WindowShellIpcDependencies): void {
+  deps.ipc.handle("window:chrome-colors", (event, colors: unknown) => {
+    if (event.sender === deps.getWindowWebContents()) deps.syncWindowChrome?.(colors);
+  });
   deps.ipc.handle("renderer:set-settings-dirty", (_event, dirty: boolean) => {
     deps.setRendererSettingsDirty(dirty === true);
   });

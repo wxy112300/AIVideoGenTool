@@ -28,7 +28,8 @@ describe("creation model mode filtering", () => {
     expect(ids).toContain("minimax_h3_fl2va");
     expect(ids).toContain("minimax_h3_ref2va");
     expect(ids).toContain("sulphur2");
-    expect(ids).not.toContain("minimax_h3_fl2va_q3_gguf");
+    expect(ids).toContain("minimax_h3_fl2va_q3_gguf");
+    expect(ids).toContain("minimax_h3_pi");
     expect(ids).not.toContain("wan22_5b");
     expect(ids).not.toContain("hunyuan15");
   });

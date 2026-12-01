@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { createJourney } from "./harness/create-journey";
+import { BUILTIN_VIDEO_LORAS, videoLoraSelection } from "../src/core/video-loras";
 import { freezeLongVideoScript, isScriptAllocation, scriptPageText } from "../src/core/long-video/script";
 import { longVideoPromptTargets } from "../src/core/long-video/enhancement";
 import { createNotification } from "../src/renderer/notifications";
@@ -22,11 +23,13 @@ const response = (r: EnhanceRequest) => JSON.stringify({ schemaVersion: 1, scrip
 it("routes the text-only long-video editor to T2VA enhancement", async () => {
   const h = await fixture();
   h.state().draft.startImagePath = "";
+  const realism = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-mmh3-realism-slider-v2")!;
+  h.state().draft.videoLoras = [videoLoraSelection(realism)];
   h.enhancePrompt.mockImplementation(async request => response(request));
   h.render();
   h.element("[data-enhance-long-video]").click();
   await vi.waitFor(() => expect(h.enhancePrompt).toHaveBeenCalledWith(expect.objectContaining({
-    h3PromptMode: "T2VA", imagePath: undefined, imagePaths: []
+    h3PromptMode: "T2VA", imagePath: undefined, imagePaths: [], videoLoras: [videoLoraSelection(realism)]
   })));
 });
 
@@ -56,6 +59,7 @@ it("queues edited and locked outlines directly and keeps optional expansion and 
   h.enhancePrompt.mockImplementation(async r => {
     const request = r.longVideo!;
     return JSON.stringify({ schemaVersion: 1, scriptId: request.scriptId, revision: request.revision,
+      ...(request.operation === "allocate" ? { craftSkillIds: ["camera-threshold-entry"] } : {}),
       segments: request.segments.map((page, index) => ({
         pageId: page.pageId, outline: page.outline || `Beat ${index}`,
         text: request.operation === "allocate" ? `Beat ${index}` : `Detailed action from ${page.text}`
@@ -90,6 +94,7 @@ it("queues edited and locked outlines directly and keeps optional expansion and 
   h.element("[data-enhance-long-video]").click();
   await vi.waitFor(() => expect(h.state().draft.longVideoScript!.segments.every(page => !isScriptAllocation(page))).toBe(true));
   expect(h.enhancePrompt.mock.calls.map(([request]) => request.longVideo?.operation)).toEqual(["allocate", "expand"]);
+  expect(h.enhancePrompt.mock.calls[1]![0].longVideo?.craftSkillIds).toEqual(["camera-threshold-entry"]);
   const script = h.state().draft.longVideoScript!;
   expect(scriptPageText(script.brief)).toBe(brief);
   expect(scriptPageText(script.segments[0]!)).toBe("Detailed action from The original bike rolls and the rider stops it.");
@@ -190,6 +195,7 @@ it("resumes the first unfinished automatic segment from the saved plan after a m
     const { scriptId, revision, segments } = r.longVideo!;
     for (const page of segments) {
       receive!({ longVideoPage: { scriptId, revision, stage: "allocation",
+        plan: { storyBible: "Keep the same rider and bike.", craftSkillIds: ["camera-threshold-entry"] },
         segment: { pageId: page.pageId, text: "Planned beat.", outline: "Planned beat." } } } as PromptProgress);
     }
     receive!({ longVideoPage: { scriptId, revision,
@@ -202,6 +208,8 @@ it("resumes the first unfinished automatic segment from the saved plan after a m
   expect(scriptPageText(script.segments[0]!)).toBe("Finished automatically.");
   expect(isScriptAllocation(script.segments[1]!)).toBe(true);
   expect(script.pendingExpansion).toEqual(script.segments.slice(1).map(page => page.id));
+  expect(script.craftSkillIds).toEqual(["camera-threshold-entry"]);
+  expect(script.storyBible).toBe("Keep the same rider and bike.");
 });
 it("keeps typing done during enhancement instead of adopting the obsolete response", async () => {
   const h = await fixture(); let resolve!: (raw: string) => void; let request!: EnhanceRequest;

@@ -5,6 +5,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  nativeTheme,
   protocol,
   session,
   shell,
@@ -15,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WindowCloseRequest } from "../src/types.js";
 import { WindowShutdown } from "./services/window-shutdown.js";
+import { windowChromeOptions, syncWindowChrome, bindWindowChrome } from "./window-chrome.js";
 import { mergeChromiumFeatureList } from "../src/core/chromium-features.js";
 import { createNativeTranslator } from "./ui-translator.js";
 import { uiKeys } from "../src/core/i18n-keys.js";
@@ -486,6 +488,7 @@ async function finishRunningWorkClose(
 
 function createWindow(): void {
   allowWindowClose = false;
+  if (process.platform === "win32") nativeTheme.themeSource = "dark";
   mainWindow = new BrowserWindow({
     title: studioWindowTitle(),
     width: 1280,
@@ -494,6 +497,7 @@ function createWindow(): void {
     minHeight: 620,
     backgroundColor: "#181818",
     autoHideMenuBar: true,
+    ...windowChromeOptions(process.platform),
     webPreferences: {
       preload: path.join(currentDirectory, "preload.cjs"),
       contextIsolation: true,
@@ -502,6 +506,7 @@ function createWindow(): void {
       spellcheck: true
     }
   });
+  bindWindowChrome(mainWindow, process.platform);
   startupInProgress = false;
   appLogger.info("window", "created", "Main window created");
   mainWindow.webContents.once("dom-ready", () => {
@@ -647,6 +652,7 @@ function registerIpc(
   registerWindowShellIpc({
     ipc: ipcMain,
     getWindowWebContents: () => mainWindow?.webContents ?? null,
+    syncWindowChrome: colors => syncWindowChrome(mainWindow, colors, process.platform),
     setRendererSettingsDirty: (dirty) => {
       rendererHasUnsavedSettings = dirty;
     },

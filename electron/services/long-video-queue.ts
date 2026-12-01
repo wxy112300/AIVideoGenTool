@@ -59,7 +59,8 @@ export async function executeQueuedLongVideo(task: GenerationQueueTask | Extensi
     const assets = miniMaxH3ModelAssetNames(task.modelId);
     if (!assets) throw new Error("Missing H3 model catalog identity");
     const issue = videoLoraConfigurationIssues({ modelId: task.modelId, inputMode: "image", videoLoras: task.videoLoras ?? [],
-      spectrumMode: task.spectrumMode ?? "off", attentionMode: task.attentionMode ?? "sage", locale: settings.uiLocale }).find(i => i.severity === "error");
+      spectrumMode: task.spectrumMode ?? "off", attentionMode: task.attentionMode ?? "sage", locale: settings.uiLocale,
+      preserveFrozenSampling: true }).find(i => i.severity === "error");
     if (issue) throw new Error(issue.message);
     const [width, height] = outputDimensions(task);
     const base = settings.comfyUrl.replace(/\/+$/u, "");

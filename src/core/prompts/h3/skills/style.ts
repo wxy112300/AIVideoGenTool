@@ -50,13 +50,13 @@ export const visualRealismSkill: H3PromptSkill = {
   guidance: (ctx) => {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const lines: string[] = [
-      "- Camera-distance & focal-plane gating (WRONG → RIGHT): WRONG: lens is at a sole/thigh/hand/cloth while a face sits far away -> writing lip lines, nostril pores, or iris detail on the distant face. | RIGHT: put micro-texture ONLY on the surface right in front of the lens; keep any distant face high-level (expression and gaze only).",
+      "- Camera-distance & focal-plane gating (WRONG → RIGHT): WRONG: lens is at a sole/thigh/hand/cloth while a face sits far away -> writing lip lines, nostril pores, or iris detail on the distant face (or copying meta 'high-level presence'). | RIGHT: put micro-texture ONLY on the large surface inches from the lens; describe any distant face only in brief soft-focus visual terms (calm resting expression, zero invented motion).",
       "- Real light & anti-flicker exposure: replace slogans ('8K, masterpiece, flawless skin') or vague 'dramatic shifting light' with a steady physical light source (window daylight, fixed lamp), consistent exposure, gradual specular roll-off, bounce fill, and grounded contact shadows."
     ];
 
     if (ctx.inspectAll || macroSkinCuePattern.test(text)) {
       lines.push(
-        "- Unretouched skin micro-topography & subsurface scattering (ONLY on skin close to the lens): match the surface at the lens—creases/ridges on soles/palms, fine pores and subtle sheen on close limbs/cheeks, fine peach fuzz catching side light, and warm subsurface scattering on close lit edges."
+        "- Unretouched skin micro-topography & subsurface scattering (ONLY on full-scale or close-up GIANT skin inches from the lens—NEVER on a scaled-down tiny subject's miniature forearms/limbs, which forces extreme zoom warp): match the close surface—creases/ridges on soles/palms, fine pores and subtle sheen on close giant limbs/cheeks, and warm subsurface scattering on close lit edges."
       );
     }
     if (ctx.inspectAll || macroLipsCuePattern.test(text) || (macroEyesCuePattern.test(text) && !oralInteriorSuppressionPattern.test(text))) {

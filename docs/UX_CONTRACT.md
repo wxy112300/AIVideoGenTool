@@ -36,6 +36,8 @@ The LAN viewer uses an icon-only sound control and a visible loading ring during
 
 ## Layout Grammar
 
+- Windows desktop uses a slim 32px title area matched to the current canvas palette/depth, separated from the application by a subtle 1px line, with native caption controls and the native red close hover. It lives outside route snapshots, stays fixed during scroll/navigation, and contributes to sticky header offsets. Notifications and upward-opening floating menus respect its safe area. It hides in native fullscreen and restores on exit; the application brand remains in the existing header.
+
 - Use one compact application header and one page title. Do not create a second hero-sized title area without user value.
 - At narrow widths, global notices sit below the measured header and page action row so navigation and mode switches remain unobscured.
 - The application header keeps a single-line global resource monitor in the thin gap directly above the top-right navigation, aligned to the navigation's right edge with only a minimal vertical separation. Desktop shows CPU/GPU utilization, GPU temperature, and RAM/VRAM percentage plus used/total capacity. The right-aligned monitor remains visible alongside centered global notices. Narrower layouts progressively move or hide lower-priority detail without increasing the desktop header height. Queue may retain its larger diagnostic cards, but both surfaces share one polling source.

@@ -13,6 +13,7 @@ import {
   type RendererNavigation
 } from "./renderer/composition";
 import { createWindowRendererEntry } from "./renderer/entry";
+import { mountWindowChrome } from "./renderer/shell/window-chrome";
 import { registerRendererEvents } from "./renderer/state-events";
 import {
   creationMode,
@@ -99,6 +100,8 @@ const rendererApplication = rendererDependencies.application;
 const rendererEvents = rendererDependencies.events;
 const rendererAssets = rendererDependencies.assets;
 const rendererHostCapabilities = rendererDependencies.hostCapabilities;
+const disposeWindowChrome = mountWindowChrome({ setWindowChrome: rendererHostCapabilities.setWindowChrome, onWindowFullscreenChanged: rendererEvents.onWindowFullscreenChanged });
+window.addEventListener("beforeunload", disposeWindowChrome, { once: true });
 let shellCoordinator: RendererShellCoordinator;
 let createWorkspaceCoordinator: CreateWorkspaceCoordinator;
 let historyWorkspaceCoordinator: HistoryWorkspaceCoordinator;

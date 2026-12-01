@@ -5,17 +5,20 @@ import { appendContinuumDelivery, type ContinuumDelivery } from "./delivery.js";
 import { assertContinuumReferenceRouting, type ContinuumReferenceRouting } from "./reference-routing.js";
 import { PI_H3_CONTINUUM_ADAPTERS, PI_H3_MODEL_ID } from "../catalog/models/minimax_h3_pi/definition.js";
 import { PI_H3_SAMPLER, PI_H3_SCHEDULER, piH3MaxRawTime } from "../pi-h3.js";
+import { videoLoraCompatibleWithDraft, videoLoraMaxStrength, videoLoraMinStrength } from "../video-loras.js";
+import { FASTH3_OMNI_MODEL_ID } from "../catalog/models/minimax_h3_omni/definition.js";
+import { TEN_EROS_MAX_MODEL_ID } from "../catalog/models/ten_eros_max/definition.js";
 import type { H3SpectrumMode, H3AttentionMode, H3SparseAttentionMode, H3RuntimeMode, H3ComfyCompilerMode, VideoLoraSelection, H3SpectrumModelAwareMode } from "../../types.js";
 
-type ContinuumReferenceModel = "minimax_h3_ref2va" | "minimax_h3_ref2va_int4";
-type ContinuumFl2vaModel = "minimax_h3_fl2va" | typeof PI_H3_MODEL_ID;
+type ContinuumReferenceModel = "minimax_h3_ref2va" | "minimax_h3_ref2va_int4" | typeof FASTH3_OMNI_MODEL_ID | typeof TEN_EROS_MAX_MODEL_ID;
+type ContinuumFl2vaModel = "minimax_h3_fl2va" | "minimax_h3_fl2va_int4" | "minimax_h3_fl2va_q3_gguf" | typeof PI_H3_MODEL_ID;
 
 export function isContinuumFl2vaModel(modelId: string): modelId is ContinuumFl2vaModel {
-  return modelId === "minimax_h3_fl2va" || modelId === PI_H3_MODEL_ID;
+  return modelId === "minimax_h3_fl2va" || modelId === "minimax_h3_fl2va_int4" || modelId === "minimax_h3_fl2va_q3_gguf" || modelId === PI_H3_MODEL_ID;
 }
 
 export function isContinuumReferenceModel(modelId: string): modelId is ContinuumReferenceModel {
-  return modelId === "minimax_h3_ref2va" || modelId === "minimax_h3_ref2va_int4";
+  return modelId === "minimax_h3_ref2va" || modelId === "minimax_h3_ref2va_int4" || modelId === FASTH3_OMNI_MODEL_ID || modelId === TEN_EROS_MAX_MODEL_ID;
 }
 
 /** Optional for old Runs: absent retains the original adapter graph exactly. */
@@ -77,13 +80,14 @@ export function assertContinuumGroupProfile(profile: ContinuumGroupProfile, plan
   if (profile.h3) {
     const h = profile.h3;
     if ((!isContinuumFl2vaModel(h.modelId) && !isContinuumReferenceModel(h.modelId)) || !Array.isArray(h.videoLoras) ||
-        h.videoLoras.some(l => !l || !l.id?.trim() || !l.filename?.trim() || !Number.isFinite(l.strength) || l.strength < 0 || l.strength > 2) ||
+        h.videoLoras.some(l => !l || !l.id?.trim() || !l.filename?.trim() || !Number.isFinite(l.strength) || l.strength < videoLoraMinStrength(l.id) || l.strength > videoLoraMaxStrength(l.id)) ||
         !["off", "auto", "sol-attn", "native-sla", "vsa"].includes(h.sparseAttentionMode) ||
         !["compatibility", "native"].includes(h.runtimeMode) || !["auto", "disabled"].includes(h.comfyCompilerMode) ||
         !["off", "schedule", "schedule_confidence", "full"].includes(h.spectrumModelAwareMode) || profile.lora) throw new Error("Invalid frozen H3 options");
     if (h.modelId === PI_H3_MODEL_ID && ((profile.steps !== 2 && profile.steps !== 4) ||
         profile.sampler !== PI_H3_SAMPLER || profile.scheduler !== PI_H3_SCHEDULER || profile.attention !== "sdpa" ||
-        (profile.spectrumMode ?? "off") !== "off" || h.sparseAttentionMode !== "off" || h.videoLoras.length)) {
+        (profile.spectrumMode ?? "off") !== "off" || h.sparseAttentionMode !== "off" ||
+        h.videoLoras.some(lora => !videoLoraCompatibleWithDraft(lora, h.modelId, "image")))) {
       throw new Error("Invalid frozen Pi-H3 Continuum sampling profile");
     }
   }
@@ -171,6 +175,12 @@ export function compileContinuumGroupWorkflow(template: unknown, request: Contin
   }
   const sampler = graph["6"], scheduler = graph["7"], attention = graph["5"];
   if (!sampler || !scheduler || !attention) throw new Error("Continuum group template lacks its sampling profile nodes");
+  if (profile.h3?.modelId === "minimax_h3_fl2va_q3_gguf") {
+    graph["1"] = { class_type: "H3UnetLoaderGGUFAdvanced", inputs: {
+      unet_name: profile.diffusionModel, dequant_dtype: "default", patch_dtype: "default", patch_on_device: false
+    } };
+    graph["2"] = { class_type: "H3CLIPLoaderGGUF", inputs: { clip_name: profile.textEncoder, type: "minimax" } };
+  }
   graph["12"].inputs.prompt_mode = "List";
   // Frontend seed widget metadata is not a Python/API input in current V38.
   delete graph["12"].inputs.control_after_generate;
@@ -266,7 +276,7 @@ export function compileContinuumGroupWorkflow(template: unknown, request: Contin
       } };
       graph["12"].inputs.model = model;
     } else {
-      applyMiniMaxH3PddSampling(graph, task);
+      applyMiniMaxH3PddSampling(graph, { ...task, steps: profile.steps });
       applyMiniMaxH3Ref2vTurboSampling(graph, task);
     }
     appendContinuumDelivery(graph, profile, request.planned_chunks);

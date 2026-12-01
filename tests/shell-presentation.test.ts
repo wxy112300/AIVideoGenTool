@@ -119,7 +119,7 @@ describe("route presentation", () => {
     document.body.innerHTML = '<header class="topbar"></header><div class="history-heading"></div>';
     const header = document.querySelector<HTMLElement>("header")!;
     const heading = document.querySelector<HTMLElement>(".history-heading")!;
-    header.getBoundingClientRect = () => ({ height: 92 } as DOMRect);
+    header.getBoundingClientRect = () => ({ height: 92, bottom: 92 } as DOMRect);
     let headingHeight = 96;
     heading.getBoundingClientRect = () => ({ height: headingHeight } as DOMRect);
     let measure: () => void = () => undefined;

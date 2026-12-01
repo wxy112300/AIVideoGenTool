@@ -129,7 +129,7 @@ export function mountHistoryTimelineController(context: RendererContext): Render
     if (!heading) return 14;
     const height = heading.getBoundingClientRect().height;
     const contextHeight = root.querySelector<HTMLElement>("[data-history-context]:not([hidden])")?.getBoundingClientRect().height ?? 0;
-    const topbar = root.querySelector<HTMLElement>(".topbar")?.getBoundingClientRect().height ?? 64;
+    const topbar = root.querySelector<HTMLElement>(".topbar")?.getBoundingClientRect().bottom ?? 64;
     return Math.max(14, topbar + height + contextHeight + 20);
   };
 

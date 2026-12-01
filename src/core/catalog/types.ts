@@ -12,6 +12,7 @@ export interface CatalogInstallGuide {
   downloadUrl: string;
   targetSubdirectory: string;
   recommendedFilename: string;
+  downloadFilename?: string;
   notes?: string;
   /** Exact upstream release/tag/commit used by this dependency record. */
   version?: string;

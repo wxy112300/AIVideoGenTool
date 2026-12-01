@@ -10,6 +10,7 @@ export interface LongVideoPromptRequest {
   layout: LongVideoLayout;
   sharedPreamble: boolean;
   storyBible?: string;
+  craftSkillIds?: string[];
   brief: { pageId: string; text: string; locked: boolean };
   segments: Array<{ pageId: string; text: string; outline: string; locked: boolean; userEditedDirection?: true }>;
   targetPageId?: string;
@@ -22,15 +23,19 @@ export interface LongVideoPromptResult {
   revision: number;
   brief?: string;
   storyBible?: string;
+  craftSkillIds?: string[];
   segments: Array<{ pageId: string; text: string; outline: string }>;
 }
 const safeId = (id: unknown): id is string => typeof id === "string" && /^[A-Za-z0-9_-]{1,150}$/u.test(id);
 const text = (value: unknown, max = 24000): value is string => typeof value === "string" && value.length <= max;
+const validCraftSkillIds = (ids: unknown): boolean => ids === undefined ||
+  (Array.isArray(ids) && ids.length <= 32 && ids.every(safeId) && new Set(ids).size === ids.length);
 export function assertLongVideoPromptRequest(request: LongVideoPromptRequest): void {
   if (!request || request.schemaVersion !== 1 || !safeId(request.scriptId) || !Number.isSafeInteger(request.revision) || request.revision < 0) throw new Error("Invalid long-video prompt identity");
   assertLongVideoLayout(request.layout);
   if (!request.brief || request.brief.pageId !== request.scriptId || !text(request.brief.text) || typeof request.brief.locked !== "boolean" ||
-      typeof request.sharedPreamble !== "boolean" || (request.storyBible !== undefined && !text(request.storyBible, 4000)) || !Array.isArray(request.segments) || request.segments.length !== request.layout.chunks ||
+      typeof request.sharedPreamble !== "boolean" || (request.storyBible !== undefined && !text(request.storyBible, 4000)) ||
+      !validCraftSkillIds(request.craftSkillIds) || !Array.isArray(request.segments) || request.segments.length !== request.layout.chunks ||
       new Set([request.scriptId, ...request.segments.map(p => p.pageId)]).size !== request.segments.length + 1 ||
       request.segments.some(p => !safeId(p.pageId) || !text(p.text) || !text(p.outline, 4000) || typeof p.locked !== "boolean" ||
         (p.userEditedDirection !== undefined && p.userEditedDirection !== true)) ||
@@ -50,6 +55,7 @@ export function longVideoPromptRequest(script: LongVideoScript, targetPageId?: s
   const request: LongVideoPromptRequest = { schemaVersion: 1, scriptId: script.brief.id, revision: script.revision,
     layout: structuredClone(script.layout), sharedPreamble: Boolean(script.sharedPreamble),
     ...(script.storyBible?.trim() ? { storyBible: script.storyBible.trim().slice(0, 4000) } : {}),
+    ...(script.craftSkillIds ? { craftSkillIds: [...script.craftSkillIds] } : {}),
     brief: { pageId: script.brief.id, text: scriptPageText(script.brief), locked: script.brief.locked },
     segments: script.segments.map(p => {
       const fullText = scriptPageText(p);
@@ -73,20 +79,25 @@ export function parseLongVideoPromptResult(raw: string, request: LongVideoPrompt
   if (!result || result.schemaVersion !== 1 || result.scriptId !== request.scriptId || result.revision !== request.revision ||
       (result.brief !== undefined && (request.operation || request.targetPageId || request.brief.locked || !text(result.brief) || !result.brief.trim())) ||
       (result.storyBible !== undefined && !text(result.storyBible, 4000)) ||
+      !validCraftSkillIds(result.craftSkillIds) ||
       !Array.isArray(result.segments) || result.segments.length !== targets.length || result.segments.some((p, i) =>
         p.pageId !== targets[i]!.pageId || !text(p.text) || !p.text.trim() || !text(p.outline, 4000) || !p.outline.trim())) throw new Error("Incomplete or mismatched long-video prompt result; original script preserved");
   return structuredClone(result);
 }
-export function applyLongVideoPromptResult(script: LongVideoScript, request: LongVideoPromptRequest, raw: string, id: ScriptIdFactory): LongVideoScript {
+export function applyLongVideoPromptResult(script: LongVideoScript, request: LongVideoPromptRequest, raw: string, id: ScriptIdFactory,
+  stage: "allocation" | "prompt" = request.operation === "allocate" ? "allocation" : "prompt"): LongVideoScript {
   if (JSON.stringify(longVideoPromptRequest(script, request.targetPageId, request.operation, request.targetPageIds)) !== JSON.stringify(request)) throw new Error("Script changed while enhancement was running; original script preserved");
   const output = parseLongVideoPromptResult(raw, request);
-  const stage = request.operation === "allocate" ? "allocation" : "prompt";
   const edits: Parameters<typeof editLongVideoScript>[1] = output.segments.map(p => ({ pageId: p.pageId, text: p.text, stage }));
   if (output.brief !== undefined) edits.unshift({ pageId: script.brief.id, text: output.brief });
   const next = editLongVideoScript(script, edits, script.revision, "model", id);
   let adopted = false;
   if (output.storyBible !== undefined && next.storyBible !== output.storyBible) {
     next.storyBible = output.storyBible;
+    adopted = true;
+  }
+  if (output.craftSkillIds && JSON.stringify(next.craftSkillIds) !== JSON.stringify(output.craftSkillIds)) {
+    next.craftSkillIds = output.craftSkillIds;
     adopted = true;
   }
   for (const entry of output.segments) {

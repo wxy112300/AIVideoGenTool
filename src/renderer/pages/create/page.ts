@@ -16,6 +16,7 @@ import { uiKeys } from "../../../core/i18n-keys";
 import { promptVersionDisplayLabel } from "../../shared/prompt-version-label";
 import { ensureMotionContextSourceSlot } from "../../../core/h3-reference";
 import { imageOutputCountMax } from "../../../core/image-workflow";
+import { videoLoraMaxStrength, videoLoraMinStrength } from "../../../core/video-loras";
 import { PI_H3_MODEL_ID } from "../../../core/catalog/models/minimax_h3_pi/definition";
 import { promptSpellcheckLanguage } from "./rich-prompt";
 import {
@@ -560,7 +561,7 @@ export function renderCreatePage(
             <article class="create-lora-row" data-sortable-item data-video-lora-id="${escapeHtml(lora.id)}">
               <button type="button" class="create-lora-grip" data-sortable-handle id="video-lora-grip-${escapeHtml(lora.id)}" aria-label="${escapeHtml(lora.name)} · ${t(uiKeys.create.editor.loraDrag)}" title="${t(uiKeys.create.editor.loraDrag)}">${icon("grip-vertical")}</button>
               <div class="create-lora-name"><strong>${escapeHtml(lora.name)}${options.videoLoraInfoButton(lora)}</strong><span class="create-caption">${escapeHtml(lora.modelFamily)} · ${options.videoLoraPurposeLabel(lora.purpose)}</span></div>
-              <div class="create-lora-strength"><input aria-label="${escapeHtml(lora.name)} · ${t(uiKeys.create.videoSettings.strength)}" type="range" min="0" max="2" step="0.05" value="${lora.strength}" data-video-lora-strength="${escapeHtml(lora.id)}"><input aria-label="${t(uiKeys.create.videoSettings.strength)}" type="number" min="0" max="2" step="0.05" value="${lora.strength}" data-video-lora-strength-number="${escapeHtml(lora.id)}"></div>
+              <div class="create-lora-strength"><input aria-label="${escapeHtml(lora.name)} · ${t(uiKeys.create.videoSettings.strength)}" type="range" min="${videoLoraMinStrength(lora.id)}" max="${videoLoraMaxStrength(lora.id)}" step="0.05" value="${lora.strength}" data-video-lora-strength="${escapeHtml(lora.id)}"><input aria-label="${t(uiKeys.create.videoSettings.strength)}" type="number" min="${videoLoraMinStrength(lora.id)}" max="${videoLoraMaxStrength(lora.id)}" step="0.05" value="${lora.strength}" data-video-lora-strength-number="${escapeHtml(lora.id)}"></div>
               <button class="ghost icon-button" type="button" data-remove-video-lora="${escapeHtml(lora.id)}" aria-label="${t(uiKeys.create.videoSettings.remove)} ${escapeHtml(lora.name)}" title="${t(uiKeys.create.videoSettings.remove)}">${icon("x")}</button>
             </article>`).join("")}</div>
           <div class="create-lora-footer"><select id="video-lora-to-add" hidden data-native-select aria-label="${t(uiKeys.create.videoSettings.chooseLora)}">${[...viewModel.draft.videoLoras, ...viewModel.installReadyLoraDefinitions].map(lora => `<option value="${escapeHtml(lora.id)}" ${viewModel.draft.videoLoras.some(selected => selected.id === lora.id) ? "disabled" : ""} data-group="${escapeHtml(options.videoLoraPurposeLabel(lora.purpose))}" data-family="${escapeHtml(lora.modelFamily)}">${escapeHtml(lora.name)}</option>`).join("")}</select>

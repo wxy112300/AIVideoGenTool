@@ -1,5 +1,6 @@
 import { createTranslator, type Translate } from "./i18n.js";
 import { PI_H3_MODEL_ID } from "./catalog/models/minimax_h3_pi/definition.js";
+import { isH3VsaCheckpoint } from "./h3-vsa-checkpoint.js";
 import { activeH3TimedGuides, h3ReferenceTimedGuides } from "./h3-timed-guides.js";
 import { uiKeys } from "./i18n-keys.js";
 import type {
@@ -172,7 +173,7 @@ export function queueTaskFromDraft(
         h3LivePreview: state.settings.h3LivePreview
       })
     : undefined;
-  const piH3Policy = draft.modelId === PI_H3_MODEL_ID ? h3ExecutionPolicy : undefined;
+  const fixedH3Policy = draft.modelId === PI_H3_MODEL_ID || (longVideo && isH3VsaCheckpoint(draft.modelId)) ? h3ExecutionPolicy : undefined;
   // Preserve the legacy generation naming contract: HistoryAsset.outputFilename
   // is the stable compatibility name even when the asset contains versions.
   const names = [
@@ -233,11 +234,11 @@ export function queueTaskFromDraft(
       : {}),
     seed: draft.seed ?? Math.floor(clock.random() * Number.MAX_SAFE_INTEGER),
     keepSeedOnCopy: draft.keepSeedOnCopy,
-    attentionMode: piH3Policy?.attentionMode ?? state.settings.h3AttentionMode,
+    attentionMode: fixedH3Policy?.attentionMode ?? state.settings.h3AttentionMode,
     h3VideoVaeMode,
-    h3LivePreview: piH3Policy?.previewEnabled ?? state.settings.h3LivePreview,
+    h3LivePreview: fixedH3Policy?.previewEnabled ?? state.settings.h3LivePreview,
     h3SparseAttentionMode: isMiniMaxH3Model(draft.modelId)
-      ? piH3Policy?.sparseAttentionMode ?? state.settings.h3SparseAttentionMode
+      ? fixedH3Policy?.sparseAttentionMode ?? state.settings.h3SparseAttentionMode
       : undefined,
     h3RuntimeMode: isMiniMaxH3Model(draft.modelId)
       ? state.settings.h3RuntimeMode
@@ -472,9 +473,9 @@ export function extensionTaskFromDraft(
     modelProfile: state.settings.ltxExtensionModelProfile,
     seed: draft.seed ?? Math.floor(clock.random() * Number.MAX_SAFE_INTEGER),
     keepSeedOnCopy: draft.keepSeedOnCopy,
-    attentionMode: state.settings.h3AttentionMode,
+    attentionMode: draft.modelId === PI_H3_MODEL_ID ? "pytorch" : state.settings.h3AttentionMode,
     h3VideoVaeMode,
-    h3LivePreview: state.settings.h3LivePreview,
+    h3LivePreview: draft.modelId !== PI_H3_MODEL_ID && state.settings.h3LivePreview,
     h3SparseAttentionMode: isH3 ? h3ExecutionPolicy?.sparseAttentionMode : undefined,
     h3RuntimeMode: isH3 ? state.settings.h3RuntimeMode : undefined,
     h3ComfyCompilerMode: isH3 ? state.settings.h3ComfyCompilerMode : undefined,

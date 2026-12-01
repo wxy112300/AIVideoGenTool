@@ -81,7 +81,7 @@ describe("video draft normalization", () => {
     expect(nonH3.ratio).toBe("source");
   });
 
-  it("clears every LoRA from the Q3 profile regardless of self-declared compatibility", () => {
+  it("does not carry an unrelated custom LoRA into the Q3 profile", () => {
     const normalized = normalizeVideoDraft({
       ...createDefaultDraft(),
       modelId: "minimax_h3_fl2va_q3_gguf",
@@ -189,7 +189,7 @@ describe("video draft normalization", () => {
 
   it("honors declared model input modes while preserving unknown workflow models", () => {
     expect(videoModelSupportsDraftInput("minimax_h3_fl2va_q3_gguf", "image")).toBe(true);
-    expect(videoModelSupportsDraftInput("minimax_h3_fl2va_q3_gguf", "video")).toBe(false);
+    expect(videoModelSupportsDraftInput("minimax_h3_fl2va_q3_gguf", "video")).toBe(true);
     expect(videoModelSupportsDraftInput("custom-workflow-model", "video")).toBe(true);
   });
 });

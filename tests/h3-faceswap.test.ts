@@ -23,7 +23,8 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 describe("H3 Ref2VA FaceSwap", () => {
   it("limits the adapter to ordinary R2V and both required media types", () => {
     expect(videoLoraCompatibleWithDraft(lora, "minimax_h3_ref2va", "image")).toBe(true);
-    for (const model of ["minimax_h3_fl2va", "minimax_h3_ref2va_int4", "minimax_h3_continuum"]) {
+    expect(videoLoraCompatibleWithDraft(lora, "minimax_h3_ref2va_int4", "image")).toBe(true);
+    for (const model of ["minimax_h3_fl2va", "minimax_h3_continuum"]) {
       expect(videoLoraCompatibleWithDraft(lora, model, "image")).toBe(false);
     }
     expect(videoLoraCompatibleWithDraft(lora, "minimax_h3_ref2va", "video")).toBe(false);

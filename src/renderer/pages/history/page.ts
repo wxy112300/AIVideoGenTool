@@ -47,6 +47,8 @@ import {
   historyTimelineEntries
 } from "./timeline";
 import { historyTagChipMarkup } from "./tags-controller";
+import { historyFrequentTagNames } from "../../../core/history-filter";
+import { HISTORY_QUICK_TAG_LIMIT, historyPromptTagSuggestions } from "../../../core/history-tag-suggestions";
 import { renderHistoryFilterPanel, renderHistoryFilterToggle } from "./filter-view";
 import { HISTORY_VIRTUAL_THRESHOLD, registerHistoryWindow } from "./virtual-gallery";
 
@@ -241,7 +243,8 @@ function renderHistoryTags(
   tags: string[],
   availableTags: string[],
   options: Pick<HistoryPageOptions, "t" | "icon" | "escapeHtml">,
-  inline = false
+  inline = false,
+  versionId = ""
 ): string {
   const tagMarkup = tags.length
     ? tags.map((tag) => historyTagChipMarkup(tag, {
@@ -252,9 +255,9 @@ function renderHistoryTags(
     })).join("")
     : `<span class="history-tags-empty">${options.t(uiKeys.history.tags.empty)}</span>`;
   const suggestions = availableTags.filter((tag) => !tags.some((current) => historyTagKey(current) === historyTagKey(tag)));
-  if (inline) return `<section class="history-detail-tags history-tags-inline" data-history-tags-root data-history-tag-asset="${options.escapeHtml(assetId)}" data-history-tags-inline>
+  if (inline) return `<section class="history-detail-tags history-tags-inline" data-history-tags-root data-history-tag-asset="${options.escapeHtml(assetId)}" data-history-tag-version="${options.escapeHtml(versionId)}" data-history-tags-inline>
     <div class="history-detail-tag-row"><span class="history-tag-label">${options.icon("tag")}${options.t(uiKeys.history.tags.title)}</span><div class="history-tag-list" data-history-tag-list>${tagMarkup}</div></div>
-    <div class="history-detail-tag-row history-detail-tag-add-row"><button type="button" class="ghost history-tag-label" data-history-tag-add>${options.icon("plus")}${options.t(uiKeys.history.tags.addShort)}</button><div class="history-tag-editor" data-history-tag-editor><div class="history-tag-editor-row"><input type="text" data-history-tag-input maxlength="64" placeholder="${options.escapeHtml(options.t(uiKeys.history.tags.placeholder))}" aria-label="${options.escapeHtml(options.t(uiKeys.history.tags.add))}" autocomplete="off"><button type="button" class="ghost history-tag-editor-cancel" data-history-tag-cancel hidden>${options.t(uiKeys.history.tags.cancel)}</button></div></div><div class="history-tag-suggestions" data-history-tag-suggestions>${suggestions.slice(0, 4).map(tag => `<button type="button" class="history-tag-suggestion" data-history-tag-suggestion="${options.escapeHtml(tag)}">${options.escapeHtml(tag)}</button>`).join("")}</div></div>
+    <div class="history-detail-tag-row history-detail-tag-add-row"><button type="button" class="ghost history-tag-label" data-history-tag-add>${options.icon("plus")}${options.t(uiKeys.history.tags.addShort)}</button><div class="history-tag-editor" data-history-tag-editor><div class="history-tag-editor-row"><input type="text" data-history-tag-input maxlength="64" placeholder="${options.escapeHtml(options.t(uiKeys.history.tags.placeholder))}" aria-label="${options.escapeHtml(options.t(uiKeys.history.tags.add))}" autocomplete="off"><button type="button" class="ghost history-tag-editor-cancel" data-history-tag-cancel hidden>${options.t(uiKeys.history.tags.cancel)}</button></div></div><div class="history-tag-suggestions" data-history-tag-suggestions>${suggestions.slice(0, HISTORY_QUICK_TAG_LIMIT).map(tag => `<button type="button" class="history-tag-suggestion" data-history-tag-suggestion="${options.escapeHtml(tag)}">${options.escapeHtml(tag)}</button>`).join("")}</div></div>
   </section>`;
   return `<section class="panel history-detail-tags" data-history-tags-root data-history-tag-asset="${options.escapeHtml(assetId)}">
     <div class="history-detail-tags-heading"><div><h2>${options.t(uiKeys.history.tags.title)}</h2><p class="muted tiny">${options.t(uiKeys.history.tags.description)}</p></div><button type="button" class="ghost button-with-icon history-tag-add" data-history-tag-add>${options.icon("plus")}${options.t(uiKeys.history.tags.add)}</button></div>
@@ -745,7 +748,7 @@ export function renderHistoryDetailPage(
   const elapsed = hasContinuumRun ? performanceStats?.durationSeconds ?? NaN :
     version.startedAt ? (Date.parse(version.createdAt) - Date.parse(version.startedAt)) / 1000 : NaN;
   const elapsedSeconds = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
-  const availableTags = options.historyFilterTagNames(viewModel.state, "video");
+  const availableTags = historyPromptTagSuggestions(historyFrequentTagNames(viewModel.state.history, viewModel.state.imageHistory, "video"), executionPrompt, options.uiLocale);
   const videoEditAction = (variant: "primary" | "secondary") => retiredModel ? "" : `<button class="${variant} button-with-icon" data-edit-history="${asset.id}" aria-label="${options.t(uiKeys.history.page.adjustInCreate)}" title="${options.t(uiKeys.history.page.adjustInCreate)}">${options.icon("sliders-horizontal")}${options.t(uiKeys.history.page.adjustInCreate)}</button>`;
   const videoContinueAction = (
     variant: "primary" | "secondary" | "ghost",
@@ -825,7 +828,7 @@ export function renderHistoryDetailPage(
         ${mediaUrl
           ? renderHistoryVideoPlayer(asset, version, mediaUrl, videoFile?.filename ?? version.outputFilename, detailTitle, historyIndex, orderedHistory.length, previousAsset, nextAsset, options)
           : `<div class="panel history-player" style="--video-aspect: ${version.width} / ${version.height}"><div class="history-media-fallback"><span>${options.icon("play")}</span><strong>${options.t(uiKeys.history.page.videoUnavailable)}</strong><small>${options.t(uiKeys.history.page.checkOutputDirectory)}</small></div></div>`}
-        ${renderHistoryTags(asset.id, asset.tags, availableTags, options, true)}
+        ${renderHistoryTags(asset.id, asset.tags, availableTags, options, true, version.id)}
       </div>
       ${renderVideoDetailSidebar({ asset, version, title: detailTitle, completedAt,
         elapsed: elapsedSeconds == null ? options.t(uiKeys.history.detail.legacyNotSaved) : options.formatElapsedDuration(elapsedSeconds),
@@ -959,7 +962,7 @@ export function renderImageHistoryDetailPage(
   const elapsedSeconds = version.performanceStats?.durationSeconds ?? (version.startedAt
     ? Math.max(0, (Date.parse(version.createdAt) - Date.parse(version.startedAt)) / 1000)
     : null);
-  const availableTags = options.historyFilterTagNames(viewModel.state, "image");
+  const availableTags = historyPromptTagSuggestions(historyFrequentTagNames(viewModel.state.history, viewModel.state.imageHistory, "image"), version.prompt, options.uiLocale);
   const filePath = version.file.absolutePath ?? "";
   const generationSummary = options.imageHistoryGenerationSummary(version);
   const imageStartVideoAction = (variant: "primary" | "secondary") => `<button class="${variant} button-with-icon" data-image-continue-video-project="${options.escapeHtml(project.id)}" data-image-continue-video-version="${options.escapeHtml(version.id)}">${options.icon("video")}${options.t(uiKeys.history.page.startVideo)}</button>`;
@@ -1007,7 +1010,7 @@ export function renderImageHistoryDetailPage(
           </section>
         </div>
       </section>
-      ${renderHistoryTags(project.id, project.tags, availableTags, options, true)}
+      ${renderHistoryTags(project.id, project.tags, availableTags, options, true, version.id)}
       </div>
       <aside class="image-history-detail-sidebar history-detail-sidebar panel">
         <section class="history-side-zone history-side-work">

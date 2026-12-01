@@ -47,6 +47,8 @@ const gripContactPattern = /(?:\b(?:hold(?:s|ing)?\s+(?:hands?|onto|the\s+|a\s+|
 
 const quietFaceGazePattern = /(?:\b(?:close[- ]?up|portrait|face|eyes?|gaze|gaz(?:e|es|ing)|look(?:s|ing)?\s+(?:at|out|away|down|up|toward|sideways)|stare(?:s|ing)?|glanc(?:e|es|ing)|smile(?:s|ing)?|thinking|contemplat(?:e|es|ing))\b|脸|特写|近景|肖像|眼神|目光|看向|望着|看着|注视|凝视|微笑|沉默对视|发呆|思考)/iu;
 
+const intimateMouthActivityPattern = /(?:\b(?:kiss(?:es|ing|ed)?|make\s+out|making\s+out|embrac(?:e|es|ing)|intimat(?:e|ely|acy)|sensual(?:ly)?|passionate(?:ly)?|erotic|nsfw|pant(?:s|ing)|breathless|sigh(?:s|ing)?|moan(?:s|ing)?|lick(?:s|ing|ed)?|suck(?:s|ing|ed)?|oral|tongue)\b|亲吻|接吻|热吻|拥抱|亲密|亲热|喘息|轻喘|娇喘|呻吟|舔|吮|口腔|舌|情色|缠绵)/iu;
+
 const locomotionTurnPattern = /(?:\b(?:walk(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|sprint(?:s|ing)?|jog(?:s|ging)?|crawl(?:s|ing)?|climb(?:s|ing)?|turn(?:s|ing)?|pivot(?:s|ing)?|away|behind|toward(?:s)?|enter(?:s|ing)?|cross(?:es|ing)?|mov(?:e|es|ing)|stroll(?:s|ing)?|strid(?:e|es|ing)|retreat(?:s|ing)?|head(?:s|ing)?)\b|走|跑|步|爬|转身|回头|背向|迈|进|过|移)/iu;
 
 export const physicalActionContinuitySkill: H3PromptSkill = {
@@ -84,7 +86,7 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
         "- Grip, hand-holding & held-object permanence: fingers wrap visibly around handle/rim with pad contact; keep interlocked fingers distinct; resolve Frame-0 held items before switching hands; keep sliding props flush to surface."
       );
     }
-    if (ctx.inspectAll || (!hasDialogue && quietFaceGazePattern.test(text))) {
+    if (ctx.inspectAll || (!hasDialogue && !ctx.hasIntimateContentLora && !intimateMouthActivityPattern.test(text) && quietFaceGazePattern.test(text))) {
       lines.push(
         "- Silent lip stillness & gaze-target lock: for non-speaking visible characters, anchor softly closed lips with calm breathing and pin eye-line onto its real target off the lens."
       );

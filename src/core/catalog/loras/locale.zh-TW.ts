@@ -137,12 +137,12 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
   },
   "minimax-h3-cinematic-realism": {
     guide: {
-      summary: "社群 MiniMax H3 Cinematic Realism 電影質感 LoRA，降低 H3 預設對比度，提供更柔和、更容易後期調色的電影基調；應用會自動把觸發詞 DY 放到執行 Prompt 開頭。",
-      recommendedStrength: "應用程式預設 0.5；來源建議 0.7，高動態片段降到 0.5；強度越高風格越重，也更容易出現 warping。",
-      effects: "壓低 H3 的硬對比度，強化柔和電影調色和影像質感；它只改變風格，不負責人物或鏡頭運動。",
+      summary: "Cinematic Realism V2 強化電影光影及膚質。V2 無觸發詞。",
+      recommendedStrength: "預設 0.85，與發佈者建議一致。",
+      effects: "改善景深、肢體穩定性和連續運鏡。",
       stacking: "建議先單獨使用並保留無 LoRA 同 Seed 基準；可與 Better Human Motion、Camera Motion 或 Realism People 試驗疊加，但尚未完成真實 smoke，出現變形、過度調色或運動不穩時先降低強度。",
-      compatibility: "目前僅開放給已驗證的 MiniMax H3 FL2VA INT8 pruned ConvRot 圖生影片；Ref2VA、INT4、Q3、影片續寫及來源附帶的第三方節點畫布尚未驗證。",
-      source: "orangesouth / MinimaxH3CinematicRealism · 05c48f1"
+      compatibility: "沿用 FL2VA 影片工作流，包括對應量化和衍生模型。",
+      source: "TuTu_1018 / Civitai · V2"
     },
     rules: {
       incompatible: "{name} 不相容目前的基礎模型或輸入模式。",
@@ -208,7 +208,7 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
       summary: "社群 MiniMax H3 Turbo v4 step600 EMA pruned 轉換，面向 6–8 步品質優先路徑。",
       recommendedStrength: "預設 1.0；建議 6–8 步，優先 8 步；Euler + Beta、video shift 12、audio shift 6（作者給出 4–6）。",
       effects: "相比 4-step 更重視細節、運動連續性與同步音訊；仍需與官方 v1.3 做同 Seed 對照。",
-      stacking: "作為獨立 Turbo 變體，不要與官方 v1.3、8-step v1.1 或其他 Turbo 同時疊加；建議放在人物或內容 LoRA 前。",
+      stacking: "作為獨立 Turbo 變體，不要與官方 v1.3、8-step v1.2 或其他 Turbo 同時疊加；建議放在人物或內容 LoRA 前。",
       compatibility: "僅目前已驗證的 MiniMax H3 FL2VA INT8 pruned ConvRot 圖生影片；暫不開放 R2V、INT4、Q3 或影片續寫。",
       source: "drbaph / MiniMax-H3-Turbo-Lora-ComfyUI v4 step600 EMA pruned"
     },
@@ -221,12 +221,12 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
 
   "minimax-h3-lightx2v-turbo-8step-v1": {
     guide: {
-      summary: "官方 FL2VA v1.1 八步 768p，Euler + Simple，video/audio shift 6/3。",
-      recommendedStrength: "預設 1.0；官方 FL2VA v1.1 八步 768p，Euler + Simple，video/audio shift 6/3。",
+      summary: "官方 FL2VA v1.2 八步 768p，Euler + Simple，video/audio shift 6/3。",
+      recommendedStrength: "預設 1.0；官方 FL2VA v1.2 八步 768p，Euler + Simple，video/audio shift 6/3。",
       effects: "少步數生成；運動、參考保真與音訊需和基礎模型對照。",
       stacking: "不要疊加其他 Turbo；內容 LoRA 與稀疏 attention 有上游退化回報，組合需獨立驗證。",
       compatibility: "僅 MiniMax H3 FL2VA 圖生影片；不適用於 Ref2VA 或影片續寫。",
-      source: "LightX2V / Minimax-h3-Turbo · FL2VA v1.1 8-step 768p"
+      source: "LightX2V / Minimax-h3-Turbo · FL2VA v1.2 8-step 768p"
     },
     rules: {
       incompatible: "{name} 不相容目前的基礎模型或輸入模式。",
@@ -261,6 +261,7 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
     rules: {
       incompatible: "{name} 不相容目前的基礎模型或輸入模式。",
       afterMidnightTurbo: "AfterMidnight 僅用於 Ref2VA；與 Ref2V Turbo 組合時必須使用 Euler + Beta，並檢查音訊與時序穩定性。",
+      afterMidnightSimpleConflict: "AfterMidnight 需要 Beta，{name} 固定 Simple。移除其中一個再生成。",
       orderSuggestion: "建議將 {current} 放在 {previous} 前面；效能 LoRA 通常先載入。"
     }
   },

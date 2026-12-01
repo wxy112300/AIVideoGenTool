@@ -329,7 +329,7 @@ export function renderSettingsModelScanCard(
   const filesLabel = settingsText(options.locale, "model.files", { found: foundCount, total: profile.components.length }) + (missingCount ? ` · ${options.t(uiKeys.settings.system.scanCardMissingCount, { count: missingCount })}` : "");
   const loraGuideDetails = isLoraProfile && loraGuide ? `<details class="settings-model-disclosure lora-profile-guide" data-settings-disclosure-key="guide:${escape(profile.id)}"><summary>${icon("chevron-right")}<span>${escape(settingsText(options.locale, "lora.details"))}</span></summary><dl class="model-profile-guide">
     <div><dt>${escape(options.t(uiKeys.shared.loraEffects))}</dt><dd>${escape(loraGuide.effects)}</dd></div>
-    <div><dt>${escape(options.t(uiKeys.shared.loraStacking))}</dt><dd>${escape(loraGuide.stacking)}</dd></div>
+    ${loraGuide.stacking ? `<div><dt>${escape(options.t(uiKeys.shared.loraStacking))}</dt><dd>${escape(loraGuide.stacking)}</dd></div>` : ""}
     <div><dt>${escape(options.t(uiKeys.shared.loraCompatibility))}</dt><dd>${escape(loraGuide.compatibility)}</dd></div></dl></details>` : "";
   return `<article class="panel model-profile settings-model-card ${statusTone}${isLoraProfile ? " lora-profile" : ""}" data-settings-model="${escape(profile.id)}">
     <div class="model-profile-head"><div><div class="model-title"><h3>${escape(profile.name)}</h3>${profile.badge ? `<span class="model-badge">${escape(profile.badge)}</span>` : ""}</div><p class="settings-model-description" title="${escape(description)}">${escape(description)}</p>${hardware}</div>
@@ -376,6 +376,12 @@ export function renderSettingsInstallGuideDialog(
   const sourceRevision = guide.version
     ? `v${guide.version}`
     : guide.revision || "—";
+  const downloadInstruction = guide.downloadFilename && guide.downloadFilename !== guide.recommendedFilename
+    ? t(uiKeys.settings.system.installGuideRenameInstruction, {
+      downloadFilename: guide.downloadFilename,
+      recommendedFilename: guide.recommendedFilename
+    })
+    : t(uiKeys.settings.system.installGuideDownloadInstruction);
   return `
     <div class="dialog-backdrop" id="install-guide-backdrop">
       <section class="install-guide-dialog settings-component-dialog" role="dialog" aria-modal="true" aria-labelledby="install-guide-title" tabindex="-1">
@@ -383,7 +389,7 @@ export function renderSettingsInstallGuideDialog(
           <div><span class="eyebrow">${escape(profileName)}</span><h2 id="install-guide-title">${escape(component.label)}</h2></div>
             <button class="dialog-close" id="close-install-guide" aria-label="${t(uiKeys.settings.system.installGuideClose)}">${icon("x")}</button>
         </div>
-        ${component.found ? "" : `<p class="muted">${t(uiKeys.settings.system.installGuideDownloadInstruction)}</p>`}
+        ${component.found ? "" : `<p class="muted">${escape(downloadInstruction)}</p>`}
         <div class="install-guide-fields">
           <div><span>${t(uiKeys.settings.system.installGuideSource)}</span><strong>${escape(guide.sourceLabel)}</strong></div>
           <div><span>${escape(settingsText(options.locale, "model.component.sourceRevision"))}</span><code>${escape(sourceRevision)}</code></div>

@@ -12,6 +12,7 @@ const preloadSource = source("electron/preload.cts");
 const mainSource = source("electron/main.ts");
 const indexSource = source("index.html");
 const eventBridgeSource = source("electron/services/studio-event-bridge.ts");
+const windowChromeSource = source("electron/window-chrome.ts");
 const queueSources = new Map([
   ["queue-enqueue", source("electron/queue-enqueue.ts")],
   ["queue-ipc", source("electron/queue-ipc.ts")],
@@ -108,7 +109,8 @@ describe("main/preload boundary characterization", () => {
     const invokeChannels = new Set(preloadInvokes);
     const registrations = collectInvokeRegistrations();
 
-    expect(invokeChannels.size).toBe(99);
+    expect(invokeChannels.size).toBe(100);
+    expect(registrations.get("window:chrome-colors")).toEqual(["window-shell-ipc"]);
     expect(registrations.get("lan-browser:status")).toEqual(["lan-browser-host"]);
     expect(registrations.get("lan-browser:retry")).toEqual(["lan-browser-host"]);
     expect(registrations.get("lan-browser:open")).toEqual(["lan-browser-host"]);
@@ -251,6 +253,7 @@ describe("main/preload boundary characterization", () => {
         "image-assets:cleanup"
       ],
       "window-shell-ipc": [
+        "window:chrome-colors",
         "renderer:set-settings-dirty",
         "window:close-response"
       ]
@@ -338,6 +341,7 @@ describe("main/preload boundary characterization", () => {
       "prompt:progress",
       "cache:progress",
       "window:close-requested",
+      "window:fullscreen-changed",
       "attention-acceleration:log",
       "dependency-install:log",
       "environment:scan-progress",
@@ -349,7 +353,7 @@ describe("main/preload boundary characterization", () => {
       /ipcRenderer\.on\(\s*"([^"]+)"/g
     ));
     const webContentsChannels = new Set(collectChannels(
-      mainSource,
+      mainSource + "\n" + windowChromeSource,
       /webContents\.send\(\s*"([^"]+)"/g
     ));
     const senderChannels = new Set([
@@ -376,7 +380,7 @@ describe("main/preload boundary characterization", () => {
     expect(new Set([...webContentsChannels, ...senderChannels, ...bridgeChannels])).toEqual(expectedEvents);
     expect(removeListenerChannels).toEqual(expectedEvents);
 
-    expect(webContentsChannels).toEqual(new Set(["window:close-requested"]));
+    expect(webContentsChannels).toEqual(new Set(["window:close-requested", "window:fullscreen-changed"]));
     expect(senderChannels).toEqual(new Set([
       "attention-acceleration:log",
       "dependency-install:log",

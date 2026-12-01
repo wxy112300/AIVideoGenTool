@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createDefaultDraft } from "../src/core/defaults";
 import { modelCatalog } from "../src/core/catalog";
+import { H3_LIGHTX2V_8STEP_REVISION, H3_LIGHTX2V_REVISION, H3_REF2V_TURBO_8STEP_LORA_ID } from "../src/core/catalog/loras/definitions";
 import { normalizeVideoDraft } from "../src/core/video-draft-normalization";
 import {
   BUILTIN_VIDEO_LORAS, H3_TURBO_LORA, H3_TURBO_8STEP_V1_LORA, H3_REF2V_TURBO_LORA,
@@ -21,12 +22,23 @@ function graph(): Graph {
 }
 
 describe("LightX2V weight replacement", () => {
+  it.each(["minimax_h3_ref2va", "minimax_h3_ref2va_int4"])("uses a distinct Ref2V eight-step recipe on %s", (modelId) => {
+    const lora = BUILTIN_VIDEO_LORAS.find(item => item.id === H3_REF2V_TURBO_8STEP_LORA_ID)!;
+    const task = { taskType: "generation" as const, modelId, videoLoras: [lora] };
+    const source = graph();
+    source.reference = { class_type: "MiniMaxH3ReferenceToVideo", inputs: {} };
+    applyMiniMaxH3Ref2vTurboSampling(source, task);
+    expect(workflowSupportsH3TurboSampling(source, task)).toBe(true);
+    expect(source["21"]?.inputs).toMatchObject({ shift_video: 6, shift_audio: 3 });
+    expect(resolveVideoGenerationPolicy({ ...task, inputMode: "image" }).steps.options).toEqual([8]);
+  });
+
   it.each(cases)("replaces the active $current.name entry without accepting its old file as ready", ({ current, old }) => {
     expect(BUILTIN_VIDEO_LORAS.filter(lora => lora.id === current.id)).toHaveLength(1);
     const component = modelCatalog.get(current.id)!.definition.scan.components[0]!;
     expect(component.patterns.some(pattern => pattern.test(`loras/${old}`))).toBe(false);
     expect(component.patterns.some(pattern => pattern.test(`loras/${current.filename}`))).toBe(true);
-    expect(component.installGuide?.downloadUrl).toContain("/30f485ed874aa44c8183348ad361c5eabad318da/");
+    expect(component.installGuide?.downloadUrl).toContain(`/${current === H3_TURBO_8STEP_V1_LORA ? H3_LIGHTX2V_8STEP_REVISION : H3_LIGHTX2V_REVISION}/`);
   });
 
   it.each(cases)("upgrades creation only and preserves queued/history $current.id filenames and strength", ({ current, old, modelId }) => {

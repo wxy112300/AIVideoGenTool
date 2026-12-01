@@ -202,15 +202,16 @@ describe("llama-cpp-python runtime", () => {
 
   it("builds a pinned JamePeng dynamic-backend repair wheel for Python 3.12 / CUDA 12.9", () => {
     expect(llamaCppJamePengRepairWheel("12.9", "3.12.11", "win32"))
-      .toContain("v0.4.8-cu128-win-20261122/llama_cpp_python-0.4.8%2Bcu128-cp312-cp312-win_amd64.whl");
+      .toContain("v0.4.9-cu128-win-20261201/llama_cpp_python-0.4.9%2Bcu128-cp312-cp312-win_amd64.whl");
   });
 
-  it.each(["12.4", "12.6", "12.8", "13.0", "13.1", "13.2"])("selects the published 0.4.8 Windows wheels for CUDA %s", cuda => {
-    const cudaKey = `cu${cuda.replace(".", "")}`;
+  it.each(["12.4", "12.6", "12.8", "13.0", "13.1", "13.2"])("selects the published 0.4.9 Windows wheels for CUDA %s", cuda => {
+    const cudaKey = cuda === "13.2" ? "cu131" : `cu${cuda.replace(".", "")}`;
+    const date = cuda.startsWith("12.") ? "20261201" : "20261130";
     for (const minor of [10, 11, 12, 13, 14]) {
       const abi = `cp3${minor}`;
       expect(llamaCppJamePengRepairWheel(cuda, `3.${minor}.0`, "win32"))
-        .toBe(`https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.8-${cudaKey}-win-20261122/llama_cpp_python-0.4.8%2B${cudaKey}-${abi}-${abi}-win_amd64.whl`);
+        .toBe(`https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.9-${cudaKey}-win-${date}/llama_cpp_python-0.4.9%2B${cudaKey}-${abi}-${abi}-win_amd64.whl`);
     }
   });
 
@@ -314,7 +315,7 @@ describe("llama-cpp-python runtime", () => {
     expect(processCalls.filter((args) => args.includes("pip"))).toHaveLength(1);
   });
 
-  it("installs the matching wheel and verifies the imported CUDA backend", async () => {
+  it.each([["13.0", "cu130"], ["13.2", "cu131"]])("installs a published wheel and verifies the backend for CUDA %s", async (cuda, wheel) => {
     const processCalls: string[][] = [];
     let probeCount = 0;
     const runtime: LlamaCppPythonRuntime = {
@@ -333,15 +334,15 @@ describe("llama-cpp-python runtime", () => {
                 importable: false,
                 gpuOffload: null,
                 torchVersion: "2.10.0+cu130",
-                cudaVersion: "13.0"
+                cudaVersion: cuda
               }
             : {
                 pythonVersion: "3.12.11",
-                packageVersion: "0.3.34",
+                packageVersion: `0.4.9+${wheel}`,
                 importable: true,
                 gpuOffload: true,
                 torchVersion: "2.10.0+cu130",
-                cudaVersion: "13.0"
+                cudaVersion: cuda
               });
         }
         return "pip completed";
@@ -359,9 +360,13 @@ describe("llama-cpp-python runtime", () => {
       "--no-cache-dir",
       "--no-deps",
       "--progress-bar=raw",
-      "https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.8-cu130-win-20261122/llama_cpp_python-0.4.8%2Bcu130-cp312-cp312-win_amd64.whl"
+      `https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.9-${wheel}-win-20261130/llama_cpp_python-0.4.9%2B${wheel}-cp312-cp312-win_amd64.whl`
     ]));
     expect(result.log).toContain("自检通过");
+    if (cuda === "13.2") {
+      expect(result.log).toContain("13.2");
+      expect(result.log).toContain("13.1");
+    }
   });
 
   it("switches to the dynamic-backend repair wheel after a native crash", async () => {
@@ -410,7 +415,7 @@ describe("llama-cpp-python runtime", () => {
       "--no-cache-dir",
       "--no-deps",
       "--progress-bar=raw",
-      "https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.8-cu128-win-20261122/llama_cpp_python-0.4.8%2Bcu128-cp312-cp312-win_amd64.whl"
+      "https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.9-cu128-win-20261201/llama_cpp_python-0.4.9%2Bcu128-cp312-cp312-win_amd64.whl"
     ]));
     expect(result.log).toContain("动态 CUDA/CPU 后端");
   });

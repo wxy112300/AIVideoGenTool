@@ -211,7 +211,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
   });
 
   it("orders all matched orthogonal skills by priority, caps examples at 2, and supports optional maxSkills for small models", () => {
-    expect(h3PromptSkills).toHaveLength(12);
+    expect(h3PromptSkills).toHaveLength(13);
     const overloadedCtx = {
       sourcePrompt: "2D anime style: Ant view third-person low-angle 180 degree orbit as a tiny 3mm man climbs a giantess's hand in pouring rain with mirror reflections, then camera flies into an open doorway while two shocked characters speak dialogue.",
       supplementalContext: "",
@@ -488,7 +488,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     ]);
 
     const inspected = describeH3PromptSkillsForInspection();
-    expect(inspected).toHaveLength(12);
+    expect(inspected).toHaveLength(13);
     for (const skill of inspected) {
       expect(skill.triggerSummary.trim().length).toBeGreaterThan(10);
       expect(skill.rulesText.trim().length).toBeGreaterThan(40);
@@ -605,6 +605,82 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       'Close-up as the woman looks out the window and says: "I will be right back."'
     );
     expect(speakingScene.contract).not.toContain("Silent lip stillness & gaze-target lock");
+
+    // Case 10: Intimate contact skill + scale-paired enclosed crevice + NSFW LoRA synergy (and suppresses closed-lip stillness)
+    const kissScene = makeParts(
+      "Close-up of two adults facing each other, gently kissing in warm bedside lamp light."
+    );
+    expect(kissScene.activeSkillIds).toContain("intimate-contact-craft");
+    expect(kissScene.contract).toContain("Close kissing anatomy");
+    expect(kissScene.contract).toContain("Dual-body boundary separation");
+    expect(kissScene.contract).not.toContain("Silent lip stillness & gaze-target lock");
+
+    const scaleIntimateScene = strataH3InstructionParts({
+      prompt: "The tiny adult woman slides between the giantess's bare breasts into the warm cleavage while the camera glides inside as the giantess breathes deeply.",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["ref.png"],
+      videoLoras: [{
+        id: "minimax-h3-hmnsfw-extreme-realism-v3",
+        name: "HMNSFW Extreme Realism v3",
+        filename: "HMNSFW-Extreme-Realism.safetensors",
+        strength: 0.8,
+        purpose: "content"
+      }]
+    }, settings, "", "en");
+    expect(scaleIntimateScene.activeSkillIds).toEqual(expect.arrayContaining([
+      "scale-world-craft",
+      "camera-threshold-entry",
+      "intimate-contact-craft"
+    ]));
+    expect(scaleIntimateScene.contract).toContain("Scale-paired intimate terrain & enclosed body-space physics");
+    expect(scaleIntimateScene.contract).toContain("Viscoelastic soft-tissue compression");
+    expect(scaleIntimateScene.sourceData).toContain("FL2VA/Ref2VA adult realism adapter");
+    expect(scaleIntimateScene.contract).not.toContain("Silent lip stillness & gaze-target lock");
+
+    // Newly added adult/intimate LoRAs (Mystic XXX v5, Unlocked V3, HMNSFW AIO v2.5, HMBreasts v2, Kissing Together)
+    // auto-activate intimate-contact-craft and suppress Silent lip stillness even when the text brief is brief/neutral.
+    for (const lora of [
+      { id: "minimax-h3-mystic-xxx-v5-fl2va", name: "Mystic XXX v5 · FL2VA", filename: "MysticXXX_MMH3-V5.safetensors" },
+      { id: "minimax-h3-mystic-xxx-v5-ref2va", name: "Mystic XXX v5 · Ref2VA", filename: "MysticXXX_MMH3-V5-ref2va.safetensors" },
+      { id: "minimax-h3-unlocked-v3", name: "MiniMax H3 NSFW Unlocked V3", filename: "Minimax_H3_Unlocked_V3.safetensors" },
+      { id: "minimax-h3-hmnsfw-aio-v25", name: "HMNSFW AIO v2.5", filename: "HMNSFW-AIO-V2.5.safetensors" },
+      { id: "minimax-h3-hmbreasts-v2", name: "HMBreasts v2 · H3", filename: "HMBreastsV2.safetensors" },
+      { id: "minimax-h3-kissing-together-v1", name: "Kissing Together v1 · H3", filename: "kissing_together_v1.safetensors" }
+    ]) {
+      const autoParts = strataH3InstructionParts({
+        prompt: "She leans closer on the bed in warm evening light.",
+        modelId: "minimax_h3_fl2va",
+        mode: "h3-vision",
+        h3PromptMode: "I2VA",
+        h3PromptPreset: "detailed-cinematic",
+        h3DurationSeconds: 10,
+        imagePaths: ["ref.png"],
+        videoLoras: [{ ...lora, strength: 0.8, purpose: "content" }]
+      }, settings, "", "en");
+      expect(autoParts.activeSkillIds, lora.id).toContain("intimate-contact-craft");
+      expect(autoParts.contract, lora.id).not.toContain("Silent lip stillness & gaze-target lock");
+    }
+
+    // Non-adult utility LoRAs (VBVR Pro V2, Speed Slider, MPOV) must NOT falsely trigger intimate-contact-craft.
+    const utilityParts = strataH3InstructionParts({
+      prompt: "A woman walks steadily across a sunlit wooden room.",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["ref.png"],
+      videoLoras: [
+        { id: "minimax-h3-vbvr-pro-v2", name: "H3 VBVR Pro V2", filename: "H3_VBVR_Pro-V2.safetensors", strength: 1, purpose: "motion" },
+        { id: "minimax-h3-speed-slider-v1", name: "H3 Motion Speed Slider v1.1", filename: "H3_speed_slider_1.1.safetensors", strength: -2, purpose: "motion" },
+        { id: "minimax-h3-mpov-v1", name: "MMH3 First-Person POV (MPOV)", filename: "MMH3-MPOV.safetensors", strength: 0.8, purpose: "motion" }
+      ]
+    }, settings, "", "en");
+    expect(utilityParts.activeSkillIds).not.toContain("intimate-contact-craft");
   });
 
   it("injects community-proven camera sub-rules selectively (dolly vs zoom, static, tracking, crane, handheld, rack focus, whip pan, POV)", () => {
@@ -683,7 +759,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     const layer1 = auditH3Layer1Instructions(settings);
     expect(layer1.issues).toEqual([]);
     expect(layer1.passed).toBe(true);
-    expect(layer1.stats.skillCount).toBe(12);
+    expect(layer1.stats.skillCount).toBe(13);
     expect(layer1.stats.corePresetCount).toBe(6);
 
     // Layer 2: catches all real Qwen→H3 boundary failures

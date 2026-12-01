@@ -8,6 +8,30 @@
 
 ## Unreleased
 
+## 0.71.4 — 2026-12-01
+
+- H3 LoRA（minor）：新增 VBVR Pro V2、Motion Speed Slider v1.1、MPOV、Kissing Together v1、NSFW Unlocked V3、HMNSFW AIO v2.5 和 HMBreasts v2。速度滑块支持 −8 至 +8，AIO v2.5 自动添加 `hmmotion`，安装入口指向对应的权重版本。
+
+- KJNodes 推荐（patch）：升至源码1.5.6，新增 DiT 跳层、Ming-Image 提示词构建与 latent 网格移除，修复 Ideogram 颜色输入容错。现用 SageAttention、显存调试、实时预览实现及依赖未变；保持跟随HEAD安装，不自动安装或启用新增节点。
+
+- 滚动条（patch）：移除旧蓝灰配色，统一为随主题变化的细圆角中性色滑块，悬停提亮；隐藏端部箭头，窗口外层轨道避让标题栏，保留现有滚动与位置恢复机制。
+
+- Windows 标题栏（patch）：改为与应用外观配色同步的轻薄深色标题栏，以1px细线与应用区域分隔，保留系统原生窗口按钮及关闭按钮红色悬停。窗口层固定独立，吸顶导航、历史时间轴、通知与向上展开菜单计入标题栏安全区；不重复显示品牌标题。
+
+- 提示词运行库（patch）：llama-cpp-python 推荐更新为 JamePeng 0.4.9，按不同 CUDA 发行日期选择实际已发布的 Windows wheel；13.2 暂用13.1包并明确记录回退、保留安装后CUDA自检。已有就绪后端不静默升级，不自动启用新模型或推测解码。
+
+- H3 LoRA（patch）：新任务检查 AfterMidnight 的 Beta 与 Ref2V Turbo／PDD 的 Simple 采样冲突。Realism Slider 双版本及 Mystic 与同类内容 LoRA 叠加时提示具体调整方法。没有具体叠加说明的 LoRA 隐藏该项。拖拽顺序随队列快照进入工作流。
+
+- H3 LoRA（minor）：新增 Realism Slider V1／V2 Base H3、Natural Face & Speech V2、Detail Slider V1（支持负强度）及 Mystic XXX v5 的 FL2VA／Ref2VA 权重。Cinematic 原位升级到无触发词的 V2。LightX2V FL2VA 八步更新到 v1.2，Ref2VA 新增八步 v1.1；旧执行保留原权重和采样。
+
+- H3（minor）：同变种的普通视频 LoRA 可用于 INT4、FL2VA Q3 GGUF、Pi-H3、FastH3 Omni 和 10Eros-Max。Continuum 多段增加 FL2VA INT4／Q3、Omni 和 10Eros-Max，保留各自加载器、采样和注意力配置。FL2VA INT4 开放时间轴关键帧，Pi-H3／Q3 开放边界帧续写。
+
+- 模型安装（patch）：Pi-H3 Continuum 两档权重的下载说明提示先改名，再复制到模型目录。
+
+- Continuum 提示词（patch）：按确认的段落数依次扩写，每段通过校验后交给下一段。拆解选出的专项 Skill 和故事设定随草稿保存，R2V 详稿保留本段已确认的参考图绑定。
+
+- 历史标签（patch）：快捷候选增加到8个，按当前版本提示词优先推荐相关已有标签，并补充中英文主题/场景候选。匹配在本地完成，点击后才保存；按可用宽度单行显示完整候选，输入搜索仍覆盖全部已有标签。
+
 ## 0.71.3 — 2026-11-30
 
 - H3 Motion Context（patch）：推荐版更新至 0.8.0，续写图按运行时接口补齐必填参数，沿用 pinned 续写和旧核心的 0.3.1 回退。新版 Trim 默认校正接缝首帧。

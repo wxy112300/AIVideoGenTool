@@ -81,6 +81,7 @@ const applicationMethodNames = [
 ] as const satisfies ReadonlyArray<keyof AppApi>;
 
 const eventMethodNames = [
+  "onWindowFullscreenChanged",
   "onHistoryMetadataChanged",
   "onStateChanged",
   "onComfyRuntimeStateChanged",
@@ -126,7 +127,8 @@ const hostCapabilityMethodNames = [
   "openDirectory",
   "copyFile",
   "openSystemPlayer",
-  "openExternal"
+  "openExternal",
+  "setWindowChrome"
 ] as const satisfies ReadonlyArray<keyof AppApi>;
 
 export const rendererApiInventory = {
@@ -194,7 +196,7 @@ export function createElectronRendererClient(preloadApi: AppApi): RendererClient
   const client = {} as Record<RendererApiMethodName, RendererFunction>;
   for (const methodName of rendererApiMethodNames) {
     const method = preloadApi[methodName] as unknown as RendererFunction;
-    if ((methodName === "patchHistoryMetadata" || methodName === "onHistoryMetadataChanged") && typeof method !== "function") continue;
+    if ((methodName === "patchHistoryMetadata" || methodName === "onHistoryMetadataChanged" || methodName === "setWindowChrome" || methodName === "onWindowFullscreenChanged") && typeof method !== "function") continue;
     client[methodName] = (...args) => Reflect.apply(method, preloadApi, args);
   }
   return client as RendererClient;

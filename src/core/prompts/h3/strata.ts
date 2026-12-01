@@ -11,6 +11,7 @@ import {
   selectH3PromptSkills,
   unloadedH3SkillCatalog
 } from "./skills.js";
+import { hasIntimateContentLora } from "./skills/intimate.js";
 import { h3PromptOutputLanguageInstruction } from "../../prompt-language.js";
 import { parsePromptAnnotations, promptAnnotationInstruction } from "../../prompt-annotations.js";
 import { formatStrataZoomCropCatalog } from "../../strata-vision-crop.js";
@@ -117,7 +118,8 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     hasReferenceMedia,
     isExtension,
     isNativeContinuum: native,
-    previousChunk: request.continuumPreviousChunk
+    previousChunk: request.continuumPreviousChunk,
+    hasIntimateContentLora: hasIntimateContentLora(request.videoLoras)
   };
   const activeSkills = selectH3PromptSkills(skillContext);
   const activeSkillIds = activeSkills.map((skill) => skill.id);
@@ -147,7 +149,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     [
       "H3 PITFALLS — WRONG vs RIGHT:",
       "1. Identity & age bleed — WRONG: brief says 'tiny girl (age 18)' -> 'a giant 18-year-old woman'. | RIGHT: separate individuals; keep traits ONLY on the intended person (e.g. 'the slender adult woman' vs 'the giant woman'), omit unknown age/details, never guess unseen traits.",
-      "2. Static image recap — WRONG: listing outfits, logos, furniture, or walls from <Picture 1>. | RIGHT: 1 short identifying tag (<=15 words), then action at 0.0s (>=80% motion/contact/camera/sound).",
+      "2. Static image recap (I2VA/FL2VA) — WRONG: writing a 50–120 word intro listing room decor, futons, curtains, cushions, outfits, or guessed screen corners ('at the bottom-left corner') before 0.00s, OR freezing the subject for 2s during a solo camera dive (rips subjects off the floor and floats them!). | RIGHT: 1 short identifying tag (<=15 words) trusting <Picture 1>'s placement, then start the requested action IMMEDIATELY at 0.00s alongside any camera push-in.",
       "3. Negative / meta / toy leaks (H3 has NO negative channel—writing 'no X' still renders X!) — WRONG: 'NOT a figure, no teeth, no lips, no eyes, no talking, no music, no jitter'. | RIGHT: omit absent items completely and describe ONLY visible positive state ('curved wet pink walls', 'slender adult woman with 7.5-to-8-head tall proportions', 'lips stay softly closed') and `non_diegetic_music: N/A`.",
       "4. Frame-0 teleport & hard cuts — WRONG: <Picture 1> is wide yet 0.00s starts in macro, or jumping 'wide shot' -> 'close-up'/'overhead'. | RIGHT: open at <Picture 1>'s real framing and glide along ONE smooth track.",
       "5. Audio section mixing — WRONG: dialogue, voice quality, shot labels, timestamps, or 'no music' inside `overall_soundscape:`. | RIGHT: dialogue (`the young woman (S1) says: <d>[English] ...</d>`) + synced SFX in main timeline; ONLY ambient/foley (1–4 sentences, ZERO speech/voice/music) in `overall_soundscape:`; score or `N/A` in `non_diegetic_music:`.",
@@ -200,7 +202,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     ? [
         "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—NEVER print in the final answer):",
         "1. INTENT: subjects, verbs, camera path, dialogue/sound, ending.",
-        "2. IMAGE GROUND TRUTH: framing, style & chirality (facing camera: anatomical RIGHT = screen-left, LEFT = screen-right; check big-toe inner edge; prefer 'on screen-left/right'); Subject A Frame-0 pose & 2-leg/2-arm map (if macro hides head/torso, never put A in background); Subject B: use any starting location/landmark stated in the brief as your #1 visual search anchor (`ZOOM_CROP` there if tiny), default to grounded contact at 0.00s (no invented floating/drop), note facing + tight ratio.",
+        "2. IMAGE GROUND TRUTH & 3D PHYSICAL SUPPORT GRAPH: framing, style & chirality (facing camera: anatomical RIGHT = screen-left, LEFT = screen-right; check big-toe inner edge; prefer 'on screen-left/right'); map WHO rests on WHAT (Subject A exact Frame-0 lying/seated/standing pose & 2-leg/2-arm map—if macro hides head/torso, never put A in background; Subject B: use any starting location/landmark stated in the brief as your #1 visual search anchor, `ZOOM_CROP` there if tiny, lock grounded contact at 0.00s + exact physical height ratio vs nearest small landmark; route any trailing macro-texture snippets to physically large giant/floor surfaces, never tiny limbs).",
         `3. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): if facing opposes travel, foot-pivot → 90° profile → 180° turn BEFORE stepping; clear barriers physically; pace Beat 1 → Beat 2 → Beat 3.`,
         "4. CHECKLIST: 1 `[Shot 1]`? 1 definite handle/person (zero clones)? grounded Frame 0? enclosed cavities viewport-only (zero off-screen eyes/looks/face or post-entry teeth/second opening)? zero negative/toy/'figure'/meta leaks? pure ambient `overall_soundscape:`?"
       ].join("\n")

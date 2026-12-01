@@ -14,6 +14,8 @@ export interface H3PromptSkillContext {
   isNativeContinuum?: boolean;
   /** 1-based preceding chunk index when extending a numbered Continuum chunk. */
   previousChunk?: number;
+  /** True when an adult/intimate content LoRA (e.g. AfterMidnight, HMNSFW) is selected for execution. */
+  hasIntimateContentLora?: boolean;
   /** When true, conditional sub-rules are all rendered so Settings can display the complete skill text. */
   inspectAll?: boolean;
 }

@@ -5,6 +5,76 @@ import {
 } from "../loras/definitions.js";
 
 const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
+  "minimax-h3-mmh3-realism-slider-v2": {
+    "zh-CN": { name: "MMH3 Realism Slider V2 · Base H3", description: "图生视频优先。减轻参考脸的油光，保留皮肤纹理。" },
+    "zh-TW": { name: "MMH3 Realism Slider V2 · Base H3", description: "圖生影片優先。減輕參考臉部的油光，保留皮膚紋理。" },
+    "en-US": { name: "MMH3 Realism Slider V2 · Base H3", description: "Try this first for I2V. Reduces shiny skin while preserving texture." }
+  },
+  "minimax-h3-mmh3-realism-slider-v1": {
+    "zh-CN": { name: "MMH3 Realism Slider V1", description: "轻量原版。柔化油亮高光，保留毛孔和雀斑。" },
+    "zh-TW": { name: "MMH3 Realism Slider V1", description: "輕量原版。柔化油亮高光，保留毛孔和雀斑。" },
+    "en-US": { name: "MMH3 Realism Slider V1", description: "Lightweight original. Softens shine while retaining pores and freckles." }
+  },
+  "minimax-h3-natural-face-speech-v2": {
+    "zh-CN": { name: "Natural Face & Speech V2 · H3", description: "改善说话时的口型和面部动作。作者主要验证英语短句。" },
+    "zh-TW": { name: "Natural Face & Speech V2 · H3", description: "改善說話時的嘴形和臉部動作。作者主要驗證英語短句。" },
+    "en-US": { name: "Natural Face & Speech V2 · H3", description: "Targets mouth and facial movement during speech. Tested by the author with English phrases." }
+  },
+  "minimax-h3-detail-slider-v1": {
+    "zh-CN": { name: "MMH3 Detail Slider V1", description: "正值增加纹理和细节，负值减弱细节。" },
+    "zh-TW": { name: "MMH3 Detail Slider V1", description: "正值增加紋理和細節，負值減弱細節。" },
+    "en-US": { name: "MMH3 Detail Slider V1", description: "Positive values add texture and detail. Negative values soften them." }
+  },
+  "minimax-h3-mystic-xxx-v5-fl2va": {
+    "zh-CN": { name: "Mystic XXX v5 · FL2VA", description: "成人向音视频 LoRA，FL2VA 专用权重。" },
+    "zh-TW": { name: "Mystic XXX v5 · FL2VA", description: "成人向影音 LoRA，FL2VA 專用權重。" },
+    "en-US": { name: "Mystic XXX v5 · FL2VA", description: "Adult audiovisual LoRA for FL2VA." }
+  },
+  "minimax-h3-mystic-xxx-v5-ref2va": {
+    "zh-CN": { name: "Mystic XXX v5 · Ref2VA", description: "成人向参考生成 LoRA，Ref2VA 专用权重。" },
+    "zh-TW": { name: "Mystic XXX v5 · Ref2VA", description: "成人向參考生成 LoRA，Ref2VA 專用權重。" },
+    "en-US": { name: "Mystic XXX v5 · Ref2VA", description: "Adult reference-generation LoRA for Ref2VA." }
+  },
+  "minimax-h3-vbvr-pro-v2": {
+    "zh-CN": { name: "H3 VBVR Pro V2", description: "视觉与物理空间推理 LoRA，减少多主体穿模、物体复制与瞬移。" },
+    "zh-TW": { name: "H3 VBVR Pro V2", description: "視覺與物理空間推理 LoRA，減少多主體穿模、物體複製與瞬移。" },
+    "en-US": { name: "H3 VBVR Pro V2", description: "Visual and physical reasoning LoRA to reduce clipping, duplication, and teleporting." }
+  },
+  "minimax-h3-speed-slider-v1": {
+    "zh-CN": { name: "H3 Motion Speed Slider v1.1", description: "运动节奏滑块（−8 至 +8）：正值加快运动，负值放慢动作。" },
+    "zh-TW": { name: "H3 Motion Speed Slider v1.1", description: "運動節奏滑塊（−8 至 +8）：正值加快運動，負值放慢動作。" },
+    "en-US": { name: "H3 Motion Speed Slider v1.1", description: "Motion speed slider (−8 to +8): positive values speed up motion, negative values slow it down." }
+  },
+  "minimax-h3-mpov-v1": {
+    "zh-CN": { name: "MMH3 First-Person POV (MPOV)", description: "第一人称 POV 视角控制 LoRA，自动注入触发词 mpov, first-person perspective pov video。" },
+    "zh-TW": { name: "MMH3 First-Person POV (MPOV)", description: "第一人稱 POV 視角控制 LoRA，自動注入觸發詞 mpov, first-person perspective pov video。" },
+    "en-US": { name: "MMH3 First-Person POV (MPOV)", description: "First-person POV camera LoRA with automatic mpov, first-person perspective pov video trigger." }
+  },
+  "minimax-h3-kissing-together-v1": {
+    "zh-CN": { name: "Kissing Together v1 · H3", description: "专用接吻动作 LoRA，自动注入触发词 kiss_tg，减少贴脸融合变形。" },
+    "zh-TW": { name: "Kissing Together v1 · H3", description: "專用接吻動作 LoRA，自動注入觸發詞 kiss_tg，減少貼臉融合變形。" },
+    "en-US": { name: "Kissing Together v1 · H3", description: "Dedicated kissing LoRA with automatic kiss_tg trigger to reduce close-face fusion." }
+  },
+  "minimax-h3-unlocked-v3": {
+    "zh-CN": { name: "MiniMax H3 NSFW Unlocked V3", description: "稳定版 V3 通用成人向动作与无审查 LoRA，适用于 FL2VA 与 Ref2VA。" },
+    "zh-TW": { name: "MiniMax H3 NSFW Unlocked V3", description: "穩定版 V3 通用成人向動作與無審查 LoRA，適用於 FL2VA 與 Ref2VA。" },
+    "en-US": { name: "MiniMax H3 NSFW Unlocked V3", description: "Stable V3 general adult motion and uncensored LoRA for FL2VA and Ref2VA." }
+  },
+  "minimax-h3-hmnsfw-aio-v25": {
+    "zh-CN": { name: "HMNSFW AIO v2.5", description: "约 82 MB 轻量级成人向综合 LoRA，适用于 FL2VA 与 Ref2VA。" },
+    "zh-TW": { name: "HMNSFW AIO v2.5", description: "約 82 MB 輕量級成人向綜合 LoRA，適用於 FL2VA 與 Ref2VA。" },
+    "en-US": { name: "HMNSFW AIO v2.5", description: "Compact ~82 MB all-in-one adult LoRA for FL2VA and Ref2VA." }
+  },
+  "minimax-h3-hmbreasts-v2": {
+    "zh-CN": { name: "HMBreasts v2 · H3", description: "通过提示词控制胸部的大小和形状。" },
+    "zh-TW": { name: "HMBreasts v2 · H3", description: "透過提示詞控制胸部的大小和形狀。" },
+    "en-US": { name: "HMBreasts v2 · H3", description: "Controls chest size and shape through the prompt." }
+  },
+  "minimax-h3-ref2v-turbo-8step-v1.1": {
+    "zh-CN": { name: "LightX2V Ref2V Turbo 8-Step v1.1 · 768p", description: "Ref2VA 八步选项，Euler + Simple，音画 shift 6/3。" },
+    "zh-TW": { name: "LightX2V Ref2V Turbo 8-Step v1.1 · 768p", description: "Ref2VA 八步選項，Euler + Simple，影音 shift 6/3。" },
+    "en-US": { name: "LightX2V Ref2V Turbo 8-Step v1.1 · 768p", description: "Ref2VA eight-step option with Euler / Simple and video/audio shifts of 6/3." }
+  },
   "minimax-h3-hmnsfw-extreme-realism-v3": {
     "zh-CN": { name: "HMNSFW Extreme Realism v3", badge: "H3 FL2VA / R2V · NSFW", description: "用于 MiniMax H3 FL2VA 和 Ref2VA INT8 的内容 LoRA，默认强度 0.8，无触发词。" },
     "zh-TW": { name: "HMNSFW Extreme Realism v3", badge: "H3 FL2VA / R2V · NSFW", description: "適用於 MiniMax H3 FL2VA 和 Ref2VA INT8 的內容 LoRA，預設強度 0.8，無觸發詞。" },
@@ -46,9 +116,9 @@ const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
     "en-US": { name: "MiniMax H3 360° Orbit", badge: "H3 only · 360° orbit", description: "Creates a continuous frozen-time 360° camera orbit that returns to the starting frame; use the same image for both FL2VA endpoints at 768×768, 73 frames, 28 steps, and strength 1.0." }
   },
   "minimax-h3-cinematic-realism": {
-    "zh-CN": { name: "MiniMax H3 Cinematic Realism", badge: "H3 专属 · 电影质感", description: "降低 H3 默认对比度，提供更柔和、便于调色的电影基调；触发词：DY。" },
-    "zh-TW": { name: "MiniMax H3 Cinematic Realism", badge: "H3 專屬 · 電影質感", description: "降低 H3 預設對比度，提供更柔和、便於調色的電影基調；觸發詞：DY。" },
-    "en-US": { name: "MiniMax H3 Cinematic Realism", badge: "H3 only · cinematic grade", description: "Softens H3's default contrast for a gentler, easier-to-grade cinematic look; trigger: DY." }
+    "zh-CN": { name: "MiniMax H3 Cinematic Realism V2", badge: "H3 专属 · 电影质感", description: "强化电影光影、肤质和景深，改善连续运镜与长镜头稳定性。" },
+    "zh-TW": { name: "MiniMax H3 Cinematic Realism V2", badge: "H3 專屬 · 電影質感", description: "強化電影光影、膚質和景深，改善連續運鏡與長鏡頭穩定性。" },
+    "en-US": { name: "MiniMax H3 Cinematic Realism V2", badge: "H3 only · cinematic grade", description: "Enhances cinematic light, skin texture, and depth of field, and targets steadier long takes." }
   },
   "minimax-h3-better-human-motion": {
     "zh-CN": { name: "MiniMax H3 Better Human Motion", badge: "H3 专属 · 人体动作", description: "增强更自然、更连贯的人体动作和身体运动；不需要额外触发词。" },
@@ -71,9 +141,9 @@ const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
     "en-US": { name: "MiniMax H3 Turbo v4 · step600 EMA", badge: "H3 only · overall pick", description: "A community v4 step600 EMA pruned Turbo and the current overall pick for quality, stability, and speed." }
   },
   "minimax-h3-lightx2v-turbo-8step-v1": {
-    "zh-CN": { name: "LightX2V Turbo 8-Step v1.1 · 768p", badge: "H3 专属 · 8 步质量备选", description: "官方 FL2VA v1.1 八步 768p，Euler + Simple，video/audio shift 6/3。" },
-    "zh-TW": { name: "LightX2V Turbo 8-Step v1.1 · 768p", badge: "H3 專屬 · 8 步品質備選", description: "官方 FL2VA v1.1 八步 768p，Euler + Simple，video/audio shift 6/3。" },
-    "en-US": { name: "LightX2V Turbo 8-Step v1.1 · 768p", badge: "H3 only · eight-step fallback", description: "Official FL2VA v1.1 eight-step 768p, Euler + Simple, video/audio shifts 6/3." }
+    "zh-CN": { name: "LightX2V Turbo 8-Step v1.2 · 768p", badge: "H3 专属 · 8 步质量备选", description: "官方 FL2VA v1.2 八步 768p，Euler + Simple，video/audio shift 6/3。" },
+    "zh-TW": { name: "LightX2V Turbo 8-Step v1.2 · 768p", badge: "H3 專屬 · 8 步品質備選", description: "官方 FL2VA v1.2 八步 768p，Euler + Simple，video/audio shift 6/3。" },
+    "en-US": { name: "LightX2V Turbo 8-Step v1.2 · 768p", badge: "H3 only · eight-step fallback", description: "Official FL2VA v1.2 eight-step 768p, Euler + Simple, video/audio shifts 6/3." }
   },
   "minimax-h3-ref2v-turbo-4step-v01": {
     "zh-CN": { name: "LightX2V Ref2V Turbo 4-Step v1.0 · 768p", badge: "H3 R2V 专属 · 性能", description: "官方 Ref2VA v1.0 四步 768p，Euler + Simple，video/audio shift 12/3。" },

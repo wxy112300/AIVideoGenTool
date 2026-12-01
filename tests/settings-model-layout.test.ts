@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { ModelScanProfile } from "../src/types";
+import { minimaxH3Pi, PI_H3_CONTINUUM_ADAPTERS } from "../src/core/catalog/models/minimax_h3_pi/definition";
+import { createTranslator } from "../src/core/i18n";
+import { uiKeys } from "../src/core/i18n-keys";
+import { videoLoraDefinition } from "../src/core/video-loras";
+import { videoLoraInfoButton } from "../src/renderer/shared/markup";
+import { evaluateModelProfiles } from "../electron/services/environment";
 import { settingsNodePurpose } from "../src/renderer/pages/settings/copy";
 import {
   renderSettingsInstallGuideDialog,
@@ -34,6 +40,38 @@ const component = (label = "Model file", found = true) => ({
 });
 
 describe("Settings model card layout", () => {
+  it.each(["zh-CN", "zh-TW", "en-US"] as const)("shows stacking guidance only when there is a concrete instruction (%s)", locale => {
+    const { t } = createTranslator(locale);
+    const profiles = evaluateModelProfiles([]);
+    const label = t(uiKeys.shared.loraStacking);
+    const render = (id: string) => [
+      renderSettingsModelScanCard(profiles.find(profile => profile.id === id)!, { ...options, locale, t }),
+      videoLoraInfoButton(videoLoraDefinition(id)!, t, locale)
+    ];
+    for (const markup of render("minimax-h3-detail-slider-v1")) {
+      expect(markup).not.toContain(label);
+      expect(markup).toContain("−2");
+    }
+    for (const markup of render("minimax-h3-ref2v-turbo-8step-v1.1")) {
+      expect(markup).toContain(label);
+      expect(markup).toMatch(/AfterMidnight[^<]*Beta/);
+    }
+  });
+  it.each(Object.values(PI_H3_CONTINUUM_ADAPTERS))("explains how to rename %s only before installation", (filename) => {
+    const expected = `loras/${filename}`;
+    const render = (files: string[]) => {
+      const profile = evaluateModelProfiles(files).find(candidate => candidate.id === minimaxH3Pi.definition.id)!;
+      const component = profile.components.find(candidate => candidate.expected === expected)!;
+      const root = document.createElement("div");
+      root.innerHTML = renderSettingsInstallGuideDialog({
+        configuredModelDirectory: "D:\\Models",
+        selectedInstallGuide: { profileName: profile.name, component }
+      }, { ...options, t: createTranslator("zh-CN").t });
+      return root.querySelector("p.muted")?.textContent;
+    };
+    expect(render([])).toContain(`把 diffusion_pytorch_model.safetensors 改名为 ${filename}`);
+    expect(render([expected])).toBeUndefined();
+  });
   it("shows only the first actual library hit, and the default library's full target for missing files", () => {
     const found = { ...component(), locations: ["E:\\Models\\diffusion_models\\model.safetensors", "F:\\Duplicate\\diffusion_models\\model.safetensors"] };
     const profile: ModelScanProfile = { id: "fixture", name: "Fixture", category: "video", badge: "", description: "", vram: "", available: false, components: [found, component("Missing", false)] };

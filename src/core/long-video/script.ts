@@ -16,6 +16,8 @@ export interface LongVideoScript {
   sharedPreamble?: boolean;
   /** Compact cast/setting/sound continuity bible generated during allocation. */
   storyBible?: string;
+  /** Optional craft skills selected by the most recent story allocation. */
+  craftSkillIds?: string[];
   layout: LongVideoLayout;
   brief: ScriptPage;
   segments: ScriptPage[];

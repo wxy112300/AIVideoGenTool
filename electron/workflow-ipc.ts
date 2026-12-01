@@ -4,6 +4,7 @@ import type { IpcMain } from "electron";
 import type { BundledWorkflow, Draft, Settings } from "../src/types.js";
 import {
   extensionWorkflowSafetyErrors,
+  h3BoundaryWorkflowFilename,
   isMiniMaxH3ContinuumModel,
   isMiniMaxH3Fl2vaModel,
   isMiniMaxH3R2vModel,
@@ -100,20 +101,7 @@ async function bundledWorkflowFor(
     deps.getLtxExtensionModelProfile()
   );
   if (inputMode === "video") {
-    if (isH3VsaCheckpoint(modelId) || modelId === PI_H3_MODEL_ID) return null;
-    if (modelId === "minimax_h3_fl2va_q3_gguf") {
-      const filename = "minimax_h3_i2v_gguf_q3_api.json";
-      const candidate = await findWorkflow(deps, filename);
-      if (!candidate) return null;
-      const source = await readJson(deps.fileSystem, candidate);
-      return attachWorkflowMetadata({
-        modelId,
-        label: "内置 · MiniMax H3 Q3 GGUF · 3080 低显存实验（不支持续写）",
-        path: candidate,
-        supportsEndImage: workflowSupportsEndImage(source),
-        supportsVideoExtension: false
-      });
-    }
+    if (isH3VsaCheckpoint(modelId)) return null;
     if (isMiniMaxH3R2vModel(modelId)) {
       const filename = "minimax_h3_r2v_extend_api.json";
       const candidate = await findWorkflow(deps, filename);
@@ -141,7 +129,7 @@ async function bundledWorkflowFor(
       });
     }
     if (isMiniMaxH3Fl2vaModel(modelId)) {
-      const filename = "minimax_h3_i2v_api.json";
+      const filename = h3BoundaryWorkflowFilename(modelId);
       const candidate = await findWorkflow(deps, filename);
       if (!candidate) return null;
       const source = await readJson(deps.fileSystem, candidate);

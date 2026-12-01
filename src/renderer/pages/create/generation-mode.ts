@@ -10,7 +10,7 @@ import { estimatePromptTextTokens } from "../../../core/prompt-token-estimate";
 import { paintRangeFill } from "../../shared/ui/runtime";
 import type { Draft, H3PromptPreset } from "../../../types";
 import { createLongVideoLayout, proposeLongVideoExtension, suggestLongVideoChunks } from "../../../core/long-video/layout";
-import { createLongVideoScript, deleteScriptPageVersion, editLongVideoScript, isScriptAllocation, relayoutLongVideoScript, reviewScriptPage, updateScriptPage, type LongVideoScript } from "../../../core/long-video/script";
+import { createLongVideoScript, deleteScriptPageVersion, isScriptAllocation, relayoutLongVideoScript, reviewScriptPage, updateScriptPage, type LongVideoScript } from "../../../core/long-video/script";
 import { commitScriptText, scriptEditingText, stageScriptText } from "../../../core/long-video/script-buffers";
 import { applyLongVideoPromptResult, longVideoPromptRequest, longVideoPromptTargets, parseLongVideoPromptResult, type LongVideoPromptResult, type LongVideoWritingOperation } from "../../../core/long-video/enhancement";
 import { isLongVideoDraftActive } from "../../../core/long-video/capability";
@@ -462,10 +462,13 @@ export function mountGenerationMode(root: HTMLElement, t: Translate, sync: () =>
         : "Attachment 1 is the final image. Establish the opening from the brief and plan the last segment to reach this image."
         : undefined;
       const reference = referenceIdentity(draft);
+      const videoLoras = structuredClone(draft.videoLoras);
+      const loraIdentity = JSON.stringify(videoLoras);
       const liveScript = () => {
         const current = persistence.getDraft();
         if (!current || !isLongVideoDraftActive(current) || !current.longVideoEditor?.confirmed ||
-            referenceIdentity(current) !== reference || current.longVideoScript?.brief.id !== request.scriptId) {
+            referenceIdentity(current) !== reference || JSON.stringify(current.videoLoras) !== loraIdentity ||
+            current.longVideoScript?.brief.id !== request.scriptId) {
           throw new Error(t(uiKeys.create.editor.enhanceStale));
         }
         return current.longVideoScript;
@@ -491,7 +494,8 @@ export function mountGenerationMode(root: HTMLElement, t: Translate, sync: () =>
       let expectedRevision = request.revision;
       let adoptionError: unknown;
       let receivedPlan = false;
-      const adoptSegment = (segment: LongVideoPromptResult["segments"][number], stage?: "allocation") => {
+      const adoptSegment = (segment: LongVideoPromptResult["segments"][number], stage?: "allocation",
+        plan?: Pick<LongVideoPromptResult, "storyBible" | "craftSkillIds">) => {
         if (completed.has(segment.pageId)) return;
         if (!requestedPageIds.includes(segment.pageId)) throw new Error(t(uiKeys.create.editor.enhanceStale));
         const script = liveScript();
@@ -500,16 +504,12 @@ export function mountGenerationMode(root: HTMLElement, t: Translate, sync: () =>
         }
         const targeted = longVideoPromptRequest(script, segment.pageId, stage ? undefined : "expand");
         const rawSegment = JSON.stringify({
-          schemaVersion: 1, scriptId: targeted.scriptId, revision: targeted.revision, segments: [segment]
+          schemaVersion: 1, scriptId: targeted.scriptId, revision: targeted.revision, ...plan, segments: [segment]
         });
-        let next: LongVideoScript;
+        const next = applyLongVideoPromptResult(script, targeted, rawSegment, id, stage);
         if (stage) {
-          const [drafted] = parseLongVideoPromptResult(rawSegment, targeted).segments;
-          next = editLongVideoScript(script, [{ pageId: drafted!.pageId, text: drafted!.text, stage }], script.revision, "model", id);
-          next.segments.find(page => page.id === drafted!.pageId)!.outline = drafted!.outline;
           receivedPlan = true;
         } else {
-          next = applyLongVideoPromptResult(script, targeted, rawSegment, id);
           completed.add(segment.pageId);
           next.pendingExpansion = script.pendingExpansion?.filter(pageId => pageId !== segment.pageId);
           if (!next.pendingExpansion?.length) delete next.pendingExpansion;
@@ -520,7 +520,7 @@ export function mountGenerationMode(root: HTMLElement, t: Translate, sync: () =>
       if (request.operation !== "allocate") {
         unsubscribe = persistence.context.events?.onPromptProgress?.(({ longVideoPage }) => {
           if (adoptionError || !longVideoPage || longVideoPage.scriptId !== request.scriptId || longVideoPage.revision !== request.revision) return;
-          try { adoptSegment(longVideoPage.segment, longVideoPage.stage); }
+          try { adoptSegment(longVideoPage.segment, longVideoPage.stage, longVideoPage.plan); }
           catch (error) { adoptionError = error; }
         });
       }
@@ -534,12 +534,13 @@ export function mountGenerationMode(root: HTMLElement, t: Translate, sync: () =>
         h3PromptMode: runExtend ? "T2VA" : referenceModel ? "R2V" : imagePaths.length ? "I2VA" : "T2VA",
         h3DurationSeconds: request.layout.chunkSeconds,
         h3PromptPreset: (preset.value || "detailed-cinematic") as H3PromptPreset, imagePath: imagePaths[0],
-        imagePaths, longVideo: request, referenceContext,
+        imagePaths, longVideo: request, referenceContext, videoLoras,
         ...(runExtend ? { extensionSource: { filePath: draft.sourceVideoPath, trimStartSeconds: draft.trimStartSeconds, trimEndSeconds: draft.trimEndSeconds } } : {}),
         ...(cues?.length ? { h3TimedGuideContext: true } : {}) });
       if (adoptionError) throw adoptionError;
       if (request.operation === "expand" || receivedPlan || completed.size) {
-        for (const segment of parseLongVideoPromptResult(raw, request).segments) adoptSegment(segment);
+        const { segments, storyBible, craftSkillIds } = parseLongVideoPromptResult(raw, request);
+        for (const segment of segments) adoptSegment(segment, undefined, { storyBible, craftSkillIds });
       } else {
         const next = applyLongVideoPromptResult(liveScript(), request, raw, id);
         if (request.operation === "allocate") {

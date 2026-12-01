@@ -1098,7 +1098,7 @@ summary.textContent = `${viewModel.outputWidth} × ${viewModel.outputHeight} · 
   }
 
   function bind(): void {
-    if (deps.getCreationMode() === "image-to-video") applyPiH3StepFallback();
+    if (deps.getCreationMode() !== "image-edit") applyPiH3StepFallback();
     syncDraftSaveStatus();
     const retry = deps.context.root.querySelector<HTMLButtonElement>("[data-retry-draft-save]");
     if (retry) retry.onclick = () => deps.getCreationMode() === "image-edit" ? scheduleImageDraftSave() : scheduleDraftSave();

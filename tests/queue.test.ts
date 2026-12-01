@@ -371,7 +371,7 @@ describe("queue execution snapshots", () => {
     const state = createDefaultState();
     expect(() => extensionTaskFromDraft({
       ...createDefaultDraft(),
-      modelId: "minimax_h3_fl2va_q3_gguf",
+      modelId: "minimax_h3_omni",
       inputMode: "video"
     }, state, clock())).toThrow("当前模型不支持视频续写");
   });

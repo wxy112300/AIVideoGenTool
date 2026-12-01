@@ -1,6 +1,6 @@
 ---
 name: local-video-studio
-description: 在 Local Video Studio 仓库修改或测试 Create、Prompt、Extend、History、Upscale、Settings 和 ComfyUI 运行链路时使用。按用户旅程定位实现，操作真实 Electron AppApi，并分层验证 UI 入队与实际输出。
+description: 在 Local Video Studio 仓库修改或测试 Create、Prompt、Extend、History、Upscale、Settings 和 ComfyUI 运行链路时使用。按用户旅程定位实现，操作真实 Electron AppApi，并分层验证 UI 入队与实际输出。新增 H3 视频模型或 LoRA 时，先验 INT8，再核对同系列功能覆盖。
 ---
 
 # Local Video Studio：先走通用户路径
@@ -14,6 +14,14 @@ description: 在 Local Video Studio 仓库修改或测试 Create、Prompt、Exte
 3. 读 [流程图](../../../docs/runbooks/PRODUCT_JOURNEYS.md) 的总图和本次章节。串起“用户入口 → 输入/模式 → 按钮门槛 → AppApi → queue snapshot → runtime → History/回流”，只读这条路径必要源码。模型版本/文件以 catalog 为准。
 
 评估 ComfyUI、模型、节点或 LoRA 的上游更新时，先用 [升级评估 Skill](../comfy-upgrade-assessment/SKILL.md) 固定实际身份、候选与收益条件，再回到本 Skill 执行已授权的产品验证。
+
+## 新增 H3 视频模型或 LoRA
+
+从 `npm.cmd run harness:app -- guide h3-compatibility` 开始。先在对应的 FL2VA 或 Ref2VA INT8 上验证用户路径，再按当前 catalog 核对同变种的其他精度和衍生模型。新增 LoRA 时检查它能在哪些模型和输入模式使用。新增模型时反查已有 LoRA、参考素材／关键帧、Continuum 多段和 Extend 路线，补齐能共享的接线。
+
+普通 LoRA 按训练变种判断兼容性。涉及专用采样、adapter、输出头或输入形状时，核对上游工作流和真实节点合同。发现缺口先区分上游明确限制、已证实的技术不兼容、缺资源和项目待接线；在本次 TASK 记录依据与各自验到的层级。INT8 优先安排真实生成，其他型号按受影响的路径和可用权重验证。共用逻辑的回归应覆盖至少一个同变种的其他模型。
+
+新增内容、风格或质量 LoRA 时，同时核对该权重版本的触发词和增强指导。执行图只注入上游规定的触发词，单段与 Continuum 增强沿用同一份用途描述，升级后按旧执行快照保留旧权重所需的触发词。
 
 ## 操作入口
 
