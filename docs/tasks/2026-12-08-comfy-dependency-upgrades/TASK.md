@@ -11,6 +11,8 @@
 
 ## llama-cpp-python 0.4.10
 
+- 2026-12-09 补验设置里的真实「更新」按钮。0.72.0 隔离 Electron 使用独立 Python 3.12／CUDA 13.0，从 `0.4.9+cu130` 通过正式入口停止隔离 ComfyUI、在线下载官方 wheel、安装 `0.4.10+cu130`、通过 CUDA 后端自检、重启并恢复接口。用时约 84 秒，卡片刷新为「重新安装」。日常 Python 仅读取产品探针，现为 `0.4.10+cu130` 且 GPU offload 就绪。早先日常替换走离线 wheel，单独保留这一验收边界。用户报告的重复失败缺对应安装终态日志。PK H3 RefMod Master 缺伴随节点包时注册备用 schema，实际调用该节点才需要依赖，不属于 pip 安装器。
+
 - 固定 JamePeng `c5a76e9b180e520384b25ffda1740a043b91cee8`。官方 Git refs 与发行资产页确认六个 CUDA 变体均发布于 `20261205`，每个都有 CPython 3.10–3.14 的 Windows wheel，共 30 个。`cu132` 使用自己的构建，CUDA 12.5/12.7/12.9 保留显式回退。现用节点仍通过共享的高层 API 与 Qwen35/Gemma4 MTMD 处理器调用运行库。
 - 本机使用 Python 3.12.11、Torch `2.10.0+cu130`。候选 `0.4.10+cu130` 与回退 `0.4.9+cu130` wheel 已按官方 SHA-256 校验。在所选 Python 中通过临时目录加载候选 DLL，安装器原生探针报告 `ready=true`、`gpuOffload=true`。已有 Qwen3.6 权重和投影文件；模型目录及 Writer 枚举里未找到 Gemma 4 权重，Writer 在线后端与 `Gemma4ChatHandler` 导入已通过。
 - 版本选择、设置状态和安装器行为的 95 项定向测试通过。全量单测 3585 项通过；修正节点安装集成用例的旧 wheel 断言后，132 项集成测试、干净构建、typecheck 和 440 项对比度检查均通过。
