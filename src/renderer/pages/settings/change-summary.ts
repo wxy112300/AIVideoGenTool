@@ -16,7 +16,7 @@ export function settingsChangeSummary(keys: readonly (keyof Settings)[], t: Tran
     promptModelId: s("prompt.defaultModel"), promptModelDirectory: s("prompt.title"),
     h3AutoPromptSeedId: s("prompt.autoVideoPresetSelection"), h3AutoPromptSeedInstructions: s("prompt.autoVideoPresetTitle"),
     strataInstallDirectory: s("strata.root"), strataModelDirectory: s("strata.root"), strataPort: s("strata.port"),
-    strataUncensored: s("prompt.uncensored"), strataUncensoredMode: s("prompt.uncensored"), strataReasoningEffort: s("prompt.reasoning"),
+    strataUncensored: s("prompt.uncensored"), strataUncensoredMode: s("prompt.uncensored"), strataQwen4Community: s("prompt.uncensored"), strataReasoningEffort: s("prompt.reasoning"),
     promptLlamaServerPath: s("nodes.llamaTitle"), promptLlamaPort: s("nodes.llamaTitle"),
     h3PromptPresets: s("prompt.videoPresetTitle"), imagePromptPresets: s("prompt.imagePresetTitle"),
     outputDirectory: t(k.videoOutputDirectory), imageOutputDirectory: t(k.imageOutputDirectory),

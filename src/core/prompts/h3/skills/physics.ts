@@ -49,6 +49,8 @@ const quietFaceGazePattern = /(?:\b(?:close[- ]?up|portrait|face|eyes?|gaze|gaz(
 
 const intimateMouthActivityPattern = /(?:\b(?:kiss(?:es|ing|ed)?|make\s+out|making\s+out|embrac(?:e|es|ing)|intimat(?:e|ely|acy)|sensual(?:ly)?|passionate(?:ly)?|erotic|nsfw|pant(?:s|ing)|breathless|sigh(?:s|ing)?|moan(?:s|ing)?|lick(?:s|ing|ed)?|suck(?:s|ing|ed)?|oral|tongue)\b|亲吻|接吻|热吻|拥抱|亲密|亲热|喘息|轻喘|娇喘|呻吟|舔|吮|口腔|舌|情色|缠绵)/iu;
 
+const activeMouthExpressionPattern = /(?:\b(?:laugh(?:s|ing|ed)?|giggl(?:e|es|ing)|chuckl(?:e|es|ing)|grin(?:s|ning)?|yawn(?:s|ing)?|chew(?:s|ing)?|cry(?:ing)?|sob(?:s|bing)?|gasp(?:s|ing)?|cheer(?:s|ing)?)\b|大笑|笑声|笑着|哈哈|咯咯笑|张嘴|打哈欠|哭|啜泣|欢呼)/iu;
+
 const locomotionTurnPattern = /(?:\b(?:walk(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|sprint(?:s|ing)?|jog(?:s|ging)?|crawl(?:s|ing)?|climb(?:s|ing)?|turn(?:s|ing)?|pivot(?:s|ing)?|away|behind|toward(?:s)?|enter(?:s|ing)?|cross(?:es|ing)?|mov(?:e|es|ing)|stroll(?:s|ing)?|strid(?:e|es|ing)|retreat(?:s|ing)?|head(?:s|ing)?)\b|走|跑|步|爬|转身|回头|背向|迈|进|过|移)/iu;
 
 export const physicalActionContinuitySkill: H3PromptSkill = {
@@ -63,8 +65,8 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     const hasDialogue = extractH3DialogueLocks(ctx.sourcePrompt).length > 0
       || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|whispers?|shouts?|sings?)\b|说|开口|对白|对话|喊|唱)/iu.test(text);
     const lines = [
-      `- Grounded physics, cloth weight & sequential beats: real weight transfer, reachable joints, solid contact, distinct draped cloth over skin, period-separated beats. Preserve exact actor, target, verb meaning, direction, and repetition.`,
-      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): clear barriers physically at believable pace; align camera travel vector with subject direction.`
+      `- Grounded physics, cloth weight & paced sequential beats: real weight transfer, reachable joints, solid contact, distinct draped cloth over skin, period-separated beats. Preserve exact actor, target, verb meaning, direction, and repetition; deepen the continuous physical unfolding of core actions rather than inventing extra sub-events or time-skip jump words ('then', 'afterwards', 'suddenly') that pressure H3 into cutting.`,
+      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): clear barriers physically at believable pace; align continuous physical camera travel with subject direction.`
     ];
     if (ctx.inspectAll || locomotionTurnPattern.test(text)) {
       lines.push(
@@ -86,7 +88,7 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
         "- Grip, hand-holding & held-object permanence: fingers wrap visibly around handle/rim with pad contact; keep interlocked fingers distinct; resolve Frame-0 held items before switching hands; keep sliding props flush to surface."
       );
     }
-    if (ctx.inspectAll || (!hasDialogue && !ctx.hasIntimateContentLora && !intimateMouthActivityPattern.test(text) && quietFaceGazePattern.test(text))) {
+    if (ctx.inspectAll || (!hasDialogue && !ctx.hasIntimateContentLora && !intimateMouthActivityPattern.test(text) && !activeMouthExpressionPattern.test(text) && quietFaceGazePattern.test(text))) {
       lines.push(
         "- Silent lip stillness & gaze-target lock: for non-speaking visible characters, anchor softly closed lips with calm breathing and pin eye-line onto its real target off the lens."
       );

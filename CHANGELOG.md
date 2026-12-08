@@ -8,6 +8,23 @@
 
 ## Unreleased
 
+## 0.72.0 — 2026-12-09
+
+- Strata（patch）：Qwen4 识别位于同一个模型根目录或量化子目录的 GGUF 分片，Windows 下按实际设备显存规划缓存。加载和流式推理保留取消，移除本机 HTTP 请求隐式的响应头超时。
+
+- Strata（patch）：更新时校验并复用同一版 FlashNext 引擎。缺件或文件校验失败时，恢复下载官方引擎包。
+
+- 提示词模型（minor）：新增 Qwen4-35B-A3B UD-Q4_K_XL，复用图文模型卡片、选择器与四档思考。Strata 的「更新」补装独立 Qwen4 引擎和社区向量，向量默认关闭。
+
+- H3 提示词（patch）：明确一镜到底的连续运镜，加强参考画面服饰和接触关系描述，并在未要求对白时避免添加台词。
+- 历史标签（patch）：按提示词匹配结果优先展示已有标签，保留用户的原标签拼写。
+- ComfyUI（patch）：推荐核心更新为 `0.47.3`，H3 加速修复目标对齐 `comfy-kitchen 0.2.42`。既有最低兼容版本和工作流参数保留。
+- llama-cpp-python（patch）：Windows 推荐更新到 JamePeng `0.4.10`，按所选 ComfyUI Python ABI 与 CUDA 匹配 wheel。CUDA 13.2 使用独立构建，安装后继续验证动态 CUDA 后端与 GPU offload。
+- MultiModal Prompt Nodes（patch）：推荐并安装官方 `1.0.17`，延续 Studio 的 Qwen 图文、模型驻留与卸载、投影文件识别和诊断适配，节点更新保留已有 `api_key.txt`。
+- H3 Motion Context（patch）：推荐官方 `0.9.2`；Studio 的 Ref2VA 续写继续显式使用 `pinned`，保留旧版节点和纯视频续写路径。
+- ComfyUI-piFlow（patch）：推荐官方 `1.4.3`，包含关闭 DynamicVRAM 时的 DWD 类型转换修复。Studio 使用 pi-H3 1.0 权重和采样配方，工作流来源链接指向上游迁移后的示例。
+- Strata（patch）：更新受管理源码至 0.2.29，修复思考结束标记紧邻代码围栏时的空正文。FlashNext 沿用官方 Windows CUDA 13 引擎 0.1.73，保留 0.2.28、0.2.23 安装识别和通过校验的现有 pack 迁移。
+
 ## 0.71.4 — 2026-12-01
 
 - H3 LoRA（minor）：新增 VBVR Pro V2、Motion Speed Slider v1.1、MPOV、Kissing Together v1、NSFW Unlocked V3、HMNSFW AIO v2.5 和 HMBreasts v2。速度滑块支持 −8 至 +8，AIO v2.5 自动添加 `hmmotion`，安装入口指向对应的权重版本。
@@ -30,7 +47,7 @@
 
 - Continuum 提示词（patch）：按确认的段落数依次扩写，每段通过校验后交给下一段。拆解选出的专项 Skill 和故事设定随草稿保存，R2V 详稿保留本段已确认的参考图绑定。
 
-- 历史标签（patch）：快捷候选增加到8个，按当前版本提示词优先推荐相关已有标签，并补充中英文主题/场景候选。匹配在本地完成，点击后才保存；按可用宽度单行显示完整候选，输入搜索仍覆盖全部已有标签。
+- 历史标签（patch）：快捷候选增加到8个，仅从已有标签中按当前版本提示词优先推荐相关项；不生成新标签，已有标签为空时推荐留空。匹配在本地完成，点击后才保存；按可用宽度单行显示完整候选，输入搜索仍覆盖全部已有标签。
 
 ## 0.71.3 — 2026-11-30
 

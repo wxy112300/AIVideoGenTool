@@ -4,6 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import { createDefaultSettings } from "../../src/core/defaults.js";
 import { strataPreparationProfiles, validStrataPort } from "../../src/core/strata-preparation.js";
+import { isStrataQwen4 } from "../../src/core/catalog/models/strata-qwen4.js";
 import { localStateBase, privateLocalDirectory, writePrivateJson } from "./private-local-state.js";
 import { normalizeStrataUncensoredMode, isStrataUncensoredMode, type StrataUncensoredMode } from "../../src/core/strata-uncensored.js";
 import { managedStrataDirectory, isManagedStrataPath, resolvedStrataDirectory } from "./strata-installation.js";
@@ -33,7 +34,7 @@ export function normalizeAgentPreferences(value: unknown): AgentPreferences {
     result[key] = String(input[key] ?? "").trim();
     if (result[key] && !path.isAbsolute(result[key])) throw new Error("请选择完整路径。");
   }
-  if (!strataPreparationProfiles().some((profile) => profile.id === input.modelId)) throw new Error("模型必须来自统一 Strata catalog。");
+  if (!strataPreparationProfiles().some((profile) => profile.id === input.modelId && !isStrataQwen4(profile.id))) throw new Error("模型必须来自统一 Strata catalog，且受启动器支持。");
   result.modelId = String(input.modelId);
   if (input.contextTokens !== undefined) {
     if (![32768, 65536, 131072, 262144].includes(input.contextTokens as number)) throw new Error("上下文只支持逐档验证的32K/64K/128K/262144档位。");

@@ -40,7 +40,9 @@ export async function preserveSoftwareUserData(source: string, destination: stri
       if (downloadableFiles.includes(name.replaceAll("\\", "/"))) continue;
       if (entry.isSymbolicLink()) throw new Error(t(uiKeys.softwareCleanup.sourceLink, { path: from }));
       if (entry.isDirectory()) { await visit(from, name); continue; }
-      if (ownedFiles ? ownedFiles.includes(name.replaceAll("\\", "/")) : !extensions.test(name) && !/^\.env(?:\..+)?$/u.test(entry.name) && !(configuration.test(name) && /\.(?:json|ya?ml|toml|ini|cfg)$/iu.test(name))) continue;
+      const localConfig = /^(?:\.env(?:\..+)?|api_key\.txt)$/iu.test(entry.name) ||
+        (configuration.test(name) && /\.(?:json|ya?ml|toml|ini|cfg)$/iu.test(name));
+      if (ownedFiles ? ownedFiles.includes(name.replaceAll("\\", "/")) : !extensions.test(name) && !localConfig) continue;
       let parent = destination;
       for (const component of path.dirname(name).split(path.sep).filter(part => part !== ".")) {
         parent = path.join(parent, component);

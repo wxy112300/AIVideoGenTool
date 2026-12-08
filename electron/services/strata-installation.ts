@@ -11,7 +11,10 @@ import { renameWithRetry } from "./filesystem-retry.js";
 import { checkInstallationCancelled } from "./installation-cancellation.js";
 import { prepareStrataDownloadCache } from "./strata-download-cache.js";
 import { installStrataGgufPython } from "./strata-gguf-python.js";
-import { STRATA_COMMUNITY_VECTOR } from "../../src/core/strata-uncensored.js";
+import { STRATA_COMMUNITY_VECTOR, STRATA_QWEN4_COMMUNITY_VECTOR } from "../../src/core/strata-uncensored.js";
+import { STRATA_QWEN4_MODEL_ID } from "../../src/core/catalog/models/strata-qwen4.js";
+import { installQwen4Engine, qwen4EngineFiles } from "./strata-qwen4-engine.js";
+import { STRATA_QWEN4_ENGINE } from "../../src/core/catalog/dependencies/strata-qwen4.js";
 import { verifyStrataControlVector } from "./strata-uncensored.js";
 import { removeSoftwareArtifact, preserveSoftwareUserData } from "./software-update-cleanup.js";
 import { gitSoftwareFiles } from "./software-git-files.js";
@@ -28,8 +31,9 @@ async function preserveStrataUserData(source: string, destination: string, t: Tr
   const head = (await fs.readFile(path.join(source, ".git", "HEAD"), "utf8").catch(() => "")).trim();
   const release = strataInstalledRelease(source, false) ?? STRATA_RELEASES.find(release => release.revision === head);
   const downloadable = release ? await gitSoftwareFiles(source, { repository: "https://github.com/Niko1221/Strata", revision: release.revision }) : new Set<string>();
+  const qwen4Files = (await qwen4EngineFiles(source) ?? []).map(file => `engine-qwen4/${file}`);
   await preserveSoftwareUserData(source, destination, [...vectorDirectories, ...(await hasDeepSeekEngine(source, true) ? ["engine-dsv41"] : [])], undefined,
-    [...downloadable, ...await deepSeekSourceSoftwareFiles(source)], t);
+    [...downloadable, ...await deepSeekSourceSoftwareFiles(source), ...qwen4Files], t);
 }
 export function managedStrataDirectory(release?: { version: string; revision: string }): string {
   return path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "Local Video Studio", "strata", release ? `v${release.version}-${release.revision.slice(0, 8)}` : "runtime");
@@ -82,6 +86,57 @@ export async function verifyStrataEngineArchive(filename: string, t: Translate =
   const digest = createHash("sha256");
   for await (const chunk of createReadStream(filename)) { checkInstallationCancelled(); digest.update(chunk); }
   if ((await fs.stat(filename)).size !== STRATA_ENGINE_BYTES || digest.digest("hex") !== STRATA_ENGINE_SHA256) throw new Error(t(uiKeys.strataRuntime.archiveInvalid));
+}
+
+async function readFlashNextManifest(engine: string, t: Translate) {
+  const filename = path.join(engine, "engine-component.json");
+  const stat = await fs.lstat(filename);
+  if (!stat.isFile() || stat.size > 65536) throw new Error(t(uiKeys.strataRuntime.manifestMismatch));
+  const raw = await fs.readFile(filename);
+  if (createHash("sha256").update(raw).digest("hex") !== STRATA_ENGINE_MANIFEST_SHA256) throw new Error(t(uiKeys.strataRuntime.manifestMismatch));
+  const manifest = JSON.parse(raw.toString("utf8"));
+  if (manifest.version !== STRATA_ENGINE_VERSION || manifest.platform !== "windows-x86_64" || manifest.backend !== "cuda")
+    throw new Error(t(uiKeys.strataRuntime.manifestMismatch));
+  return { raw, files: manifest.files as { path: string; bytes: number; sha256: string }[] };
+}
+
+async function reuseFlashNextEngine(from: string, staging: string, t: Translate, log: (message: string) => void, verifying: () => void): Promise<boolean> {
+  if (strataInstalledRelease(from)?.engineSha256 !== STRATA_ENGINE_SHA256 || !await strataManagedReceipt(from)) return false;
+  const source = path.join(from, "engine");
+  const target = path.join(staging, "engine");
+  let copied = false;
+  try {
+    if (!(await fs.lstat(from)).isDirectory() || !(await fs.lstat(source)).isDirectory()) return false;
+    const { raw, files } = await readFlashNextManifest(source, t);
+    const physicalSource = await fs.realpath(source);
+    verifying();
+    await fs.mkdir(target);
+    copied = true;
+    for (const file of files) {
+      checkInstallationCancelled();
+      const original = path.join(source, file.path);
+      const destination = path.join(target, file.path);
+      const stat = await fs.lstat(original);
+      if (!stat.isFile() || stat.size !== file.bytes || !containsPath(physicalSource, await fs.realpath(original)))
+        throw new Error(t(uiKeys.strataRuntime.engineFileMissing, { name: file.path }));
+      await fs.mkdir(path.dirname(destination), { recursive: true });
+      await fs.copyFile(original, destination);
+      const digest = createHash("sha256");
+      for await (const chunk of createReadStream(destination, { highWaterMark: 4 * 1024 ** 2 })) {
+        checkInstallationCancelled();
+        digest.update(chunk);
+      }
+      if (digest.digest("hex") !== file.sha256) throw new Error(t(uiKeys.strataRuntime.manifestMismatch));
+    }
+    await fs.writeFile(path.join(target, "engine-component.json"), raw, { flag: "wx" });
+    log(`FlashNext engine ${STRATA_ENGINE_VERSION} · reused verified local component`);
+    return true;
+  } catch (error) {
+    checkInstallationCancelled();
+    if (copied) await removeSoftwareArtifact(staging, target, log, undefined, t);
+    log(`FlashNext engine ${STRATA_ENGINE_VERSION} · local verification failed (${String(error)})`);
+    return false;
+  }
 }
 let installing = false;
 
@@ -197,29 +252,29 @@ export async function installStrataRuntime(settings: Settings, runtime: Installa
     if (revision !== STRATA_REVISION) throw new Error(t(uiKeys.strataRuntime.revisionMismatch));
     await installDeepSeekSource(staging, run, log, t);
     await installStrataGgufPython(staging, run, log, t);
-    log(t(uiKeys.strataRuntime.downloadEngine));
-    stage("download", 0);
-    archive = await prepareStrataDownloadCache(path.dirname(root), { run, log }, undefined, t);
-    await runtime.download(STRATA_ENGINE_URL, archive, settings, (receivedBytes) => stage("download", receivedBytes), log);
-    stage("verify");
-    try { await (runtime.verifyArchive ? runtime.verifyArchive(archive) : verifyStrataEngineArchive(archive, t)); }
-    catch (error) {
-      checkInstallationCancelled();
-      await removeSoftwareArtifact(path.dirname(root), archive, log, undefined, t);
-      log(t(uiKeys.strataRuntime.badArchiveRemoved));
-      throw error;
+    const previousInstall = targetStat || runtime.managedDirectory ? root : resolvedStrataDirectory(settings);
+    if (!await reuseFlashNextEngine(previousInstall, staging, t, log, () => stage("verify"))) {
+      log(t(uiKeys.strataRuntime.downloadEngine));
+      stage("download", 0);
+      archive = await prepareStrataDownloadCache(path.dirname(root), { run, log }, undefined, t);
+      await runtime.download(STRATA_ENGINE_URL, archive, settings, (receivedBytes) => stage("download", receivedBytes), log);
+      stage("verify");
+      try { await (runtime.verifyArchive ? runtime.verifyArchive(archive) : verifyStrataEngineArchive(archive, t)); }
+      catch (error) {
+        checkInstallationCancelled();
+        await removeSoftwareArtifact(path.dirname(root), archive, log, undefined, t);
+        log(t(uiKeys.strataRuntime.badArchiveRemoved));
+        throw error;
+      }
+      stage("extract");
+      await fs.mkdir(path.join(staging, "engine"), { recursive: true });
+      await run("tar.exe", ["-xzf", archive, "-C", path.join(staging, "engine")], staging);
     }
-    stage("extract");
-    await fs.mkdir(path.join(staging, "engine"), { recursive: true });
-    await run("tar.exe", ["-xzf", archive, "-C", path.join(staging, "engine")], staging);
     for (const name of STRATA_ENGINE_FILES) {
       if (!(await fs.stat(path.join(staging, name)).catch(() => null))?.size) throw new Error(t(uiKeys.strataRuntime.engineFileMissing, { name: name }));
     }
     // The archive hash pins the package; also check its independently published component identity.
-    const manifestBytes = await fs.readFile(path.join(staging, "engine", "engine-component.json"));
-    const manifest = JSON.parse(manifestBytes.toString("utf8"));
-    if (createHash("sha256").update(manifestBytes).digest("hex") !== STRATA_ENGINE_MANIFEST_SHA256
-      || manifest.version !== STRATA_ENGINE_VERSION || manifest.platform !== "windows-x86_64" || manifest.backend !== "cuda") throw new Error(t(uiKeys.strataRuntime.manifestMismatch));
+    await readFlashNextManifest(path.join(staging, "engine"), t);
     checkInstallationCancelled();
     const vector = STRATA_COMMUNITY_VECTOR;
     stage("assets");
@@ -233,6 +288,14 @@ export async function installStrataRuntime(settings: Settings, runtime: Installa
     await fs.writeFile(path.join(path.dirname(vectorFile), "NOTICE.txt"),
       `Community vector by sergqwer, derived from Qwen3.8-Flash-Next. Qwen Community License 1.0 applies.\nSource and license notice: ${vector.notice}\nRevision: ${vector.revision}\nSHA-256: ${vector.sha256}\nExperimental refusal-reduction projection; not a guarantee of output quality or refusal-free behavior.\n`, "utf8");
     log(t(uiKeys.strataRuntime.vectorVerified, { id: vector.id, first: vector.firstLayer, last: vector.lastLayer }));
+    const qwen4Vector = STRATA_QWEN4_COMMUNITY_VECTOR;
+    log(t(uiKeys.strataRuntime.vectorPreparing, { id: qwen4Vector.id, bytes: qwen4Vector.bytes }));
+    await runtime.download(qwen4Vector.source, path.join(staging, qwen4Vector.relativePath), settings, undefined, log, qwen4Vector.bytes);
+    checkInstallationCancelled();
+    await verifyStrataControlVector(staging, "community", t, STRATA_QWEN4_MODEL_ID);
+    await fs.appendFile(path.join(path.dirname(vectorFile), "NOTICE.txt"),
+      `\nQwen4 community vector by cxfcxf (Apache-2.0).\nSource: https://github.com/cxfcxf/qwen4-35b-cvec/tree/${qwen4Vector.revision}\nSHA-256: ${qwen4Vector.sha256}\n`, "utf8");
+    log(t(uiKeys.strataRuntime.vectorVerified, { id: qwen4Vector.id, first: qwen4Vector.firstLayer, last: qwen4Vector.lastLayer }));
     // Publish before creating venv: Windows scripts retain their absolute paths.
     checkInstallationCancelled();
     // A crash during pip must remain app-owned/retryable, but never installed.
@@ -259,6 +322,9 @@ export async function installStrataRuntime(settings: Settings, runtime: Installa
     stage("download", 0, STRATA_DSV41_BYTES);
     await installDeepSeekEngine(root, settings, { ...runtime, run: (executable, args, options) => run(executable, args, options.cwd ?? root, options.timeoutMs) }, log,
       received => stage("download", received, STRATA_DSV41_BYTES), { reuseFrom: backup || undefined, t });
+    stage("download", 0, STRATA_QWEN4_ENGINE.bytes);
+    await installQwen4Engine(root, source, settings, { download: runtime.download, run, log }, t,
+      received => stage("download", received, STRATA_QWEN4_ENGINE.bytes), backup || undefined);
     checkInstallationCancelled();
     await fs.writeFile(path.join(root, receiptName), JSON.stringify({ owner: "local-video-studio", version: STRATA_VERSION, revision: STRATA_REVISION, engineSha256: STRATA_ENGINE_SHA256, installedAt: new Date().toISOString() }), "utf8");
     log(t(uiKeys.strataRuntime.installedLog, { path: root }));

@@ -4,12 +4,15 @@ import { uiKeys } from "../../src/core/i18n-keys.js";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
+import { request as httpRequest } from "node:http";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { promisify } from "node:util";
 import type { Settings } from "../../src/types.js";
 import { validStrataPort } from "../../src/core/strata-preparation.js";
 import { STRATA_Q4_MODEL_ID } from "../../src/core/catalog/models/strata.js";
 import { isStrataDeepSeek } from "../../src/core/catalog/models/strata-deepseek.js";
+import { isStrataQwen4 } from "../../src/core/catalog/models/strata-qwen4.js";
 import { strataReasoningEffortForModel } from "../../src/core/strata-reasoning.js";
 import { strataCompatibilityEnvironment } from "../../src/core/catalog/dependencies/strata.js";
 import { resolvedStrataDirectory, strataInstalledRelease, strataManagedReceipt, strataSourceDirectory } from "./strata-installation.js";
@@ -86,7 +89,8 @@ function inferenceFailureDetail(upstream: unknown, request: StrataChatRequest, a
 function validateChatRequest(request: StrataChatRequest, t: Translate = createNativeTranslator(undefined).t): void {
   if (request.uncensoredMode !== undefined && !isStrataUncensoredMode(request.uncensoredMode)) throw new Error(t(uiKeys.strataService.invalidMode));
   if (request.uncensored !== undefined && typeof request.uncensored !== "boolean") throw new Error(t(uiKeys.strataService.invalidVectorRequest));
-  if (normalizeStrataUncensoredMode(request.uncensoredMode, request.uncensored) !== "off" && !supportsStrataUncensored(request.modelId)) throw new Error(t(uiKeys.strataService.unsupportedVector));
+  const mode = normalizeStrataUncensoredMode(request.uncensoredMode, request.uncensored);
+  if (mode !== "off" && (!supportsStrataUncensored(request.modelId) || (mode === "builtin" && isStrataQwen4(request.modelId)))) throw new Error(t(uiKeys.strataService.unsupportedVector));
   if (!request.modelId.trim() || !Number.isSafeInteger(request.maxTokens) || request.maxTokens < 1
     || request.maxTokens > 32768 || !Number.isFinite(request.temperature) || request.temperature < 0 || request.temperature > 2
     || (request.presencePenalty !== undefined && (!Number.isFinite(request.presencePenalty) || request.presencePenalty < 0 || request.presencePenalty > 2))
@@ -130,7 +134,7 @@ export interface StrataLaunchPlan {
 
 /** Internal only: accepts a completed, coherently verified pack/config preparation. */
 export async function prepareStrataLaunch(
-  settings: Pick<Settings, "strataInstallDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "uiLocale">>,
+  settings: Pick<Settings, "strataInstallDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "strataQwen4Community" | "uiLocale">>,
   configPath: string,
   options: { adaptive?: boolean; readResources?: typeof readStrataResources; signal?: AbortSignal } = {}
 ): Promise<StrataLaunchPlan> {
@@ -144,6 +148,7 @@ export async function prepareStrataLaunch(
     if (!(await fs.stat(filename).catch(() => null))?.isFile()) throw new Error(t(uiKeys.strataService.launchFileMissing, { file: filename }));
   }
   const modelId = await validatePreparedStrataRuntime(config, cwd, undefined, t);
+  const qwen4 = isStrataQwen4(modelId);
   const serverDirectory = isStrataDeepSeek(modelId) ? deepSeekSourceDirectory(cwd) : strataSourceDirectory(cwd);
   for (const relative of isStrataDeepSeek(modelId) ? ["serve/server.py", "serve/ds_pictures.py"] : ["serve/server.py"]) {
     if (!(await fs.stat(path.join(serverDirectory, relative)).catch(() => null))?.isFile())
@@ -161,21 +166,24 @@ export async function prepareStrataLaunch(
   let launchConfig = config;
   let resourcePlan: StrataResourcePlan | undefined;
   const release = strataInstalledRelease(cwd);
-  const compatibilityEnv = isStrataDeepSeek(modelId) ? {} : strataCompatibilityEnvironment(release?.revision);
-  const deviceVram = options.adaptive && process.platform === "win32" && !isStrataDeepSeek(modelId)
+  const compatibilityEnv = isStrataDeepSeek(modelId) || qwen4 ? {} : strataCompatibilityEnvironment(release?.revision);
+  const deviceVram = options.adaptive && process.platform === "win32" && !isStrataDeepSeek(modelId) && !qwen4
     && release && "deviceVram" in release && release.deviceVram === true;
   let nativeVramReserve = false;
   let disablePrefillLend = false;
-  const mode = strataUncensoredMode(settings);
+  const mode = strataUncensoredMode(settings, modelId);
   const controlVector = mode !== "off" && supportsStrataUncensored(modelId)
-    ? await verifyStrataControlVector(cwd, mode, t) : undefined;
+    ? await verifyStrataControlVector(cwd, mode, t, modelId) : undefined;
   if (controlVector) {
     runtimeConfig.args.push("--control-vector-scaled", `${controlVector.filename}:1.0`, "--control-vector-layer-range",
       String(controlVector.firstLayer), String(controlVector.lastLayer), "--cvec-mode", "project", "--cvec-dir", "per-layer");
     // Upstream defaults a loaded vector ON. Always override it, even for non-app callers.
     runtimeConfig.sampling = { ...(runtimeConfig.sampling ?? {}), experimental_speed_projection: false };
   }
-  if (options.adaptive) {
+  // Let the Qwen4 engine budget against physical device memory on Windows while
+  // keeping upstream's own cache and WDDM reserve rules.
+  const qwen4WindowsLoad = qwen4 && options.adaptive && process.platform === "win32";
+  if (options.adaptive && !qwen4) {
     const reserveIndex = runtimeConfig.args.indexOf(isStrataDeepSeek(modelId) ? "--reserve-mib" : "--vram-reserve-mib");
     if (reserveIndex < 0) throw new Error(t(uiKeys.strataService.vramPolicyMissing));
     const resources = await readReliableStrataResources(options.readResources, { knownPressure: () => null, signal: options.signal }, t);
@@ -231,7 +239,7 @@ export async function prepareStrataLaunch(
   // A long silent DeepSeek prefill while streaming experts is not a crash.
   // Use a session overlay; preserve the verified base pack and cancellation.
   if (isStrataDeepSeek(modelId)) runtimeConfig.engine_silence_s = 0;
-  if (options.adaptive || controlVector || isStrataDeepSeek(modelId)) {
+  if ((options.adaptive && !qwen4) || controlVector || isStrataDeepSeek(modelId)) {
     launchConfig = path.join(path.dirname(config), `runtime-session-${randomUUID()}.json`);
     await fs.writeFile(launchConfig, JSON.stringify(runtimeConfig, null, 2), { flag: "wx" });
   }
@@ -250,7 +258,7 @@ export async function prepareStrataLaunch(
         // Keep this working-set opt-in OFF pending the interrupted long-input
         // trial's kernel-dump investigation. Short trials are not full validation.
         ...(process.platform === "win32" && resourcePlan.hostMode === "resident" ? { STRATA_FILE_RELEASE: "0" } : {}) } } : {}),
-    ...(isStrataDeepSeek(modelId) ? { env: { STRATA_ENGINE_STALL_S: "0" } } : {}),
+    ...(isStrataDeepSeek(modelId) || qwen4 ? { env: { STRATA_ENGINE_STALL_S: "0", ...(qwen4WindowsLoad ? { STRATA_VRAM_FREE: "device" } : {}) } } : {}),
     ...(runtimeConfig.args.includes("--resident-experts") || runtimeConfig.args.includes("--resident-budget-gib") ? { residentEngineLog: runtimeConfig.log } : {}),
     args: ["-B", "-u", ...(isStrataDeepSeek(modelId) ? ["-c", deepSeekServerBootstrap] : ["-m", "serve.server"]), "--engine", "strata", "--config", launchConfig,
       "--host", "127.0.0.1", "--port", String(settings.strataPort), "--lazy", ...(monitorAvailable ? ["--api-monitor"] : []), "--api-key", apiKey]
@@ -341,6 +349,32 @@ interface StrataServiceDependencies {
   onOutput?(chunk: string): void;
 }
 
+/** Strata sends /load headers only after native READY. Node fetch has an implicit header timeout. */
+function postToStrata(url: string, init: RequestInit): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const body = typeof init.body === "string" ? init.body : "";
+  headers.set("content-length", String(Buffer.byteLength(body)));
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(url, {
+      method: "POST", headers: Object.fromEntries(headers), signal: init.signal ?? undefined, agent: false
+    }, incoming => {
+      const status = incoming.statusCode ?? 500;
+      if (status >= 300 && status < 400) {
+        incoming.destroy();
+        reject(new Error(`Strata returned HTTP ${status}`));
+        return;
+      }
+      const responseHeaders = new Headers();
+      for (let i = 0; i < incoming.rawHeaders.length; i += 2) responseHeaders.append(incoming.rawHeaders[i], incoming.rawHeaders[i + 1]);
+      const stream = status === 204 || status === 205 ? null : Readable.toWeb(incoming) as ReadableStream<Uint8Array>;
+      if (!stream) incoming.resume();
+      resolve(new Response(stream, { status, headers: responseHeaders }));
+    });
+    req.once("error", reject);
+    req.end(body);
+  });
+}
+
 /** App-owned lifecycle. HTTP readiness, confirmed vector load and completed requests are distinct facts. */
 export class StrataService {
   private requestDeadline(_modelId?: string): AbortSignal[] {
@@ -401,7 +435,7 @@ export class StrataService {
   async hasVerifiedControlVector(mode: Exclude<StrataUncensoredMode, "off"> = "builtin"): Promise<boolean> {
     if (!this.plan?.controlVector || !this.vectorLoaded) return false;
     try {
-      const current = await verifyStrataControlVector(this.plan.installDirectory ?? this.plan.cwd, mode, this.t);
+      const current = await verifyStrataControlVector(this.plan.installDirectory ?? this.plan.cwd, mode, this.t, this.plan.modelId);
       return current.sha256 === this.plan.controlVector.sha256 && current.id === this.plan.controlVector.id;
     } catch { return false; }
   }
@@ -496,7 +530,7 @@ export class StrataService {
         }
         const logStart = plan.residentEngineLog ? (await fs.stat(plan.residentEngineLog).catch(() => null))?.size ?? 0 : 0;
         const vectorLogStart = plan.controlVector && plan.engineLog ? (await fs.stat(plan.engineLog).catch(() => null))?.size ?? 0 : 0;
-        const response = await (this.deps.fetch ?? fetch)(`http://127.0.0.1:${plan.port}/v1/load`, {
+        const response = await (this.deps.fetch ?? postToStrata)(`http://127.0.0.1:${plan.port}/v1/load`, {
           method: "POST", redirect: "error",
           signal: AbortSignal.any([...(signal ? [signal] : []), ...this.requestDeadline(plan.modelId)]),
           headers: { Authorization: `Bearer ${plan.apiKey}`, "Content-Type": "application/json", Origin: `http://127.0.0.1:${plan.port}` },
@@ -593,7 +627,7 @@ export class StrataService {
         this.selectedMode = mode;
         this.modeRequested = mode !== "off";
         this.modeApplied = null;
-        if (mode !== "off" && (!this.vectorLoaded || plan.controlVector?.id !== strataVectorForMode(mode).id))
+        if (mode !== "off" && (!this.vectorLoaded || plan.controlVector?.id !== strataVectorForMode(mode, request.modelId).id))
           throw new Error(this.t(uiKeys.strataService.vectorUnconfirmed));
         if (plan.resourcePlan) {
           const resources = await this.observedResources(requestSignal);
@@ -604,7 +638,7 @@ export class StrataService {
         budget = await this.checkContext(request, requestSignal);
         requestSignal.throwIfAborted();
         onBudget?.(budget.maxTokens);
-        const response = await (this.deps.fetch ?? fetch)(`http://127.0.0.1:${plan.port}/v1/chat/completions`, {
+        const response = await (this.deps.fetch ?? postToStrata)(`http://127.0.0.1:${plan.port}/v1/chat/completions`, {
           method: "POST", redirect: "error", signal: requestSignal,
           headers: { Authorization: `Bearer ${plan.apiKey}`, "Content-Type": "application/json" },
           // Upstream monitor captures only the first 256K characters. Keep diagnostics before image base64.
@@ -616,7 +650,10 @@ export class StrataService {
                 ...STRATA_NON_THINKING_SAMPLING,
                 ...(request.presencePenalty !== undefined ? { presence_penalty: request.presencePenalty } : {})
               }), temperature: request.temperature,
-              ...(request.reasoning ? { reasoning_effort: request.reasoning.effort, reasoning_budget_tokens: request.reasoning.budgetTokens } : {}) }),
+              ...(request.reasoning ? {
+                reasoning_effort: strataReasoningEffortForModel(request.modelId, request.reasoning.effort),
+                reasoning_budget_tokens: request.reasoning.budgetTokens
+              } : isStrataQwen4(request.modelId) ? { reasoning_effort: "off" } : {}) }),
             stream: true, chat_template_kwargs: { enable_thinking: Boolean(request.reasoning) }, messages: request.messages })
         });
         if (!response.ok || !response.headers.get("content-type")?.startsWith("text/event-stream") || !response.body) {

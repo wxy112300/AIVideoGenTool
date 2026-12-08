@@ -128,7 +128,9 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("comfyui-multimodal-prompt-nodes")).toMatchObject({
       nodeTypes: ["VisionLLMNode"],
       minimumVersion: "1.0.15",
-      recommendedVersion: "1.0.16",
+      recommendedVersion: "1.0.17",
+      installRevision: "ec98dd78fd3a3eeeda893a98fcc4d3ff441ca19f",
+      installRevisionPolicy: "recommended",
       runtimeRequirement: expect.stringContaining("Python 3.10–3.14"),
       required: false
     });
@@ -157,8 +159,10 @@ describe("dependency catalog", () => {
     });
     expect(customNodeDefinition("h3-motion-context")).toMatchObject({
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.8.0",
-      latestVersion: "0.8.0",
+      recommendedVersion: "0.9.2",
+      latestVersion: "0.9.2",
+      installRevision: "a2bc9596aa5f1783c8cb0a3b856fb941261aff89",
+      installRevisionPolicy: "recommended",
       runtimeRequirement: expect.stringContaining("ComfyUI 0.34.0+"),
       compatibilityEvidence: expect.arrayContaining([expect.objectContaining({
         comfyUi: "0.34.0",

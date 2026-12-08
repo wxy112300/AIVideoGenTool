@@ -282,7 +282,7 @@ export function mountHistoryTagsController(
       const prompt = kind === "video" && asset
         ? historyVideoPrompt(asset, asset.versions.length ? currentHistoryVersion(asset, versionId) : undefined)
         : project?.versions.find(version => version.id === versionId)?.prompt ?? "";
-      choices = historyPromptTagSuggestions(names(state.history, state.imageHistory, kind), prompt, state.settings.uiLocale);
+      choices = historyPromptTagSuggestions(names(state.history, state.imageHistory, kind), prompt);
       return choices;
     },
     escapeHtml: options.escapeHtml,

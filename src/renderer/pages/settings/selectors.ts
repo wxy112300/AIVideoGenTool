@@ -73,7 +73,7 @@ export function derivePromptRuntimeState(
 ): PromptRuntimeState {
   const selectedProfile = promptProfiles.find((profile) => profile.id === settings.promptModelId);
   if (isStrataPromptModel(settings.promptModelId)) {
-    const ready = strataModelSoftwareReady(settings.promptModelId, environmentScan?.strataPreparation) && selectedProfile?.available;
+    const ready = strataModelSoftwareReady(settings.promptModelId, environmentScan?.strataPreparation, settings.strataQwen4Community) && selectedProfile?.available;
     return { kind: "strata", tone: ready ? "available" : "warning", label: ready ? "ready" : environmentScan ? "missing" : "waiting" };
   }
   const usesQwenVl = classifiers.isQwenVlPeftPromptModel(settings.promptModelId);

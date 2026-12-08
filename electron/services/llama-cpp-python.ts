@@ -11,7 +11,7 @@ export const LLAMA_CPP_PYTHON_WHEEL_ROOT =
 
 const LLAMA_CPP_PYTHON_JAMEPENG_CUDA_VARIANTS = new Set(Object.keys(LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATES));
 
-// Verified against the published v0.4.9 Windows release assets. Reject an
+// Verified against the published JamePeng Windows release assets. Reject an
 // unknown ABI before pip starts so another computer gets an actionable error
 // instead of a long download followed by a GitHub 404.
 export const LLAMA_CPP_PYTHON_JAMEPENG_PYTHON_ABIS = [
@@ -28,8 +28,7 @@ const LLAMA_CPP_PYTHON_JAMEPENG_ABI_SET = new Set<string>(
 const LLAMA_CPP_PYTHON_JAMEPENG_CUDA_FALLBACKS: Record<string, string> = {
   cu125: "cu124",
   cu127: "cu126",
-  cu129: "cu128",
-  cu132: "cu131"
+  cu129: "cu128"
 };
 
 /**

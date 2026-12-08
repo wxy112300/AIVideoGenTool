@@ -38,7 +38,7 @@ export const SPECTRUM_TURBO_MINIMUM_VERSION = "0.2.6";
 export const SPECTRUM_MODEL_AWARE_MINIMUM_VERSION = "0.2.7";
 export const SPECTRUM_PDD_MINIMUM_VERSION = "0.2.21";
 export const SPECTRUM_RECOMMENDED_VERSION = "0.2.30";
-export const H3_COMFY_KITCHEN_VERSION = "0.2.41";
+export const H3_COMFY_KITCHEN_VERSION = "0.2.42";
 export const H3_COMFY_KITCHEN_MINIMUM_VERSION = "0.2.39";
 export const COMFYUI_GGUF_REVISION = "373048b8403a7820620065210a691263d4da0a61";
 export const MINIMAX_H3_PROMPT_WRITER_MINIMUM_VERSION = "0.3.1";
@@ -46,7 +46,7 @@ export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.4.9";
 export const MINIMAX_H3_PROMPT_WRITER_REVISION = "be692a495ac347634fef9334502477c93f2ba86e";
 export const MULTIMODAL_PROMPT_NODES_MINIMUM_VERSION = "1.0.15";
 export const H3_MOTION_CONTEXT_MINIMUM_VERSION = "0.3.1";
-export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.8.0";
+export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.9.2";
 export const H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION = COMFYUI_RECOMMENDED_VERSION;
 export const H3_SLA_ATTENTION_MINIMUM_VERSION = "1.3.8";
 export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.10";
@@ -80,7 +80,7 @@ const nodeVersionDefaults: Readonly<Record<string, NodeVersionDefaults>> = {
   kjnodes: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.5.6", latestVersion: "1.5.6" },
   "ltx-video": { versionMode: "rolling", recommendedVersion: "", latestVersion: "" },
   "minimax-h3-prompt-writer": { versionMode: "release", releaseSource: "github-release", recommendedVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION, latestVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION },
-  "comfyui-multimodal-prompt-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.16", latestVersion: "1.0.16" },
+  "comfyui-multimodal-prompt-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.17", latestVersion: "1.0.17" },
   "comfyui-qwenvl-lora": { versionMode: "rolling", recommendedVersion: "", latestVersion: "" },
   "inpaint-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.4.4", latestVersion: "1.4.4" },
   seedvr2: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "2.5.24", latestVersion: "2.5.24" },
@@ -93,7 +93,7 @@ const nodeVersionDefaults: Readonly<Record<string, NodeVersionDefaults>> = {
   "minimax-h3-learned-upscaler": { versionMode: "pinned", recommendedVersion: "", latestVersion: "" },
   "local-video-studio-h3-av": { versionMode: "release", recommendedVersion: H3_AV_SERIALIZER_REVISION, latestVersion: H3_AV_SERIALIZER_REVISION },
   "mmh3-ultimate-upscale": { versionMode: "pinned", recommendedVersion: "", latestVersion: "" },
-  [PI_H3_NODE_ID]: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.4.2", latestVersion: "1.4.2" },
+  [PI_H3_NODE_ID]: { versionMode: "release", recommendedVersion: "1.4.3", latestVersion: "1.4.3" },
   "spectrum-minimax-h3": { versionMode: "release", releaseSource: "github-release", recommendedVersion: SPECTRUM_RECOMMENDED_VERSION, latestVersion: SPECTRUM_RECOMMENDED_VERSION },
   "plaguekind-h3-sla": { versionMode: "release", releaseSource: "github-release", recommendedVersion: H3_SLA_ATTENTION_RECOMMENDED_VERSION, latestVersion: H3_SLA_ATTENTION_RECOMMENDED_VERSION },
   "comfyui-gguf-h3": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "26.11.16", latestVersion: "26.11.16" },
@@ -377,6 +377,8 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-MultiModal-Prompt-Nodes",
   aliases: ["comfyui-multimodal-prompt-nodes", "ComfyUI-MultiModal-Prompt-Nodes"],
   releaseSource: "github-release",
+  installRevision: "ec98dd78fd3a3eeeda893a98fcc4d3ff441ca19f",
+  installRevisionPolicy: "recommended",
   nodeTypes: ["VisionLLMNode"],
   minimumVersion: MULTIMODAL_PROMPT_NODES_MINIMUM_VERSION,
   runtimeRequirement: "可选节点：Qwen3.6/Qwen3.8 vision 与 Gemma Prompt Writer 共用固定的 JamePeng llama-cpp-python GPU 后端；Windows 使用预编译 wheel，不需要另装 CUDA Toolkit、Visual Studio 或 llama-server。普通增强使用 8K/≤2048，影视细节扩写按需使用 16K/≤3072，并提供不含正文的停止原因/token 诊断。支持 Python 3.10–3.14 和已登记的 CUDA 12/13 组合，安装后必须通过 CUDA 自检。",
@@ -431,6 +433,8 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-H3-Motion-Context",
   aliases: ["comfyui-h3-motion-context"],
   releaseSource: "github-release",
+  installRevision: "a2bc9596aa5f1783c8cb0a3b856fb941261aff89",
+  installRevisionPolicy: "recommended",
   nodeTypes: [
     "MiniMaxH3MotionContext",
     "MiniMaxH3MotionContextTrim",
@@ -440,8 +444,18 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   minimumVersion: H3_MOTION_CONTEXT_MINIMUM_VERSION,
   recommendedVersion: H3_MOTION_CONTEXT_RECOMMENDED_VERSION,
   latestVersion: H3_MOTION_CONTEXT_RECOMMENDED_VERSION,
-  runtimeRequirement: "v0.8.0 需要 ComfyUI 0.34.0+、Python 3.10+。旧核心请使用 v0.3.1。更新后重启 ComfyUI。",
+  runtimeRequirement: "v0.9.2 需要 ComfyUI 0.34.0+、Python 3.10+。旧核心请使用 v0.3.1。更新后重启 ComfyUI。",
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-08",
+    sourceUrl: "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.9.2",
+    note: "上游默认改为 masked。Studio 按在线节点接口显式传入 pinned，延续纯视频和已有 latent 的相同采样接线。旧节点不接收新增字段，显式自定义值优先。",
+    comfyUi: "0.47.0",
+    python: "3.12.11",
+    pytorch: "2.10.0+cu130",
+    commit: "a2bc9596aa5f1783c8cb0a3b856fb941261aff89",
+    workflowIds: ["minimax_h3_r2v_extend_api"],
+    checks: ["static", "object-info", "minimal-run"]
+  }, {
     verifiedAt: "2026-11-30",
     sourceUrl: "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.8.0",
     note: "按已注册 schema 补齐旧 API 图缺少的 hold、geiru_drop 和 sound_release，保留 pinned 接续、旧节点参数和时长。新版 Trim 默认校正接缝首帧。Masked Hold、Geiru Drop 和 Chain Upscale 未接入应用。",
@@ -745,6 +759,14 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   installRevision: PI_H3_NODE_REVISION,
   installRevisionPolicy: "recommended",
   nodeTypes: PI_H3_NODE_TYPES,
+  compatibilityEvidence: [{
+    verifiedAt: "2026-12-08",
+    sourceUrl: `https://github.com/Lakonik/ComfyUI-piFlow/blob/${PI_H3_NODE_REVISION}/README.md#changelog`,
+    note: "1.4.3 修复关闭 DynamicVRAM 时 DWD 的 dtype 兼容性。节点接口和 ComfyUI 0.45.0 下限与 1.4.2 一致，Studio 继续使用 pi-H3 1.0 配方。",
+    commit: PI_H3_NODE_REVISION,
+    workflowIds: ["minimax_h3_pi_dwd_api"],
+    checks: ["static"]
+  }],
   license: "Apache-2.0",
   required: false
 }, {

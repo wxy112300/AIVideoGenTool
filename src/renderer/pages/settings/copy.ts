@@ -15,6 +15,7 @@ type SettingsCopyKey =
   | "prompt.uncensored.off"
   | "prompt.uncensored.builtin"
   | "prompt.uncensored.community"
+  | "prompt.uncensored.qwen4Community"
   | "prompt.uncensoredHint"
   | "prompt.uncensoredUnsupported"
   | "prompt.reasoning"
@@ -392,6 +393,7 @@ const zhCN: SettingsCopyCatalog = {
   "prompt.uncensored.off": "关闭",
   "prompt.uncensored.builtin": "自带 · ESP",
   "prompt.uncensored.community": "社区 · sergqwer",
+  "prompt.uncensored.qwen4Community": "社区 · cxfcxf",
   "prompt.uncensoredHint": "原始权重不变；保存后下次增强生效。首次启用或更换向量会重载模型，去拒答效果因任务而异。",
   "prompt.uncensoredUnsupported": "当前模型不支持；偏好保留，兼容模型可继续使用。",
   "prompt.reasoning": "思考强度",
@@ -795,6 +797,7 @@ const zhTW: SettingsCopyCatalog = {
   "prompt.uncensored.off": "關閉",
   "prompt.uncensored.builtin": "自帶 · ESP",
   "prompt.uncensored.community": "社群 · sergqwer",
+  "prompt.uncensored.qwen4Community": "社群 · cxfcxf",
   "prompt.uncensoredHint": "原始權重不變；儲存後下次增強生效。首次啟用或更換向量會重載模型，去拒答效果因任務而異。",
   "prompt.uncensoredUnsupported": "目前模型不支援；保留偏好供相容模型使用。",
   "prompt.reasoning": "思考強度",
@@ -1160,6 +1163,7 @@ const enUS: SettingsCopyCatalog = {
   "prompt.uncensored.off": "Off",
   "prompt.uncensored.builtin": "Bundled · ESP",
   "prompt.uncensored.community": "Community · sergqwer",
+  "prompt.uncensored.qwen4Community": "Community · cxfcxf",
   "prompt.uncensoredHint": "Weights stay unchanged. Applies to the next enhancement after saving; first activation or changing vectors reloads the model. Results vary by task.",
   "prompt.uncensoredUnsupported": "Not supported by this model; the preference is retained for compatible models.",
   "strata.install.prepare": "Checking environment",

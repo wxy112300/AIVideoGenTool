@@ -88,10 +88,12 @@ describe("software update disk ownership", () => {
     await fs.mkdir(path.join(old, "models"), { recursive: true }); await fs.mkdir(current);
     await fs.writeFile(path.join(old, "models", "custom.gguf"), "user weight");
     await fs.writeFile(path.join(old, "settings.json"), '{"local":true}');
+    await fs.writeFile(path.join(old, "api_key.txt"), "fixture credential");
     await fs.writeFile(path.join(old, "__init__.py"), "old source");
     await preserveSoftwareUserData(old, current);
     expect(await fs.readFile(path.join(current, "models", "custom.gguf"), "utf8")).toBe("user weight");
     expect(await fs.readFile(path.join(current, "settings.json"), "utf8")).toContain("local");
+    expect(await fs.readFile(path.join(current, "api_key.txt"), "utf8")).toBe("fixture credential");
     await expect(fs.stat(path.join(current, "__init__.py"))).rejects.toMatchObject({ code: "ENOENT" });
     await fs.writeFile(path.join(current, "settings.json"), '{"new":true}');
     await expect(preserveSoftwareUserData(old, current)).rejects.toThrow("同名");

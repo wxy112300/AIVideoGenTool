@@ -1,9 +1,10 @@
 import type { EnhanceRequest, H3PromptMode, H3PromptPreset, Settings } from "../../../types.js";
+import { extractH3DialogueLocks } from "../../h3-dialogue.js";
 import { defaultH3PromptPresets, h3CorePromptPresetOrder } from "./content.js";
 import { continuumAllocationInstruction, continuumDirectorContract } from "./continuum.js";
 import { h3SnippetDefinitions } from "./snippets.js";
 import { h3PromptSkills, resolveH3SkillsByIds, selectH3PromptSkills } from "./skills.js";
-import { strataH3InstructionParts } from "./strata.js";
+import { strataH3InstructionParts, hasExplicitH3NoCutRequest } from "./strata.js";
 
 export interface H3LayerAuditIssue {
   layer: "layer1-qwen" | "layer2-h3";
@@ -532,14 +533,65 @@ export function auditH3Layer2Output(
       message: `Physically impossible barrier-clipping or teleport phrase '${clipMatch[0]}' found in MiniMax H3 prompt.`
     });
   }
-  const distantFaceMacroMatch = /(?:(?:deep\s+(?:upper\s+)?background|distant\s+(?:smiling\s+)?(?:giant\s+)?face|far\s+background)[^.!?\n]{0,160}\b(?:vertical\s+lip\s+lines|iris\s+fibers|wet\s+waterline|nostril\s+and\s+lip|vellus\s+hairs?)\b|\b(?:vertical\s+lip\s+lines|iris\s+fibers|wet\s+waterline|nostril\s+and\s+lip|vellus\s+hairs?)\b[^.!?\n]{0,160}(?:deep\s+(?:upper\s+)?background|distant\s+(?:smiling\s+)?(?:giant\s+)?face|far\s+background))/iu.exec(mainText);
-  if (distantFaceMacroMatch) {
+  const distantFaceMacroMatch = /(?:(?:deep\s+(?:upper\s+)?background|distant\s+(?:smiling\s+|laughing\s+)?(?:giant\s+)?face|far\s+background)[^.!?\n]{0,160}\b(?:vertical\s+lip\s+lines|iris\s+fibers|wet\s+waterline|nostril\s+and\s+lip|vellus\s+hairs?|peach\s+fuzz|subsurface\s+scattering)\b|\b(?:vertical\s+lip\s+lines|iris\s+fibers|wet\s+waterline|nostril\s+and\s+lip|vellus\s+hairs?)\b[^.!?\n]{0,160}(?:deep\s+(?:upper\s+)?background|distant\s+(?:smiling\s+|laughing\s+)?(?:giant\s+)?face|far\s+background))/iu.exec(mainText);
+  const isLowerExtremityMacroBrief = Boolean(
+    options.sourcePrompt
+    && /(?:\b(?:foot|feet|shoe|sock|sole|toes?|ankle|shin|calf|thigh|knee|floor|ground|plank)\b|脚|鞋|袜|小腿|大腿|地面|地板)/iu.test(options.sourcePrompt)
+    && !/\b(?:close[- ]?up\s+(?:of|on)\s+(?:her|his|giant(?:ess)?['’]?s?)\s+face|giant(?:ess)?['’]?s?\s+face\s+close[- ]?up)\b/iu.test(options.sourcePrompt)
+  );
+  const upperFrameGiantFaceMicroMatch = isLowerExtremityMacroBrief
+    ? /(?:(?:giant(?:ess)?(?:'s|\s+woman(?:'s)?|\s+girl(?:'s)?)?\s+(?:smiling\s+|laughing\s+)?face|upper\s+frame|lit\s+cheek(?:\s+edge)?)[^.!?\n]{0,160}\b(?:peach\s+fuzz|vellus\s+hairs?|subsurface\s+scattering|skin\s+pores|vertical\s+lip\s+lines|iris\s+fibers|wet\s+waterline)\b|\b(?:peach\s+fuzz|vellus\s+hairs?|subsurface\s+scattering|skin\s+pores)\b[^.!?\n]{0,160}(?:lit\s+cheek(?:\s+edge)?|giant(?:ess)?(?:'s|\s+woman(?:'s)?|\s+girl(?:'s)?)?\s+(?:smiling\s+|laughing\s+)?face))/iu.exec(mainText)
+    : null;
+  if (distantFaceMacroMatch || upperFrameGiantFaceMicroMatch) {
     issues.push({
       layer: "layer2-h3",
       code: "l2-distant-face-macro-hallucination",
       scope: mainField,
-      message: "Micro facial detail (lip lines / iris / nostril / vellus hair) was applied to a distant background face outside the lens focal plane."
+      message: "Micro facial detail (peach fuzz / cheek subsurface scattering / pores / lip lines / iris) was applied to a distant upper-background face outside the foreground focal plane—which forces MiniMax H3 to collapse the giant's head down beside her foot. Keep macro skin/fabric detail strictly on huge foreground surfaces beside the lens and keep any distant giant face brief and soft-focus."
     });
+  }
+  if (options.sourcePrompt) {
+    const wantsScaleLowerExtremity = /(?:\b(?:giant(?:ess)?|tiny|shrunk(?:en)?|miniature)\b|巨人|女巨人|巨娘|小人|缩小|微缩)/iu.test(options.sourcePrompt)
+      && /(?:\b(?:foot|feet|shoe|sock|sole|toes?|ankle|shin|calf|floor|ground|plank)\b|脚|鞋|袜|小腿|地面|地板)/iu.test(options.sourcePrompt);
+    const giantAskedToBendOrBreathe = /(?:\b(?:lean(?:s|ing)?\s+(?:in|down|close|closer|forward)|bend(?:s|ing)?\s+(?:down|over|low|close)|stoop(?:s|ing)?|crouch(?:es|ing)?|kneel(?:s|ing)?|lower(?:s|ing)?\s+(?:her|his)\s+(?:head|face)|face\s+(?:close\s+to|near|beside)\s+(?:her|his)?\s*(?:foot|shoe|floor|ground)|blow(?:s|ing)?|breath(?:ing|e|es)?)\b|弯腰|俯身|蹲下|跪下|凑近|把脸凑|脸贴近|吹气|呼气|呼吸)/iu.test(options.sourcePrompt);
+    if (wantsScaleLowerExtremity && !giantAskedToBendOrBreathe) {
+      const contortionMatch = /(?:\bgiant(?:ess)?(?:\s+woman|\s+girl)?\s+(?:leans?\s+(?:in|down|closer|close|forward)|bends?\s+(?:down|low|closer|forward)|lowers?\s+(?:her|his)\s+(?:head|face)\s+(?:down|close|closer|toward))|\b(?:warm|hot|humid)\s+breath\s+(?:rolling|washing|sweeping|drifting|blowing|fogging)\s+(?:across|over|onto)\s+(?:the\s+)?(?:lens|camera|plank|floor|ground|her|him)\b)/iu.exec(mainText);
+      if (contortionMatch) {
+        issues.push({
+          layer: "layer2-h3",
+          code: "l2-giant-face-foot-contortion",
+          scope: mainField,
+          message: `Unrequested giant leaning/bending or warm-breath-across-lens phrase ('${contortionMatch[0]}') in a low foot/floor macro shot causes MiniMax H3 to fold the giant's head impossibly next to her foot. Remove it and preserve her upright seated/standing skeletal distance with her head high and far back in the distant upper background.`
+        });
+      }
+    }
+    const briefHasSpeechIntent = extractH3DialogueLocks(options.sourcePrompt).length > 0
+      || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|speech|whispers?|shouts?|yells?|sings?|singing|lyrics|voiceover|narrat(?:e|es|ing|ion))\b|说|说道|开口|对白|对话|台词|喊|唱|歌词|旁白)/iu.test(options.sourcePrompt);
+    if (!briefHasSpeechIntent && /<d>\s*\[[^\]]+\]/iu.test(mainText)) {
+      issues.push({
+        layer: "layer2-h3",
+        code: "l2-invented-unrequested-dialogue",
+        scope: mainField,
+        message: "Spoken dialogue (<d>...</d>) was invented even though the user brief contained zero dialogue. Remove all invented spoken lines, <d> tags, and 'says:'/'voice' clauses."
+      });
+    }
+  }
+  const sockedContextPattern = /(?:\b(?:socks?|socked|stockings?|tights|pantyhose|knee[- ]?highs?|thigh[- ]?highs?)\b|袜子?|棉袜|白袜|黑袜|丝袜|裤袜)/iu;
+  const sockRemovalOrBareBriefPattern = /(?:\b(?:barefoot|bare\s+(?:foot|feet|sole|soles|toes?)|(?:take|taking|takes|pull|pulling|pulls|peel|peeling|peels|slip|slipping|slips|strip|stripping|remove|removing|removes)\s+(?:off\s+)?(?:her|his|their|the\s+)?(?:socks?|stockings?|tights|pantyhose)|(?:socks?|stockings?|tights|pantyhose)\s+(?:off|removed|pulled\s+off|peeled\s+off))\b|赤脚|光脚|裸足|(?:脱|脱下|脱掉|褪下|拉下|扯下)[^。！？；;\n]{0,8}(?:袜子?|丝袜|裤袜|棉袜))/iu;
+  const sockActive = (Boolean(options.sourcePrompt) && sockedContextPattern.test(options.sourcePrompt!))
+    || sockedContextPattern.test(mainText);
+  const sockRemovalRequested = Boolean(options.sourcePrompt && sockRemovalOrBareBriefPattern.test(options.sourcePrompt))
+    || /\b(?:pull(?:s|ing)?|peel(?:s|ing)?|slip(?:s|ping)?|strip(?:s|ping)?|tak(?:e|es|ing)|remov(?:e|es|ing))\s+(?:off\s+)?(?:her|his|their|the\s+)?(?:socks?|stockings?|tights|pantyhose)\b/iu.test(mainText);
+  if (sockActive && !sockRemovalRequested) {
+    const bareFootLeakMatch = /\b(?:bare\s+(?:foot|feet|sole|soles|toes?)|barefoot|dermal\s+ridges?|toenails?|releasing\s+warm\s+skin|exposing\s+bare\s+(?:skin|foot|feet|toes?)|five\s+(?:natural\s+|bare\s+)?toes|toes?\s+(?:in\s+slow\s+deliberate\s+)?(?:spread(?:ing)?|splay(?:ing)?))\b/iu.exec(mainText);
+    if (bareFootLeakMatch) {
+      issues.push({
+        layer: "layer2-h3",
+        code: "l2-sock-erasure-bare-foot-leak",
+        scope: mainField,
+        message: `Bare-foot/exposed-skin token ('${bareFootLeakMatch[0]}') appeared in a socked/stockinged foot scene without any sock removal requested—this causes MiniMax H3 to erase/dissolve the socks mid-clip. Replace with intact sock/stocking fabric wording ('socked foot', 'taut ribbed knit', 'toes flexing gently inside the fabric toe-cap').`
+      });
+    }
   }
 
   // 4. Section hygiene
@@ -560,6 +612,19 @@ export function auditH3Layer2Output(
         scope: mainField,
         message: `Single-take request produced ${shotCount} [Shot N] markers inside ${mainField}.`
       });
+    }
+    if (hasExplicitH3NoCutRequest(options.sourcePrompt)) {
+      const hiddenCutMatch = /\b(?:the\s+camera\s+cuts?\s+to|cuts?\s+to\s+(?:a|an|the)\s+(?:close[- ]?up|medium|wide|reverse|overhead|low[- ]?angle)|hard\s+cut\s+to|jump\s+cut\s+to)\b/iu.exec(mainText);
+      const afterOpener = mainText.slice(Math.min(mainText.length, 200));
+      const midBodyCutMention = /\b(?:never\s+cutting|no\s+(?:editorial\s+)?cuts?|without\s+(?:any\s+)?cuts?)\b/iu.exec(afterOpener);
+      if (hiddenCutMatch || midBodyCutMention) {
+        issues.push({
+          layer: "layer2-h3",
+          code: "l2-anti-cut-midbody-trigger",
+          scope: mainField,
+          message: `Mid-body cut phrasing ('${(hiddenCutMatch ?? midBodyCutMention)![0]}') appeared inside an explicit no-cut single take (re-triggers H3's cut attention). Keep 'with no cuts' ONCE at the opening of [Shot 1] and express all mid-shot transitions strictly via continuous physical camera movement.`
+        });
+      }
     }
   }
   if (soundMatch) {
@@ -642,6 +707,8 @@ export function sanitizeH3Layer2MechanicalSlips(
   const mainHeaderPattern = new RegExp(`(${mainField}:\\s*)([\\s\\S]*?)(?=\\noverall_soundscape:|$)`, "i");
   const soundHeaderPattern = /(overall_soundscape:\s*)([\s\S]*?)(?=\nnon_diegetic_music:|$)/i;
 
+  const explicitNoCut = !options.allowMultiShot && hasExplicitH3NoCutRequest(options.sourcePrompt);
+
   let next = output;
   next = next.replace(mainHeaderPattern, (_full, head: string, body: string) => {
     let cleaned = body
@@ -649,9 +716,17 @@ export function sanitizeH3Layer2MechanicalSlips(
       .replace(/\bas a high-level presence(?:\s+only)?\b/giu, "in soft out-of-focus background")
       .replace(/\bthe tiny viewpoint\b/giu, "the low close-up lens")
       .replace(/\bstands already planted\b/giu, "stands firmly planted")
+      .replace(/\bbare socked foot\b/giu, "socked foot")
       .replace(/\b(?:a\s+)?(?:tiny|smaller?|little|miniature)\s+figure\b/giu, (match) =>
         /^a\s+/iu.test(match) ? "a scaled-down adult" : "scaled-down adult"
       );
+    if (explicitNoCut) {
+      // Strip mid-body ', never cutting,' / ', without cutting,' slips (which re-trigger H3's cut attention)
+      // and collapse hard paragraph breaks before inline timestamp phrases inside single-take [Shot 1].
+      cleaned = cleaned
+        .replace(/,\s*(?:never\s+cutting|without\s+(?:ever\s+)?cutting)(?=[,.;:\s]|$)/giu, "")
+        .replace(/\r?\n+(?=(?:At\s+)?\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*s\b)/giu, " ");
+    }
     // Clean any double spaces left behind without touching intentional newlines.
     cleaned = cleaned.replace(/[ \t]{2,}/gu, " ");
     return `${head}${cleaned}`;
@@ -683,9 +758,13 @@ const severeH3Layer2RepairCodes = new Set<string>([
   "l2-negative-channel-leak",
   "l2-impossible-shortcut-clipping",
   "l2-distant-face-macro-hallucination",
+  "l2-giant-face-foot-contortion",
+  "l2-invented-unrequested-dialogue",
+  "l2-sock-erasure-bare-foot-leak",
   "l2-enclosed-offscreen-eyes",
   "l2-main-missing-shot1-start",
   "l2-unexpected-multi-shot",
+  "l2-anti-cut-midbody-trigger",
   "l2-cross-character-age-bleed",
   "l2-tiny-token-chibi-spam",
   "l2-unrequested-floating-drop"

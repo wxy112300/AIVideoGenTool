@@ -72,7 +72,7 @@ describe("Strata uncensored integrity and compatibility", () => {
     const community = { ...STRATA_COMMUNITY_VECTOR, filename: path.join(dir, STRATA_COMMUNITY_VECTOR.relativePath) };
     verify.mockResolvedValueOnce(community);
     const switched = await prepareStrataLaunch({ strataInstallDirectory: dir, strataPort: 43127, strataUncensoredMode: "community" }, config);
-    expect(verify).toHaveBeenLastCalledWith(dir, "community", expect.any(Function));
+    expect(verify).toHaveBeenLastCalledWith(dir, "community", expect.any(Function), activeModelId);
     const communityOverlay = JSON.parse(await fs.readFile(switched.temporaryConfig!, "utf8"));
     expect(communityOverlay.args).toEqual(expect.arrayContaining([`${community.filename}:1.0`, "--control-vector-layer-range", "8", "33"]));
     expect(communityOverlay.args.join(" ")).not.toContain(vector.filename);
@@ -112,7 +112,7 @@ describe("Strata mode requests and facts", () => {
       await service.load();
       const verify = vi.spyOn(vectorTools, "verifyStrataControlVector").mockResolvedValueOnce({ ...descriptor, filename: "fixture.gguf" });
       await expect(service.hasVerifiedControlVector(mode)).resolves.toBe(true);
-      expect(verify).toHaveBeenCalledWith(dir, mode, expect.any(Function));
+      expect(verify).toHaveBeenCalledWith(dir, mode, expect.any(Function), modelId);
       const base = { modelId, messages: [{ role: "user" as const, content: "ordinary scene" }], maxTokens: 100, temperature: .7 };
       for (const uncensored of [true, false, true]) {
         expect(await service.chat({ ...base, uncensored, uncensoredMode: uncensored ? mode : "off" })).toBe("final");

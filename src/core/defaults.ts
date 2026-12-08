@@ -102,6 +102,7 @@ export function createDefaultSettings(): Settings {
     strataPort: STRATA_DEFAULT_PORT,
     strataUncensored: false,
     strataUncensoredMode: "off",
+    strataQwen4Community: false,
     strataReasoningEffort: "medium",
     promptLlamaServerPath: "",
     promptLlamaPort: 8091,

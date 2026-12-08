@@ -748,7 +748,7 @@ export function renderHistoryDetailPage(
   const elapsed = hasContinuumRun ? performanceStats?.durationSeconds ?? NaN :
     version.startedAt ? (Date.parse(version.createdAt) - Date.parse(version.startedAt)) / 1000 : NaN;
   const elapsedSeconds = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
-  const availableTags = historyPromptTagSuggestions(historyFrequentTagNames(viewModel.state.history, viewModel.state.imageHistory, "video"), executionPrompt, options.uiLocale);
+  const availableTags = historyPromptTagSuggestions(historyFrequentTagNames(viewModel.state.history, viewModel.state.imageHistory, "video"), executionPrompt);
   const videoEditAction = (variant: "primary" | "secondary") => retiredModel ? "" : `<button class="${variant} button-with-icon" data-edit-history="${asset.id}" aria-label="${options.t(uiKeys.history.page.adjustInCreate)}" title="${options.t(uiKeys.history.page.adjustInCreate)}">${options.icon("sliders-horizontal")}${options.t(uiKeys.history.page.adjustInCreate)}</button>`;
   const videoContinueAction = (
     variant: "primary" | "secondary" | "ghost",
@@ -962,7 +962,7 @@ export function renderImageHistoryDetailPage(
   const elapsedSeconds = version.performanceStats?.durationSeconds ?? (version.startedAt
     ? Math.max(0, (Date.parse(version.createdAt) - Date.parse(version.startedAt)) / 1000)
     : null);
-  const availableTags = historyPromptTagSuggestions(historyFrequentTagNames(viewModel.state.history, viewModel.state.imageHistory, "image"), version.prompt, options.uiLocale);
+  const availableTags = historyPromptTagSuggestions(historyFrequentTagNames(viewModel.state.history, viewModel.state.imageHistory, "image"), version.prompt);
   const filePath = version.file.absolutePath ?? "";
   const generationSummary = options.imageHistoryGenerationSummary(version);
   const imageStartVideoAction = (variant: "primary" | "secondary") => `<button class="${variant} button-with-icon" data-image-continue-video-project="${options.escapeHtml(project.id)}" data-image-continue-video-version="${options.escapeHtml(version.id)}">${options.icon("video")}${options.t(uiKeys.history.page.startVideo)}</button>`;

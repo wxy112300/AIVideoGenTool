@@ -2,7 +2,8 @@ import { modelLibrariesFromForm } from "./model-libraries";
 import type { H3PromptPreset, ImagePromptPreset, Settings } from "../../../types";
 import { imageOutputCountMax } from "../../../core/image-workflow";
 import { LAN_BROWSER_DEFAULT_PORT } from "../../../core/lan-browser";
-import { normalizeStrataUncensoredMode, strataUncensoredMode } from "../../../core/strata-uncensored";
+import { normalizeStrataUncensoredMode } from "../../../core/strata-uncensored";
+import { isStrataQwen4 } from "../../../core/catalog/models/strata-qwen4";
 import { normalizeStrataReasoningEffort } from "../../../core/strata-reasoning";
 import { modelDownloadSource, modelDownloadSources } from "../../../core/download-url";
 
@@ -50,7 +51,10 @@ export function readSettingsFromForm(
       base.h3AutoPromptSeedInstructions[h3AutoPromptSeedId] ?? ""
     );
   }
-  const uncensoredMode = normalizeStrataUncensoredMode(value("strata-uncensored", strataUncensoredMode(base)));
+  // The select still belongs to the previously rendered model during a model change event.
+  const projection = document.querySelector<HTMLSelectElement>("#strata-uncensored");
+  const qwen4Projection = isStrataQwen4(projection?.dataset?.model);
+  const uncensoredMode = normalizeStrataUncensoredMode(qwen4Projection || projection?.disabled ? base.strataUncensoredMode : projection?.value ?? base.strataUncensoredMode, base.strataUncensored);
   return {
     appearance: base.appearance,
     lanBrowserEnabled: checked("lan-browser-enabled", base.lanBrowserEnabled ?? false),
@@ -72,6 +76,7 @@ export function readSettingsFromForm(
     strataPort: Number(value("strata-port", String(base.strataPort))),
     strataUncensored: uncensoredMode !== "off",
     strataUncensoredMode: uncensoredMode,
+    strataQwen4Community: qwen4Projection ? projection?.value === "community" : base.strataQwen4Community,
     strataReasoningEffort: normalizeStrataReasoningEffort(value("strata-reasoning-effort", base.strataReasoningEffort)),
     promptLlamaServerPath: value("prompt-llama-server-path", base.promptLlamaServerPath),
     promptLlamaPort: base.promptLlamaPort,

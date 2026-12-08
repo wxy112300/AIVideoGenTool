@@ -2,7 +2,7 @@ import type { EnhanceRequest, H3PromptMode, H3PromptPreset, Settings } from "../
 import { h3DurationPlan, h3ExplicitConstraintSummary, h3PromptSectionSkeleton } from "../../h3-prompt.js";
 import { h3AutoPromptInstruction, h3PromptModeForRequest, h3ShotPolicyForRequest, h3TimelineDurationForRequest,
   isH3NativeStateContinuationRequest, isH3ReferenceAutoPrompt } from "../../h3-auto-prompter.js";
-import { h3ContentLockInstruction } from "../../h3-dialogue.js";
+import { extractH3DialogueLocks, extractH3VisibleTextLocks, h3ContentLockInstruction } from "../../h3-dialogue.js";
 import { h3PromptPresetForMode, h3PromptPresetTextForRequest } from "./index.js";
 import { h3LoraPromptInstruction } from "./loras.js";
 import {
@@ -17,6 +17,12 @@ import { parsePromptAnnotations, promptAnnotationInstruction } from "../../promp
 import { formatStrataZoomCropCatalog } from "../../strata-vision-crop.js";
 
 import { countPromptWords } from "../../prompt-count.js";
+
+const explicitNoCutRequestPattern = /(?:\b(?:no\s+(?:editorial\s+)?cuts?|without\s+(?:any\s+)?(?:editorial\s+)?cuts?|never\s+cut(?:s|ting)?|zero\s+cuts?|unbroken\s+(?:single\s+)?(?:take|shot)|one\s+continuous\s+(?:unbroken\s+)?(?:take|shot|camera\s+shot)|single\s+(?:continuous\s+)?(?:unbroken\s+)?(?:take|shot)|one[- ]take|single[- ]take)\b|一镜到底|禁止切镜|不切镜|不要切镜|别切镜|无切镜|单镜头连续|不断镜)/iu;
+
+export function hasExplicitH3NoCutRequest(text: string | undefined): boolean {
+  return Boolean(text && explicitNoCutRequestPattern.test(text));
+}
 
 /** Grounded cinematic prose range for Strata (Qwen 3.8 Flash Next): rich execution detail without filler. */
 export function strataH3WordGuidance(
@@ -131,12 +137,15 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
   const lazyCatalogBlock = unloadedSkillIds.length ? formatH3SkillCatalogForLazyLoad(activeSkillIds, false) : "";
   const zoomCatalogBlock = hasReferenceMedia ? formatStrataZoomCropCatalog(attachedImageCount) : "";
 
+  const explicitNoCut = shotPolicy !== "allow-multiple" && hasExplicitH3NoCutRequest(`${source}\n${context}`);
   const wordRange = strataH3WordGuidance(mode, duration, preset, source);
   const detailedExpansionRule = preset === "detailed-cinematic"
-    ? " Develop EVERY user-requested beat into rich, full-bodied cinematic execution—anticipation, balance and weight transfer, limb/footwork mechanics, surface/skin/fabric response, subtle reaction, smooth continuous camera travel, and causally synced sound—NEVER compress into a short summary."
+    ? " Develop EVERY user-requested beat into rich, full-bodied cinematic execution—anticipation, balance and weight transfer, limb/footwork mechanics, surface/skin/fabric response, subtle reaction, smooth continuous physical camera travel, and causally synced sound—NEVER compress into a short summary. Spend word budget deepening the continuous physical process of the user's core actions (linking beats smoothly with 'as'/'while' instead of jump words like 'then'/'suddenly') rather than cramming extra invented sub-events that overload the pace or leave dead air."
     : "";
   const timestampGuidance = preset === "detailed-cinematic" || duration >= 7
-    ? ` Mark chronological phase progression clearly with explicit increasing timestamps spanning 0.00s through key action transitions to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (e.g. 0.00–2.50s / 2.50–6.00s / 6.00–${duration.toFixed(2)}s or 'At 2.5s ...'), while keeping motion continuous.`
+    ? explicitNoCut
+      ? ` Mark chronological phase progression clearly with explicit increasing inline timestamps spanning 0.00s through key action transitions to ${duration.toFixed(2)}s inside ONE unbroken [Shot 1] paragraph (e.g. 'from 0.00–2.50s ... as at 2.50–6.00s ... settling by ${duration.toFixed(2)}s')—never split [Shot 1] into separate newline paragraphs at timestamps.`
+      : ` Mark chronological phase progression clearly with explicit increasing timestamps spanning 0.00s through key action transitions to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (e.g. 0.00–2.50s / 2.50–6.00s / 6.00–${duration.toFixed(2)}s or 'At 2.5s ...'), while keeping motion continuous.`
     : "";
   const densityLine = language === "en"
     ? `TARGET LENGTH & TIMELINE PROGRESSION (must follow): write ~${wordRange.min}–${wordRange.max} rich grounded English words in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance} Spend >=80% on active motion, contact, camera, and sound.`
@@ -158,13 +167,15 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     [
       "CORE H3 RULES:",
       "- Casual intent & action semantics: preserve every requested subject, actor→action→target, verb meaning, repetition, timing, and late camera trajectory (e.g. entry + orbit). Silently fix draft typos/slips ('dogging'→'dodging', 'setting'→'sitting', inverted role slips) and merge repeated camera starts. Never generalize named body parts, weaken repeated motion into one hold, cover bare skin with invented clothes, or replace subject travel with camera-only motion.",
-      "- Framing & natural camera grammar: match shot size to visible body range; write lowercase natural prose (motion + amplitude + speed, e.g. 'the camera pushes in slowly', 'glides in a smooth 180-degree horizontal arc shot', 'tracks steadily alongside', 'tilts gently upward') with ONE primary trajectory per phase."
+      "- Framing & physical camera continuity: keep every framing evolution in continuous physical camera movement along ONE primary trajectory (never stack 3–4 switching camera verbs or jump between conflicting shot-size labels like 'wide shot' → 'close-up'); write lowercase natural prose (motion + amplitude + speed, e.g. 'the camera pushes in slowly', 'glides in a smooth 180-degree horizontal arc shot', 'tracks steadily alongside', 'tilts gently upward')."
     ].join("\n")
   ].join("\n\n");
 
   const shotPolicyLine = shotPolicy === "allow-multiple"
     ? "- Multi-shot structure: keep requested cuts using `[Shot 1]` (untimed) then `[Shot 2] At 00:SS.mmm, ...` with strictly increasing local timestamps."
-    : "- Strict single-take lock: write `[Shot 1]` ONCE at the start of the timeline, open with an unbroken single-take phrase ('In one continuous unbroken shot...'), and connect all reframing smoothly along one track so H3 never invents a hard cut.";
+    : explicitNoCut
+      ? "- Strict single-take anti-cut lock (user explicitly requested no cuts): write `[Shot 1]` ONCE, open `[Shot 1]` directly with ONE concise lock phrase ('In one continuous unbroken camera shot with no cuts from first frame to last, ...'), keep the entire `[Shot 1]` as ONE unbroken flowing paragraph with inline timestamps (never newline-separated shot blocks), drive all reframing through ONE smooth physical camera trajectory, and NEVER repeat 'never cutting', 'no cuts', or 'cuts to' in the middle or end of the body."
+      : "- Strict single-take lock: write `[Shot 1]` ONCE at the start of the timeline, open with an unbroken single-take phrase ('In one continuous unbroken shot...'), and connect all reframing smoothly along one continuous physical camera path so H3 never invents a hard cut.";
 
   // Dynamic per-request contract & matched skills placed AFTER image(s) in the user turn
   // so [Static System + Image(s)] stays KV-cached and Qwen Hybrid/IQ3_XXS gets recency focus.
@@ -202,7 +213,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     ? [
         "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—NEVER print in the final answer):",
         "1. INTENT: subjects, verbs, camera path, dialogue/sound, ending.",
-        "2. IMAGE GROUND TRUTH & 3D PHYSICAL SUPPORT GRAPH: framing, style & chirality (facing camera: anatomical RIGHT = screen-left, LEFT = screen-right; check big-toe inner edge; prefer 'on screen-left/right'); map WHO rests on WHAT (Subject A exact Frame-0 lying/seated/standing pose & 2-leg/2-arm map—if macro hides head/torso, never put A in background; Subject B: use any starting location/landmark stated in the brief as your #1 visual search anchor, `ZOOM_CROP` there if tiny, lock grounded contact at 0.00s + exact physical height ratio vs nearest small landmark; route any trailing macro-texture snippets to physically large giant/floor surfaces, never tiny limbs).",
+        "2. IMAGE GROUND TRUTH & 3D PHYSICAL SUPPORT GRAPH: framing, style & chirality (facing camera: anatomical RIGHT = screen-left, LEFT = screen-right; check big-toe inner edge; prefer 'on screen-left/right'); map WHO rests on WHAT and exact garment/footwear coverage (Subject A exact Frame-0 lying/seated/standing pose, 2-leg/2-arm map, and bare vs socked/stockinged vs shod state—if wearing socks/stockings in `<Picture 1>`, keep that fabric explicitly attached to every foot/toe beat with zero bare-foot/dermal-ridge tokens; Subject B: use any starting location/landmark stated in the brief as your #1 visual search anchor, `ZOOM_CROP` there if tiny, lock grounded contact at 0.00s + exact physical height ratio vs nearest small landmark; route trailing macro-texture snippets strictly to huge exposed foreground surfaces, never tiny limbs or covered socks).",
         `3. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): if facing opposes travel, foot-pivot → 90° profile → 180° turn BEFORE stepping; clear barriers physically; pace Beat 1 → Beat 2 → Beat 3.`,
         "4. CHECKLIST: 1 `[Shot 1]`? 1 definite handle/person (zero clones)? grounded Frame 0? enclosed cavities viewport-only (zero off-screen eyes/looks/face or post-entry teeth/second opening)? zero negative/toy/'figure'/meta leaks? pure ambient `overall_soundscape:`?"
       ].join("\n")
@@ -213,12 +224,18 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
         "3. CHECKLIST: 1 `[Shot 1]`? passable route? enclosed cavities viewport-only (zero off-screen eyes/looks/face or post-entry teeth)? zero toy/'figure'/negative/meta leaks? pure ambient `overall_soundscape:`?"
       ].join("\n");
 
+  const hasRequestedDialogueOrText = extractH3DialogueLocks(source).length > 0
+    || extractH3VisibleTextLocks(source).length > 0
+    || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|speech|whispers?|shouts?|yells?|sings?|singing|lyrics|voiceover|narrat(?:e|es|ing|ion))\b|说|说道|开口|对白|对话|台词|喊|唱|歌词|旁白)/iu.test(`${source}\n${context}`);
+
   const task = [
     worksheet,
     densityLine,
     `FINAL TASK: Write ONLY the final ${duration.toFixed(2)}-second ${mode} H3 prompt starting with the exact required alignment/field skeleton.`,
     h3PromptOutputLanguageInstruction(request, { uiLocale: settings.uiLocale, promptLanguage: language }),
-    "Keep dialogue, lyrics, and visible text verbatim in their original language (English language tag inside `<d>[Chinese] ...</d>`)."
+    hasRequestedDialogueOrText
+      ? "Keep dialogue, lyrics, and visible text verbatim in their original language (English language tag inside `<d>[Chinese] ...</d>`)."
+      : "NO DIALOGUE REQUESTED: Do NOT invent any spoken lines, `<d>...</d>` tags, or `says:` clauses anywhere in the output."
   ].filter(Boolean).join("\n");
 
   return { systemContract, dynamicRules, contract, sourceData, task, activeSkillIds, unloadedSkillIds, skillContext };

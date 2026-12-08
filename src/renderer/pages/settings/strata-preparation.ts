@@ -62,7 +62,7 @@ export function renderStrataPreparationPanel(
   const current = strataRuntimeMatchesSettings(settings, status) ? status : undefined;
   const installed = isStrataRuntimeInstalled(settings, current);
   const needsUpdate = installed && ((current?.installedVersion && compareReleaseVersions(current.installedVersion, STRATA_VERSION) < 0)
-    || current?.deepSeekEnginePresent === false);
+    || current?.deepSeekEnginePresent === false || current?.qwen4EnginePresent === false || current?.qwen4CommunityVectorPresent === false);
   const icon = operation.icon || (() => "");
   const progress = strataProgressPresentation(settings.uiLocale, operation.progress, operation.cancelling);
   return `<article class="panel custom-node-card settings-node-item settings-runtime-card ${installed && !needsUpdate ? "available" : "warning"}" data-strata-preparation="runtime" data-install-state="${operation.installing ? "processing" : "idle"}">

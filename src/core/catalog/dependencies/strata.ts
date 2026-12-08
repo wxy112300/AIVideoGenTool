@@ -1,19 +1,23 @@
 /** Fixed preparation baseline, not an executable ComfyUI node. */
 export const STRATA_REPOSITORY = "Niko1221/Strata";
-export const STRATA_VERSION = "0.2.23";
-export const STRATA_REVISION = "4560d03793482ef367294cfbd86a4df8d5679e72";
+export const STRATA_VERSION = "0.2.29";
+export const STRATA_REVISION = "3f72fa282604d2405e00a73c928c5076bc0c0df0";
+const STRATA_028_REVISION = "e654c31512de7dce66cd767c210ffb28d8e26fb9";
+const STRATA_PREVIOUS_REVISION = "4560d03793482ef367294cfbd86a4df8d5679e72";
 export const STRATA_DEFAULT_PORT = 43127;
 export const STRATA_SOURCE_URL = `https://github.com/Niko1221/Strata/archive/${STRATA_REVISION}.zip`;
-/** App/source and native engine are independently versioned upstream. */
-export const STRATA_ENGINE_RELEASE = "0.2.23";
-export const STRATA_ENGINE_VERSION = "0.1.70";
+/** The 0.2.29 feed keeps Flash-Next on the CUDA engine published with 0.2.25. */
+export const STRATA_ENGINE_RELEASE = "0.2.25";
+export const STRATA_ENGINE_VERSION = "0.1.73";
 export const STRATA_ENGINE_URL = `https://github.com/Niko1221/Strata/releases/download/v${STRATA_ENGINE_RELEASE}/strata-engine-${STRATA_ENGINE_VERSION}-windows-x86_64-cuda-cuda13.tar.gz`;
-export const STRATA_ENGINE_SHA256 = "b8a45d1c495af4ff37fe7a1db530646214ffee80a99145aefd856f2d9cfd6757";
-export const STRATA_ENGINE_BYTES = 494708298;
-export const STRATA_ENGINE_MANIFEST_SHA256 = "2354706e2df7fffc7a24293971d54da9fd8dac8871bd13e527db4de5d30e22a4";
+export const STRATA_ENGINE_SHA256 = "565f9ef08481ea807edc19f9ea6f9b30356758089c0eb2bf6265e84c3379b186";
+export const STRATA_ENGINE_BYTES = 513439435;
+export const STRATA_ENGINE_MANIFEST_SHA256 = "1ad0f33dbd81979715213d12f189ea67ec01c59887d0d1e73fa2a1c8f50d7f0e";
 /** Recognize older receipts until a verified update replaces and cleans their software. */
 export const STRATA_RELEASES = [
   { version: STRATA_VERSION, revision: STRATA_REVISION, engineSha256: STRATA_ENGINE_SHA256, bundledLibraries: true, separateDeepSeekSource: true, standaloneQuantLibrary: false, sourceDirectory: "terminal", deviceVram: true },
+  { version: "0.2.28", revision: STRATA_028_REVISION, engineSha256: STRATA_ENGINE_SHA256, bundledLibraries: true, separateDeepSeekSource: true, standaloneQuantLibrary: false, sourceDirectory: "terminal", deviceVram: true },
+  { version: "0.2.23", revision: STRATA_PREVIOUS_REVISION, engineSha256: "b8a45d1c495af4ff37fe7a1db530646214ffee80a99145aefd856f2d9cfd6757", bundledLibraries: true, separateDeepSeekSource: true, standaloneQuantLibrary: false, sourceDirectory: "terminal", deviceVram: true },
   { version: "0.2.22", revision: "b28ca95e3e6847f2d5e317994f253b66716deeaa", engineSha256: "2da49e49c72fa845c33513ba674b5c6735c35a713b66d0305dd793011e0c59d3", bundledLibraries: true, separateDeepSeekSource: true, standaloneQuantLibrary: false, sourceDirectory: "terminal", deviceVram: true },
   { version: "0.2.20", revision: "a34979fc94f3d126b9bb8210f4ad311345688b52", engineSha256: "d0fa583e60aaf1d256926b6ea9889ff3ce42a98dbf56f2b556703a76b65e0a64", bundledLibraries: true, separateDeepSeekSource: true, standaloneQuantLibrary: false, sourceDirectory: "terminal", deviceVram: true, hcTensorCoreGuard: true },
   { version: "0.2.17", revision: "12d491da4a6904eb49aaa6f2f63ec4b1a17582e3", engineSha256: "fc9864851a3f76855f25ba5f5ff1eb42d46c3c6ed45c22534dc9910f20d9dc0f", bundledLibraries: true, separateDeepSeekSource: true, standaloneQuantLibrary: false, sourceDirectory: "terminal", deviceVram: true },
@@ -29,7 +33,7 @@ export const STRATA_RELEASES = [
   { version: "0.2.10", revision: "ffa80d73133ea5c548aefe57889a16e8085a938f", engineSha256: "5336671c55bc1b819d076104608522147227001d1711378f35ea5d524bc866ec", bundledLibraries: true }
 ] as const;
 /** Audited native v3/v4 pack layout; not a blanket acceptance of arbitrary source revisions. */
-export const STRATA_COMPATIBLE_PACK_REVISIONS = [STRATA_REVISION, "b28ca95e3e6847f2d5e317994f253b66716deeaa", "a34979fc94f3d126b9bb8210f4ad311345688b52", "12d491da4a6904eb49aaa6f2f63ec4b1a17582e3", "c77572806996349b49995e4f98d41b5294d36a21", "d2f096475817d4666c364c820b0ca830f751cfc5", "146df3c468739147f520ac3816de806f71232571", "c3b3f5035506f3e966f1b4b7b188aeaabae92f1d", "ffa80d73133ea5c548aefe57889a16e8085a938f", "c62d5e3a15b40ea51c96aae9e8d36928965f53ab", "46c152a1310f77cd2f0ce2c7cd213962df14fe83", "477ac13cbe8e582c20484871ce459d20d82df09d"] as const;
+export const STRATA_COMPATIBLE_PACK_REVISIONS = [STRATA_REVISION, STRATA_028_REVISION, STRATA_PREVIOUS_REVISION, "b28ca95e3e6847f2d5e317994f253b66716deeaa", "a34979fc94f3d126b9bb8210f4ad311345688b52", "12d491da4a6904eb49aaa6f2f63ec4b1a17582e3", "c77572806996349b49995e4f98d41b5294d36a21", "d2f096475817d4666c364c820b0ca830f751cfc5", "146df3c468739147f520ac3816de806f71232571", "c3b3f5035506f3e966f1b4b7b188aeaabae92f1d", "ffa80d73133ea5c548aefe57889a16e8085a938f", "c62d5e3a15b40ea51c96aae9e8d36928965f53ab", "46c152a1310f77cd2f0ce2c7cd213962df14fe83", "477ac13cbe8e582c20484871ce459d20d82df09d"] as const;
 export const STRATA_EXPERT_PROFILE = "data/expert-profile.bin";
 /** setup.py's exact parser source; MTP tools require this checkout, not a random pip gguf. */
 export const STRATA_LLAMA_REVISION = "3cf03257f219afbe7334045ff7c6a06ac68c627d";

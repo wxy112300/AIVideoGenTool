@@ -1,6 +1,7 @@
 import type { CatalogModelComponent, CatalogModelEntry } from "../types.js";
 import { entry } from "./catalog-helpers.js";
 import { strataDeepSeekEntries } from "./strata-deepseek.js";
+import { isStrataQwen4, STRATA_QWEN4_MODEL_ID, STRATA_QWEN4_REPOSITORY, STRATA_QWEN4_REVISION } from "./strata-qwen4.js";
 import { STRATA_MODEL_REPOSITORY, STRATA_MODEL_REVISION } from "../dependencies/strata.js";
 
 export const QWEN_FLASH_NEXT_MODEL_DIRECTORY = "Qwen3.8-Flash-Next-GSQ-RCO-GGUF";
@@ -19,6 +20,7 @@ export const STRATA_Q4_MODEL = {
   ] as const
 };
 export function strataModelGeometry(modelId: string) {
+  if (isStrataQwen4(modelId)) return { shardCount: 2, revision: STRATA_QWEN4_REVISION, compatBf16: true };
   return modelId === STRATA_Q4_MODEL_ID
     ? { shardCount: 4, revision: STRATA_Q4_MODEL.revision, compatBf16: true }
     : { shardCount: 2, revision: STRATA_MODEL_REVISION, compatBf16: false };
@@ -120,3 +122,29 @@ strataModelEntries.push(entry({
 }));
 
 strataModelEntries.push(...strataDeepSeekEntries);
+
+const qwen4Name = "Qwen4-35B-A3B · Strata · UD-Q4_K_XL";
+const qwen4Assets = [
+  ["Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", "UD-Q4_K_XL", 24719106144, "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8"],
+  ["Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", "UD-Q4_K_XL", 11520258240, "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"],
+  ["mmproj-BF16.gguf", "", 902822144, "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"]
+] as const;
+strataModelEntries.push(entry({
+  id: STRATA_QWEN4_MODEL_ID, family: "strata-qwen4", category: "prompt",
+  adapterId: "strata", order: 7, inputModes: ["image"],
+  scan: {
+    managedBy: "strata", integrated: true, productGate: "open",
+    vram: "RTX 4090 24GB · CUDA 13 / driver 580+",
+    components: qwen4Assets.map(([filename, directory, bytes, sha256]) =>
+      asset(filename, directory, bytes, sha256, STRATA_QWEN4_REPOSITORY, STRATA_QWEN4_REVISION))
+  }
+}, {
+  name: qwen4Name, badge: "Strata · Unsloth Q4",
+  description: "多模态提示词模型，支持图片理解和四档思考。"
+}, {
+  name: qwen4Name, badge: "Strata · Unsloth Q4",
+  description: "Multimodal prompt model with image understanding and four reasoning levels."
+}, {
+  name: qwen4Name, badge: "Strata · Unsloth Q4",
+  description: "多模態提示詞模型，支援圖片理解與四檔思考。"
+}));

@@ -1340,6 +1340,7 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
     const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), "aivideo-multimodal-preflight-"));
     temporaryDirectories.push(comfyRoot);
     const processCalls: string[][] = [];
+    const revision = "ec98dd78fd3a3eeeda893a98fcc4d3ff441ca19f";
     const runtime: DependencyInstallerRuntime = {
       downloadEnvironment: () => ({ ...process.env }),
       proxyLogLabel: () => "",
@@ -1372,6 +1373,7 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
           ].join("\n"));
           return "clone complete";
         }
+        if (args.includes("rev-parse")) return revision;
         if (args[0] === "-c") {
           const probeCount = processCalls.filter((call) => call[0] === "-c").length;
           return JSON.stringify({
@@ -1395,10 +1397,12 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
     );
 
     expect(result.ok, `${result.message}\n${result.log ?? ""}`).toBe(true);
+    expect(processCalls).toContainEqual(expect.arrayContaining(["fetch", "origin", revision]));
+    expect(processCalls).toContainEqual(expect.arrayContaining(["checkout", "--detach", revision]));
     expect(processCalls.some((args) => args.includes("nvcc"))).toBe(false);
     expect(processCalls.some((args) => args.some((arg) => arg.includes("git+https://github.com/JamePeng"))))
       .toBe(false);
-    expect(processCalls.some((args) => args.some((arg) => arg.includes("v0.4.9-cu128-win-20261201"))))
+    expect(processCalls.some((args) => args.some((arg) => arg.includes("v0.4.10-cu128-win-20261205"))))
       .toBe(process.platform === "win32");
     expect(result.log).toContain("共用的 JamePeng llama-cpp-python 后端");
   });

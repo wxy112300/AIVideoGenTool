@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { scanStrataPreparation } from "./strata-preparation.js";
 import { strataPreparationProfiles, strataProfileModelRoot } from "../../src/core/strata-preparation.js";
+import { isStrataQwen4 } from "../../src/core/catalog/models/strata-qwen4.js";
 import { supportsStrataUncensored } from "../../src/core/strata-uncensored.js";
 import { strataDerivedDataDirectory, validatePreparedStrataRuntime } from "./strata-model-preparation.js";
 import { readStrataResources } from "./strata-resources.js";
@@ -77,7 +78,7 @@ export async function agentDoctor(preferences: AgentPreferences, directory = age
   return { node: { path: process.execPath, version: process.versions.node, available: atLeastVersion(process.versions.node, "22.15.0") },
     claude, ccSwitch: { path: cc, version: ccVersion, available: Boolean(cc && ccVersion), identity: cc ? `CC Switch ${ccVersion || "版本未知"}` : "未在常见位置发现；不代表未安装" },
     strata: { ...scan.status, modelDirectory: strataProfileModelRoot(scan.status.modelDirectory, preferences.modelId) },
-    models: scan.profiles.map((profile) => ({ id: profile.id, name: profile.name, available: profile.available, uncensoredSupported: supportsStrataUncensored(profile.id),
+    models: scan.profiles.filter(profile => !isStrataQwen4(profile.id)).map((profile) => ({ id: profile.id, name: profile.name, available: profile.available, uncensoredSupported: supportsStrataUncensored(profile.id),
       components: profile.components.map((c) => ({ label: c.label, found: c.found, optional: c.optional, expected: c.expected })) })),
     pack, resources, ports: { strataPortBusy, guiPortBusy }, git, python,
     cloud: await inspectAgentSoftware(software), npm, npmIssue,

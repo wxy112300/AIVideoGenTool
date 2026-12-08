@@ -16,7 +16,8 @@ import { depthAnythingBuiltinMetadataFile, DEPTH_ANYTHING_V2_SMALL_METADATA_RELA
 import { konohamaruSoftwareCacheRoots } from "./konohamaru-runtime.js";
 import { STRATA_ENGINE_FILES, STRATA_LLAMA_REVISION } from "../../src/core/catalog/dependencies/strata.js";
 import { DLSS5_NODE_ID, DLSS5_RETIRED_DESKTOP_ASSET } from "../../src/core/catalog/dependencies/dlss5.js";
-import { strataVectorForMode } from "../../src/core/strata-uncensored.js";
+import { strataVectorForMode, STRATA_QWEN4_COMMUNITY_VECTOR } from "../../src/core/strata-uncensored.js";
+import { qwen4EngineFiles } from "./strata-qwen4-engine.js";
 import { agentDirectory } from "./strata-agent-settings.js";
 import { agentSoftwareCopyTargets } from "./strata-agent-software.js";
 import { assertSharedPackagesIdle } from "./strata-agent-npm.js";
@@ -107,7 +108,7 @@ export async function assertDisposableSoftwareCopy(candidate: Candidate, t: Tran
         }
       }
       if (strataSource && tracked.has(name) && /^data\/(?:draft_vocab(?:_(?:en|fr|cyrillic))?|expert-profile(?:-(?:coder|sycl))?)\.bin$/u.test(name)) continue;
-      if (candidate.vectors && [strataVectorForMode("builtin").relativePath, strataVectorForMode("community").relativePath, "data/lvs-control-vectors/NOTICE.txt"].includes(name)) continue;
+      if (candidate.vectors && [strataVectorForMode("builtin").relativePath, strataVectorForMode("community").relativePath, STRATA_QWEN4_COMMUNITY_VECTOR.relativePath, "data/lvs-control-vectors/NOTICE.txt"].includes(name)) continue;
       if (tracked.has(name) && /\.(?:png|jpe?g|webp|gif|mp4|mov|wav|mp3|flac)$/iu.test(name)) continue;
       if (/\.(?:gguf|safetensors|ckpt|pt|pth|onnx|bin|sqlite3?|db|mp4|mov|wav|mp3|flac)$/iu.test(name)) throw new Error(t(uiKeys.softwareCache.protectedData, { path: filename }));
       if (tracked.has(name) || candidate.package) continue;
@@ -147,7 +148,8 @@ export function createManagedSoftwareCache(options: Options): AppSoftwareCache {
       if ([selected, automatic, managedStrataDirectory()].some(current => identity(current) === identity(filename))) continue;
       if (/^(?:v\d+\.\d+\.\d+(?:\.\d+)?-[a-f0-9]{8}|runtime)(?:\.(?:backup|failed)-\d+)?$/iu.test(entry.name) && await strataManagedReceipt(filename, false)) {
         if (!haveCurrent && !/\.(?:backup|failed)-\d+$/u.test(entry.name)) continue;
-        await add(strataRoot, filename, await smallText(path.join(filename, "lvs-strata-install.json"), t), { git: true, vectors: true, owned: new Set(STRATA_ENGINE_FILES) });
+        const qwen4 = (await qwen4EngineFiles(filename) ?? []).map(file => `engine-qwen4/${file}`);
+        await add(strataRoot, filename, await smallText(path.join(filename, "lvs-strata-install.json"), t), { git: true, vectors: true, owned: new Set([...STRATA_ENGINE_FILES, ...qwen4]) });
       } else if (/^\.install-[a-z0-9]+$/iu.test(entry.name)) {
         const marker = await smallText(path.join(filename, "lvs-strata-stage.json"), t).catch(() => "{}");
         try { if (JSON.parse(marker).owner === "local-video-studio" || await sourceMatches(filename, "https://github.com/Niko1221/Strata", t)) await add(strataRoot, filename, marker, { git: true, vectors: true, owned: new Set(STRATA_ENGINE_FILES) }); }

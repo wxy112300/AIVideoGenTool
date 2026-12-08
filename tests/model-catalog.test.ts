@@ -61,7 +61,8 @@ describe("model catalog", () => {
       { id: "strata/qwen3.8-flash-next-iq3_xxs", integrated: true },
       { id: "strata/qwen3.8-flash-next-iq2_xs", integrated: true },
       { id: "strata/qwen3.8-flash-next-ud-q4_k_xl", integrated: true },
-      { id: "strata/deepseek-v4.1-flash-1017-uncensored-iq2_xxs", integrated: true }
+      { id: "strata/deepseek-v4.1-flash-1017-uncensored-iq2_xxs", integrated: true },
+      { id: "strata/qwen4-35b-a3b-ud-q4_k_xl", integrated: true }
     ]);
     expect(modelCatalog.list("image").map((entry) => entry.definition.id)).toEqual([
       "qwen-image-2-1",

@@ -147,7 +147,7 @@ export function promptModelStatus(
       detail: `${t(uiKeys.status.promptIncomplete, { missing: missing ? `：${t(uiKeys.status.promptMissing, { missing })}` : "" })}`
     };
   }
-  if (isStrataPromptModel(settings.promptModelId) && !strataModelSoftwareReady(settings.promptModelId, environmentScan.strataPreparation)) {
+  if (isStrataPromptModel(settings.promptModelId) && !strataModelSoftwareReady(settings.promptModelId, environmentScan.strataPreparation, settings.strataQwen4Community)) {
     return { ready: false, detail: t(uiKeys.status.promptStrataMissingSoftware),
       ...(isStrataDeepSeek(settings.promptModelId) ? { recoveryHint: t(uiKeys.status.promptStrataMissingSoftware) } : {}) };
   }

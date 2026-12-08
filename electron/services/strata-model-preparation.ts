@@ -10,6 +10,8 @@ import type { Settings } from "../../src/types.js";
 import { STRATA_REVISION, STRATA_RELEASES, STRATA_COMPATIBLE_PACK_REVISIONS, strataBundledLibrariesForRevision, STRATA_EXPERT_PROFILE } from "../../src/core/catalog/dependencies/strata.js";
 import { strataModelGeometry } from "../../src/core/catalog/models/strata.js";
 import { isStrataDeepSeek } from "../../src/core/catalog/models/strata-deepseek.js";
+import { isStrataQwen4 } from "../../src/core/catalog/models/strata-qwen4.js";
+import { hasQwen4Engine, qwen4EngineDirectory } from "./strata-qwen4-engine.js";
 import { findPreparedDeepSeekRuntime, prepareDeepSeekRuntime, validatePreparedDeepSeekRuntime } from "./strata-deepseek-preparation.js";
 import { validStrataPort } from "../../src/core/strata-preparation.js";
 import { containsPath, isManagedStrataPath, managedStrataDirectory, physicalPath, resolvedStrataDirectory, strataManagedReceipt, strataInstalledRelease, strataSourceDirectory } from "./strata-installation.js";
@@ -78,6 +80,23 @@ export function buildStrataRuntimeConfig(input: {
   const geometry = strataModelGeometry(input.modelId);
   if (!validStrataPort(input.port) || input.shards.length !== geometry.shardCount || !input.shards.includes(input.pleShard)) throw new Error(t(uiKeys.strataPreparation.invalidShards));
   const { policy } = input;
+  if (isStrataQwen4(input.modelId)) {
+    if (input.pleShard !== input.shards[1] || input.mtpDirectory) throw new Error(t(uiKeys.strataPreparation.invalidShards));
+    const engine = qwen4EngineDirectory(input.installDirectory);
+    const trunk = path.join(input.packDirectory, "trunk40.gguf");
+    return {
+      exe: path.join(engine, "strata.exe"), cwd: input.installDirectory,
+      arch: "qwen4exp_q4_lite", drafting: "off", reasoning_effort: "off", engine_silence_s: 0,
+      args: ["--pack", input.packDirectory, "--native", trunk, "--native-dense-gguf", trunk, "--ple-gguf", input.pleShard,
+        "--expert-profile", path.join(input.packDirectory, "expert-profile-40x256.bin"),
+        "--expert-cache", "auto", "--prefill", "4096", "--vram-reserve-mib", "512", "--kv", "int8",
+        "--vision", "--spec", "2", "--max-context", String(policy.maxContext)],
+      log: path.join(input.packDirectory, "engine.log"),
+      tokenizer: path.join(input.packDirectory, "tokenizer"), model_name: input.modelId,
+      lib_dirs: [engine], port: input.port, host: "127.0.0.1", lazy_load: true,
+      vision: { exe: path.join(engine, "strata-vision.exe"), mmproj: input.projector, model: trunk, gpu: false, max_tokens: policy.visionTokens }
+    };
+  }
   return {
     exe: path.join(input.installDirectory, "engine", "strata.exe"), cwd: input.installDirectory,
     args: ["--pack", input.packDirectory, "--native", input.shards[0], "--ple-gguf", input.pleShard,
@@ -118,7 +137,8 @@ const pleInspection = [
 export const strataRequiredPackFiles = ["native_experts.txt", "index.txt", "dense.bin", "tokenizer/vocab.json", "tokenizer/merges.txt",
   "tokenizer/token_type.json", "tokenizer/tokenizer.json", "tokenizer/chat_template.jinja"];
 const requiredPackFiles = (modelId = "") => [...strataRequiredPackFiles,
-  ...(strataModelGeometry(modelId).compatBf16 ? ["conversions.json", "compat-bf16.json"] : [])];
+  ...(strataModelGeometry(modelId).compatBf16 ? ["conversions.json", "compat-bf16.json"] : []),
+  ...(isStrataQwen4(modelId) ? ["trunk40.gguf", "expert-profile-40x256.bin"] : [])];
 const preparing = new Set<string>();
 
 export function strataDerivedDataDirectory(): string {
@@ -147,7 +167,7 @@ export async function findPreparedStrataRuntime(
   const scan = await scanStrataPreparation(settings, undefined, options.resolvedModelDirectory);
   const profile = scan.profiles.find((item) => item.id === modelId);
   const geometry = strataModelGeometry(modelId);
-  if (!scan.status.managedInstalled || !profile?.available) return null;
+  if (!scan.status.managedInstalled || (isStrataQwen4(modelId) && !scan.status.qwen4EnginePresent) || !profile?.available) return null;
   const data = options.dataDirectory ?? strataDerivedDataDirectory();
   const entries = await fs.readdir(data, { withFileTypes: true }).catch(() => []);
   for (const entry of entries.filter((entry) => entry.isDirectory() && !entry.isSymbolicLink()).slice(-1000).reverse()) {
@@ -197,10 +217,12 @@ export async function validatePreparedStrataRuntime(
   const receipt = JSON.parse(await fs.readFile(path.join(packDirectory, "lvs-strata-model.json"), "utf8"));
   if (isStrataDeepSeek(receipt.modelId)) return validatePreparedDeepSeekRuntime(configPath, installDirectory, t);
   const config = JSON.parse(await fs.readFile(configPath, "utf8"));
+  const qwen4 = isStrataQwen4(receipt.modelId);
+  if (qwen4 && !await hasQwen4Engine(installDirectory)) throw new Error(t(uiKeys.strataPreparation.dependencyMissing, { file: qwen4EngineDirectory(installDirectory) }));
   const geometry = strataModelGeometry(receipt.modelId);
   const installedRevision = strataInstalledRelease(installDirectory)?.revision ?? STRATA_REVISION;
   const revisionChanged = receipt.sourceRevision !== installedRevision;
-  const compatibleRevision = options.upgradeLegacyConfig === true && installedRevision === STRATA_REVISION
+  const compatibleRevision = !qwen4 && options.upgradeLegacyConfig === true && installedRevision === STRATA_REVISION
     && STRATA_COMPATIBLE_PACK_REVISIONS.some(revision => revision === receipt.sourceRevision);
   if (receipt.owner !== "local-video-studio" || receipt.schema !== 1 || (revisionChanged && !compatibleRevision)
     || receipt.modelRevision !== geometry.revision || !receipt.preparedAt || (receipt.mtp !== false && (!receipt.mtp || typeof receipt.mtp !== "object"))
@@ -287,6 +309,8 @@ async function validatePackFiles(directory: string, modelId = "", t: Translate =
     || !Array.isArray(types) || types.length !== Object.keys(vocab).length || tokenizer.vocab_size !== types.length) throw new Error(t(uiKeys.strataPreparation.tokenizerIncomplete));
   const ids = Object.values(vocab);
   const merges = (await fs.readFile(path.join(directory, "tokenizer/merges.txt"), "utf8")).trimEnd().split(/\r?\n/u);
+  if (isStrataQwen4(modelId) && (tokenizer.pre !== "qwen4" || types.length !== 248320))
+    throw new Error(t(uiKeys.strataPreparation.tokenizerInvalid));
   if (new Set(ids).size !== ids.length || !ids.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id >= 0 && id < ids.length)
     || !types.every((type) => Number.isInteger(type)) || !merges.every((merge) => merge.split(" ").length === 2)) throw new Error(t(uiKeys.strataPreparation.tokenizerInvalid));
 }
@@ -312,16 +336,18 @@ export async function prepareStrataModelRuntime(
     const scan = await scanStrataPreparation(settings, runtime.inspect, options.resolvedModelDirectory);
     const profile = scan.profiles.find((candidate) => candidate.id === modelId);
     const geometry = strataModelGeometry(modelId);
+    const qwen4 = isStrataQwen4(modelId);
     if (!profile) throw new Error(t(uiKeys.strataPreparation.unsupported));
-    if (!scan.status.managedInstalled || !scan.status.sourcePresent || !scan.status.enginePresent || !await strataManagedReceipt(install)) throw new Error(t(uiKeys.strataPreparation.installIncomplete));
+    if (!scan.status.managedInstalled || !scan.status.sourcePresent || !(qwen4 ? scan.status.qwen4EnginePresent : scan.status.enginePresent) || !await strataManagedReceipt(install)) throw new Error(t(uiKeys.strataPreparation.installIncomplete));
     if (!profile.available) throw new Error(t(uiKeys.strataPreparation.modelsMissing));
     const shardDirectories = new Set(profile.components.slice(0, geometry.shardCount).map(component => path.resolve(path.dirname(component.matches[0]))));
     if (shardDirectories.size !== 1) throw new Error(t(uiKeys.strataPreparation.shardDirectories));
     const python = path.join(install, ".venv", "Scripts", "python.exe");
     const source = strataSourceDirectory(install);
     const libs = strataRuntimeLibraries(install);
-    for (const filename of [python, ...["iq_pack.py", "strata_tokenizer.py", "gguf_reader.py"].map((name) => path.join(source, "tools", name)),
-      ...libs.files.map((name) => path.join(libs.directory, name))]) {
+    const tools = ["iq_pack.py", "strata_tokenizer.py", "gguf_reader.py", ...(qwen4 ? ["qwen4_split_gguf.py"] : [])];
+    for (const filename of [python, ...tools.map((name) => path.join(source, "tools", name)),
+      ...(qwen4 ? [] : libs.files.map((name) => path.join(libs.directory, name)))]) {
       if (!(await fs.stat(filename).catch(() => null))?.isFile()) throw new Error(t(uiKeys.strataPreparation.dependencyMissing, { file: filename }));
     }
     const data = path.resolve(runtime.dataDirectory ?? strataDerivedDataDirectory());
@@ -355,15 +381,22 @@ export async function prepareStrataModelRuntime(
     const run = (args: string[], timeoutMs: number) => runtime.run(python, ["-B", ...args], { cwd: install, timeoutMs, signal, onLog, uiLocale: settings.uiLocale });
     check();
     const header = JSON.parse(await run(["-c", pleInspection, source, ...shards], 120_000));
-    if (!Number.isInteger(header.pleShard) || header.pleShard < 0 || header.pleShard >= geometry.shardCount) throw new Error(t(uiKeys.strataPreparation.pleFailed));
+    if (!Number.isInteger(header.pleShard) || header.pleShard < 0 || header.pleShard >= geometry.shardCount || (qwen4 && header.pleShard !== 1)) throw new Error(t(uiKeys.strataPreparation.pleFailed));
     check();
     if (await physicalPath(data) !== actualData) throw new Error(t(uiKeys.strataPreparation.directoryChanged));
     await fs.mkdir(data, { recursive: true });
-    output = await fs.mkdtemp(path.join(data, `qwen-flash-next-${modelId.split("-").at(-1)}-`));
+    output = await fs.mkdtemp(path.join(data, `${qwen4 ? "qwen4" : "qwen-flash-next"}-${modelId.split("-").at(-1)}-`));
     onLog?.(t(uiKeys.strataPreparation.preparingPack, { path: output }));
     onLog?.(t(uiKeys.strataPreparation.modelPreparing, { model: modelId, count: geometry.shardCount, compat: String(geometry.compatBf16) }));
-    await run([path.join(source, "tools", "iq_pack.py"), "--gguf", shards[0], "--out", output,
-      ...(geometry.compatBf16 ? ["--compat-bf16"] : [])], 600_000);
+    let native = shards[0];
+    if (qwen4) {
+      native = path.join(output, "trunk40.gguf");
+      await run([path.join(source, "tools", "qwen4_split_gguf.py"), "--gguf", shards[0], "--out", native], 1_800_000);
+      await run(["-c", "import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]); from strata_control.qwen4_family import write_uniform_profile; write_uniform_profile(Path(sys.argv[2]))",
+        source, path.join(output, "expert-profile-40x256.bin")], 120_000);
+    }
+    await run([path.join(source, "tools", "iq_pack.py"), "--gguf", native, "--out", output,
+      ...(geometry.compatBf16 ? ["--compat-bf16"] : [])], qwen4 ? 1_800_000 : 600_000);
     check();
     await validatePackFiles(output, modelId, t);
     for (const asset of assets) {

@@ -509,6 +509,7 @@ export interface Settings {
   /** Legacy compatibility mirror; mode is authoritative. */
   strataUncensored: boolean;
   strataUncensoredMode: import("./core/strata-uncensored.js").StrataUncensoredMode;
+  strataQwen4Community?: boolean;
   /** Per-enhancement effort, not part of the model's resident launch identity. */
   strataReasoningEffort: import("./core/strata-reasoning.js").StrataReasoningEffort;
   promptLlamaServerPath: string;
@@ -2174,6 +2175,8 @@ export interface StrataPreparationStatus {
   sourcePresent: boolean;
   enginePresent: boolean;
   deepSeekEnginePresent?: boolean;
+  qwen4EnginePresent?: boolean;
+  qwen4CommunityVectorPresent?: boolean;
   scannedAt: string;
 }
 

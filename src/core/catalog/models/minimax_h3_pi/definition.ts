@@ -13,7 +13,7 @@ export const PI_H3_MODEL_ID = "minimax_h3_pi";
 export const PI_H3_WORKFLOW_FILENAME = "minimax_h3_pi_dwd_api.json";
 export const PI_H3_MINIMUM_COMFY_VERSION = "0.45.0";
 export const PI_H3_NODE_ID = "comfyui-piflow";
-export const PI_H3_NODE_REVISION = "e0ca46f7a7dcd080d8ab1d759719e8bc046617f0";
+export const PI_H3_NODE_REVISION = "f259c78d494b16536626617104383ec0d88c0960";
 export const PI_H3_NODE_TYPES = ["Load LakonLab Adapter", "pi-Flow Scheduler", "DWD Decode"] as const;
 
 const adapterRevision = "4a864589b0fac3d14768f932c930c4dcf1a17b56";

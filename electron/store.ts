@@ -831,6 +831,7 @@ export class JsonStore implements StateRepository {
         savedSettings.strataPort !== this.state.settings.strataPort ||
         savedSettings.strataUncensored !== this.state.settings.strataUncensored ||
         savedSettings.strataUncensoredMode !== this.state.settings.strataUncensoredMode ||
+        savedSettings.strataQwen4Community !== this.state.settings.strataQwen4Community ||
         savedQueueLifecycle !== "idle" ||
         typeof saved.queueStartedAt === "string" ||
         typeof (saved as { queueLifecycleStartedAt?: unknown }).queueLifecycleStartedAt === "string" ||

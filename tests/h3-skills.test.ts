@@ -910,4 +910,235 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(html).toContain('<span class="create-rich-say">(S1)</span>');
     expect(html).toContain('<span class="create-rich-say">&lt;d&gt;[Chinese] 走吧&lt;/d&gt;</span>');
   });
+
+  it("prevents giant face-to-foot contortion, distant cheek macro, laughing closed-lip leak, and unrequested dialogue on scale foot briefs", async () => {
+    const {
+      auditH3Layer2Output,
+      filterSevereH3Layer2RepairIssues,
+      sanitizeH3Layer2MechanicalSlips
+    } = await import("../src/core/prompts/h3/layer-audit.js");
+    const settings = createDefaultState().settings;
+    const realBrief = [
+      "Camera fly close to the tiny girl(note: a real life scaled down human adult girl, age 18, NOT figure, NOT toy, keep her size unchanged), Camera fly close to an extremely low angle close to the tiny girl meanwhile we can see giant girl's face and foot. The giant girl is taking off her shoes and putting her foot on the ground near tiny girl and almost stepping on the tiny girl. The giant girl is laughing and looking at the tiny girl. The tiny girl is climbing up on giant girl's foot(sock). The giant girl is laughing and looking at the tiny girl.",
+      "Live-action photographic texture with unretouched natural skin pores, delicate peach fuzz, subtle subsurface scattering, visible interlocking fabric weave with fine stray fibers, grounded contact shadows, and soft directional light with gradual highlight roll-off.",
+      "Extreme macro surface realism focused strictly on what sits closest to the lens: crisp natural skin topography (visible fine pores, organic creases, delicate peach fuzz, subtle subsurface scattering along lit edges) and tactile foreground fabric weave or moisture detail strictly on in-focus surfaces, with soft directional light and gradual specular roll-off.",
+      "Ultra-low-angle wide-macro probe lens skimming close to the surface, keeping the foreground subject sharp with deep readable environmental depth behind.",
+      "non_diegetic_music: N/A"
+    ].join("\n");
+
+    const parts = strataH3InstructionParts({
+      prompt: realBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 15,
+      imagePaths: ["porch.png"]
+    }, settings, "", "en");
+
+    // Layer 1: non_diegetic_music: N/A must NOT falsely trigger dialogue-audio or bait Chinese <d> dialogue
+    expect(parts.activeSkillIds).not.toContain("dialogue-audio");
+    expect(parts.task).toContain("NO DIALOGUE REQUESTED");
+    expect(parts.task).not.toContain("<d>[Chinese]");
+    // Layer 1: laughing brief must NOT trigger Silent lip stillness
+    expect(parts.contract).not.toContain("Silent lip stillness & gaze-target lock");
+    // Layer 1: skeletal column separation & anti-contortion rules must be present
+    expect(parts.contract).toContain("full human skeletal chain between her foreground foot and her distant head");
+    expect(parts.contract).toContain("NEVER invent 'leans closer'");
+
+    // Layer 2: catches all 3 severe defects from the real broken output
+    const brokenOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken shot, at 1.80–4.20s the camera stays low beside her bare socked foot while keeping the giant woman's face visible in the upper frame, smiling broadly with warm subsurface scattering along the lit cheek edge and peach fuzz catching the sidelight. The giant woman says: <d>[Chinese] 哎呀，别怕。</d> At 4.20–8.60s the giant woman leans closer, looking down while warm breath rolling across the lens surrounds the climb.",
+      "overall_soundscape:",
+      "Soft wooden porch ambience and gentle distant laughter.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+
+    const sanitized = sanitizeH3Layer2MechanicalSlips(brokenOutput, { mode: "I2VA", sourcePrompt: realBrief });
+    expect(sanitized).toContain("socked foot");
+    expect(sanitized).not.toContain("bare socked foot");
+
+    const brokenAudit = auditH3Layer2Output(sanitized, { mode: "I2VA", sourcePrompt: realBrief });
+    expect(brokenAudit.passed).toBe(false);
+    const severeCodes = filterSevereH3Layer2RepairIssues(brokenAudit.issues).map((i) => i.code);
+    expect(severeCodes).toEqual(expect.arrayContaining([
+      "l2-distant-face-macro-hallucination",
+      "l2-giant-face-foot-contortion",
+      "l2-invented-unrequested-dialogue"
+    ]));
+
+    // Clean anatomically sound version passes with zero issues
+    const cleanOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken shot opening from <Picture 1>'s real framing, at 0.00–2.40s the wide-macro lens glides smoothly forward and downward along the sunlit wooden porch plank toward the scaled-down adult woman (realistic 7.5-to-8-head adult proportions, grounded contact shadows on the weathered grain) while the giant woman's hand reaches down from her upright seated posture to slip off her black loafer, setting it aside and revealing her white ribbed sock. At 2.40–7.50s the giant woman lowers her colossal white-socked foot onto the plank beside the scaled-down adult woman—interlocking ribbed knit weave, stray cotton fibers, and deep shadow looming inches from the lens in a close near-step—while far above her upright seated knees and torso in the soft upper background, the giant woman gazes downward laughing softly. At 7.50–15.08s the scaled-down adult woman braces her palms into the warm ribbed knit weave and climbs steadily up onto the giant instep as the lens tracks smoothly along the climb, keeping the foreground sock fibers and timber grain sharp with deep readable porch depth behind.",
+      "overall_soundscape:",
+      "Crisp micro footsteps on wood grain, leather creaks, deep low-frequency foot placement thud, soft cotton knit rustle, and distant warm laughter in quiet daylight room ambience.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const cleanAudit = auditH3Layer2Output(cleanOutput, { mode: "I2VA", sourcePrompt: realBrief });
+    expect(cleanAudit.issues).toEqual([]);
+    expect(cleanAudit.passed).toBe(true);
+
+    // Explicit user request to bend down and speak must NOT trigger false positives
+    const explicitBendAndSpeak = "Tiny woman stands near giant woman's foot; giant woman bends down close to look at her and says \"Watch out!\".";
+    const explicitOutput = [
+      "integrated_multimodal_description:",
+      "[Shot 1] The giant woman bends down closer toward the floor and says (S1): <d>[English] Watch out!</d>.",
+      "overall_soundscape:",
+      "Quiet wooden room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const explicitAudit = auditH3Layer2Output(explicitOutput, { mode: "T2VA", sourcePrompt: explicitBendAndSpeak });
+    expect(explicitAudit.issues.map((i) => i.code)).not.toEqual(expect.arrayContaining([
+      "l2-giant-face-foot-contortion",
+      "l2-invented-unrequested-dialogue"
+    ]));
+  });
+
+  it("prevents sock erasure in both Layer-1 rules and Layer-2 audit when foot/toes appear on a socked character", async () => {
+    const {
+      auditH3Layer2Output,
+      filterSevereH3Layer2RepairIssues
+    } = await import("../src/core/prompts/h3/layer-audit.js");
+    const settings = createDefaultState().settings;
+
+    // Case A: brief explicitly mentions sock + foot/toes -> sock-locked rule & socked example (never bare foot example)
+    const sockedBrief = "Giant girl lowers her white-socked foot down beside the tiny woman and wiggles her toes.";
+    const sockedParts = strataH3InstructionParts({
+      prompt: sockedBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["socked.png"]
+    }, settings, "", "en");
+    expect(sockedParts.contract).toContain("socked/stockinged anti-erasure lock");
+    expect(sockedParts.contract).toContain("Example (socked giant foot descent)");
+    expect(sockedParts.contract).not.toContain("Example (giant foot descent): Unbroken ground-level wide-macro as an expanding shadow sweeps oak planks under a descending giant bare foot");
+
+    // Case B: brief only mentions foot/toes (sock only visible in <Picture 1>) -> Layer-1 checks <Picture 1> footwear first
+    const implicitSockBrief = "Camera moves low near tiny woman beside giant girl's foot and toes.";
+    const implicitParts = strataH3InstructionParts({
+      prompt: implicitSockBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["socked.png"]
+    }, settings, "", "en");
+    expect(implicitParts.contract).toContain("IF the feet wear socks/stockings/tights in `<Picture 1>`");
+    expect(implicitParts.task).toContain("bare vs socked/stockinged vs shod");
+
+    // Layer-2 catches bare-foot/skin drift EVEN when brief never wrote 'sock' (only <Picture 1> -> prompt mentioned white ribbed socks first)
+    const driftedOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Opening from <Picture 1>, the giant woman wears white ribbed socks beside the scaled-down adult woman. At 3.00–6.00s she slips off her shoe, releasing warm skin into the daylight as dermal ridges press the plank and her toes spread wide.",
+      "overall_soundscape:",
+      "Soft wooden porch ambience.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const driftedAudit = auditH3Layer2Output(driftedOutput, { mode: "I2VA", sourcePrompt: implicitSockBrief });
+    expect(driftedAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(driftedAudit.issues).map((i) => i.code)).toContain("l2-sock-erasure-bare-foot-leak");
+
+    // Explicit sock removal must NOT be flagged
+    const removalBrief = "Giant girl pulls off her white sock to show her bare foot beside the tiny woman.";
+    const removalOutput = [
+      "integrated_multimodal_description:",
+      "[Shot 1] The giant woman pulls off her white sock, revealing her bare foot and natural dermal ridges.",
+      "overall_soundscape:",
+      "Soft fabric rustle.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const removalAudit = auditH3Layer2Output(removalOutput, { mode: "T2VA", sourcePrompt: removalBrief });
+    expect(removalAudit.issues.map((i) => i.code)).not.toContain("l2-sock-erasure-bare-foot-leak");
+  });
+
+  it("activates the single-take anti-cut lock only on explicit anti-cut requests while keeping timestamps, physical camera motion, and paced action rules", async () => {
+    const {
+      auditH3Layer2Output,
+      filterSevereH3Layer2RepairIssues,
+      sanitizeH3Layer2MechanicalSlips
+    } = await import("../src/core/prompts/h3/layer-audit.js");
+    const { h3SnippetDefinitions } = await import("../src/core/prompts/h3/snippets.js");
+    const settings = createDefaultState().settings;
+    const antiCutSnippet = h3SnippetDefinitions.find((s) => s.id === "camera-continuous-take")!;
+    expect(antiCutSnippet.text).toContain("One continuous unbroken take");
+    expect(antiCutSnippet.text).toContain("no editorial cut");
+
+    // Without anti-cut command: keeps timestamps + physical camera & pacing rules, does NOT force 'with no cuts' lock
+    const normalParts = strataH3InstructionParts({
+      prompt: "A woman walks across the wooden floor and picks up the kettle.",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["room.png"]
+    }, settings, "", "en");
+    expect(normalParts.contract).not.toContain("Strict single-take anti-cut lock");
+    expect(normalParts.contract).toContain("continuous physical camera movement");
+    expect(normalParts.task).toContain("deepening the continuous physical process");
+    expect(normalParts.task).toContain("explicit increasing timestamps");
+
+    // With anti-cut quick-insert snippet: activates conditional lock + inline timestamps in one unbroken paragraph
+    const lockedBrief = `A woman walks across the wooden floor and picks up the kettle.\n${antiCutSnippet.text}`;
+    const lockedParts = strataH3InstructionParts({
+      prompt: lockedBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["room.png"]
+    }, settings, "", "en");
+    expect(lockedParts.contract).toContain("Strict single-take anti-cut lock");
+    expect(lockedParts.contract).toContain("with no cuts from first frame to last");
+    expect(lockedParts.task).toContain("explicit increasing inline timestamps");
+    expect(lockedParts.task).toContain("never split [Shot 1] into separate newline paragraphs");
+
+    // Zero-ms sanitizer strips mid-body ', never cutting,' and flattens newline timestamp paragraph breaks while preserving timestamps
+    const messySingleTake = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken camera shot with no cuts from first frame to last, from 0.00–3.50s the woman steps smoothly across the sunlit wooden floor.",
+      "At 3.50–7.00s, the camera glides steadily alongside her, never cutting, as she reaches for the kettle handle.",
+      "At 7.00–10.00s, she lifts the kettle cleanly as the lens settles.",
+      "overall_soundscape:",
+      "Soft wooden footsteps and quiet kitchen ambience.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const cleaned = sanitizeH3Layer2MechanicalSlips(messySingleTake, { mode: "I2VA", sourcePrompt: lockedBrief });
+    expect(cleaned).not.toContain("never cutting");
+    expect(cleaned).toContain("0.00–3.50s");
+    expect(cleaned).toContain("At 3.50–7.00s");
+    expect(cleaned).toContain("At 7.00–10.00s");
+    expect(cleaned).not.toMatch(/\nAt 3\.50–7\.00s/);
+    expect(auditH3Layer2Output(cleaned, { mode: "I2VA", sourcePrompt: lockedBrief }).passed).toBe(true);
+
+    // Hidden editorial cut inside explicit anti-cut single take is flagged as severe
+    const hiddenCutOutput = [
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken camera shot with no cuts, she walks forward and at 4.00s the camera cuts to a close-up of the kettle.",
+      "overall_soundscape:",
+      "Quiet room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const hiddenAudit = auditH3Layer2Output(hiddenCutOutput, { mode: "T2VA", sourcePrompt: lockedBrief });
+    expect(hiddenAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(hiddenAudit.issues).map((i) => i.code)).toContain("l2-anti-cut-midbody-trigger");
+  });
 });

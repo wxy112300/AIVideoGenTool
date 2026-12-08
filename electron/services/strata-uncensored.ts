@@ -12,8 +12,8 @@ export interface StrataControlVector {
 }
 
 /** Always recheck this tiny asset; never rehash the main weights to toggle a runtime mode. */
-export async function verifyStrataControlVector(installDirectory: string, mode: Exclude<StrataUncensoredMode, "off"> = "builtin", t: Translate = createNativeTranslator(undefined).t): Promise<StrataControlVector> {
-  const vector = strataVectorForMode(mode);
+export async function verifyStrataControlVector(installDirectory: string, mode: Exclude<StrataUncensoredMode, "off"> = "builtin", t: Translate = createNativeTranslator(undefined).t, modelId?: string): Promise<StrataControlVector> {
+  const vector = strataVectorForMode(mode, modelId);
   const filename = path.join(mode === "builtin" ? strataSourceDirectory(installDirectory) : installDirectory, vector.relativePath);
   const stat = await fs.stat(filename).catch(() => null);
   if (!stat?.isFile() || stat.size !== vector.bytes)

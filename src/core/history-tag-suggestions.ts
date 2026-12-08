@@ -2,7 +2,7 @@ import { historyTagKey, normalizeHistoryTags } from "./history-filter.js";
 
 export const HISTORY_QUICK_TAG_LIMIT = 8;
 
-// Topic vocabulary, not instructions: reuse the user's spelling whenever possible.
+// Aliases only rank existing labels; they never become new suggestions.
 const topics: ReadonlyArray<readonly [string, string, string, readonly string[]]> = [
   ["汽车", "汽車", "Cars", ["car", "cars", "automobile", "汽车", "汽車", "轿车", "轎車"]],
   ["猫", "貓", "Cats", ["cat", "cats", "kitten", "猫", "貓"]],
@@ -41,11 +41,12 @@ function position(text: string, phrase: string): number {
 }
 
 /** Local, bounded prompt matching. The returned labels remain uncommitted choices. */
-export function historyPromptTagSuggestions(choices: readonly string[], prompt: string, locale = "zh-CN"): string[] {
+export function historyPromptTagSuggestions(choices: readonly string[], prompt: string): string[] {
+  const names = normalizeHistoryTags([...choices]);
+  if (!names.length) return [];
   const text = prompt.slice(0, 64_000).normalize("NFKC").toLowerCase()
     .replace(/\b(?:no|without|avoid|exclude|do not|don't)\b[^,.;!?\n]*/gu, " ")
     .replace(/(?:不要|没有|沒有|避免|禁止|不含|不出现|不出現)[^，。；！？\n]*/gu, " ");
-  const names = normalizeHistoryTags([...choices]);
   const related = topics.map(topic => {
     const hits = topic[3].map(alias => position(text, alias)).filter(index => index >= 0);
     return { topic, index: hits.length ? Math.min(...hits) : -1 };
@@ -57,17 +58,12 @@ export function historyPromptTagSuggestions(choices: readonly string[], prompt: 
       if (!topicMatches.has(key)) topicMatches.set(key, index);
     }
   }
-  const existingKeys = new Set(names.map(historyTagKey));
   const ranked = names.map((name, order) => {
     const direct = position(text, name);
     return { name, order, index: direct >= 0 ? direct : topicMatches.get(historyTagKey(name)) ?? -1 };
   });
-  const inferred = related.filter(({ topic }) =>
-    ![topic[0], topic[1], topic[2], ...topic[3]].some(alias => existingKeys.has(historyTagKey(alias)))
-  ).slice(0, HISTORY_QUICK_TAG_LIMIT).map(({ topic }) => topic[locale === "en-US" ? 2 : locale === "zh-TW" ? 1 : 0]);
   return normalizeHistoryTags([
     ...ranked.filter(item => item.index >= 0).sort((a, b) => a.index - b.index || a.order - b.order).map(item => item.name),
-    ...inferred,
     ...ranked.filter(item => item.index < 0).map(item => item.name)
   ]);
 }

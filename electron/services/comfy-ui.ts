@@ -1463,6 +1463,8 @@ export function bindH3MotionContextDefaults(prompt: unknown, objectInfo: Record<
   const supported = objectInfoInputNames(objectInfo[classType]);
   if (!supported || !prompt || typeof prompt !== "object" || Array.isArray(prompt)) return;
 
+  // Motion Context 0.9 defaults to masked, which requires a carried latent and a different sampler connection.
+  // The bundled graph supports both pixel and latent sources through pinned conditioning.
   const defaults = { hold: "pinned", geiru_drop: false, sound_release: 12 };
   for (const value of Object.values(prompt)) {
     if (!value || typeof value !== "object" || value.class_type !== classType) continue;

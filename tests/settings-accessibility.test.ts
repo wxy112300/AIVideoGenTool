@@ -161,7 +161,7 @@ describe("Settings accessibility markup", () => {
   it("keeps the llama runtime card compact while leaving repair failures visible", () => {
     for (const ready of [true, false]) {
       const environmentScan = { comfyRoot: "fixture", customNodes: [], items: [], modelProfiles: [], issues: [],
-        llamaCppPython: { installed: true, ready, packageVersion: "0.4.9+cu130", pythonPath: "fixture/python.exe",
+        llamaCppPython: { installed: true, ready, packageVersion: "0.4.10+cu130", pythonPath: "fixture/python.exe",
           pythonVersion: "3.12.11", torchVersion: "2.10.0+cu130", cudaVersion: "13.0", detail: ready ? "CUDA ready" : "CUDA backend failed; reinstall to repair",
           probeEvidence: { source: "cache", state: "valid", verifiedAt: "2026-10-25T12:00:00Z" } }
       } as unknown as EnvironmentScanResult;
@@ -172,7 +172,7 @@ describe("Settings accessibility markup", () => {
       expect(card.textContent).not.toContain('已使用缓存验证');
       expect(card.querySelector('[role="alert"]')?.textContent ?? "").toBe(ready ? "" : "CUDA backend failed; reinstall to repair");
       expect(card.querySelector('#install-llama-cpp-python')).not.toBeNull();
-      expect(card.querySelector('.node-version-item:nth-child(3)')?.textContent).toContain('0.4.9');
+      expect(card.querySelector('.node-version-item:nth-child(3)')?.textContent).toContain('0.4.10');
       expect(card.querySelector('.node-version-value.behind')).toBeNull();
     }
   });
@@ -224,6 +224,21 @@ describe("Settings accessibility markup", () => {
     const markup = renderSettingsPage(viewModel({ settingsTab: "prompt", promptRuntimeControlIconName: "square",
       promptRuntimeBusy: true, promptStatus: { ready: false, detail: "missing" } }), renderOptions);
     expect(markup.match(/<button[^>]*id="release-prompt-model"[^>]*>/)?.[0]).not.toContain("disabled");
+  });
+  it("uses the existing prompt card and selectors for Qwen4 with a separate community mode", () => {
+    const promptModelId = "strata/qwen4-35b-a3b-ud-q4_k_xl";
+    const settings = { ...state.settings, promptModelId, strataUncensoredMode: "community" as const };
+    const render = (strataQwen4Community: boolean) => markupRoot(renderSettingsPage(viewModel({
+      settingsTab: "prompt", settings: { ...settings, strataQwen4Community }
+    }), renderOptions));
+    const missing = render(false);
+    expect(missing.querySelector(`[data-install-profile="${promptModelId}"]`)).not.toBeNull();
+    expect(missing.querySelector<HTMLOptionElement>(`#prompt-model-id [value="${promptModelId}"]`)?.disabled).toBe(true);
+    expect(missing.querySelector<HTMLSelectElement>("#strata-uncensored")?.value).toBe("off");
+    const on = render(true).querySelector<HTMLSelectElement>("#strata-uncensored")!;
+    expect(Array.from(on.options).map(option => option.value)).toEqual(["off", "community"]);
+    expect(on.selectedOptions[0]?.textContent).toContain("cxfcxf");
+    expect(render(true).querySelectorAll("[data-settings-reasoning]")).toHaveLength(4);
   });
   it("places one four-level reasoning selector beside uncensored, defaulting to medium only for Strata", () => {
     const settings = { ...state.settings, promptModelId: "strata/qwen3.8-flash-next-iq3_xxs" };
@@ -547,13 +562,14 @@ describe("Settings accessibility markup", () => {
     ["0.4.5", "update"], ["0.4.5+cu130", "update"], ["0.4.6", "update"],
     ["0.4.7", "update"], ["0.4.7+cu130", "update"],
     ["0.4.8", "update"], ["0.4.8+cu130", "update"],
-    ["0.4.9", "reinstall"], ["0.4.9+cu130", "reinstall"], ["0.4.10", "reinstall"]
+    ["0.4.9", "update"], ["0.4.9+cu130", "update"],
+    ["0.4.10", "reinstall"], ["0.4.10+cu130", "reinstall"], ["0.4.11", "reinstall"]
   ])("compares llama %s against the pinned recommendation independently of latest", (version, operation) => {
     const environmentScan={comfyRoot:"C:\\ComfyUI",items:[],modelProfiles:[],customNodes:[],issues:[],llamaCppPython:{installed:true,ready:true,packageVersion:version,latestVersion:"0.4.5"}} as unknown as EnvironmentScanResult;
     const root=markupRoot(renderSettingsPage(viewModel({settingsTab:"nodes",environmentScan}),renderOptions));
     const button=root.querySelector<HTMLButtonElement>("#install-llama-cpp-python")!;
     expect(button.dataset.nodeOperation).toBe(operation);
-    expect(button.disabled).toBe(false);expect(root.querySelector('[data-settings-runtime="llama"] .node-version-line')?.textContent).toContain("v0.4.9");
+    expect(button.disabled).toBe(false);expect(root.querySelector('[data-settings-runtime="llama"] .node-version-line')?.textContent).toContain("v0.4.10");
     const busy=markupRoot(renderSettingsPage(viewModel({settingsTab:"nodes",environmentScan,hasRunningQueueTask:true}),renderOptions));
     expect(busy.querySelector<HTMLButtonElement>("#install-llama-cpp-python")!.disabled).toBe(true);
     expect(busy.querySelector<HTMLButtonElement>("#install-llama-cpp-python")!.title).toBe("settings.actions.runningTaskBlocked");

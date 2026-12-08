@@ -290,10 +290,11 @@ describe("SageAttention environment selection", () => {
   });
 
   it("targets the recommended kitchen release for old installs and preserves newer versions on repair", () => {
-    expect(h3ComfyKitchenInstallRequirement("0.2.39")).toBe("comfy-kitchen==0.2.41");
-    expect(h3ComfyKitchenInstallRequirement()).toBe("comfy-kitchen==0.2.41");
-    expect(h3ComfyKitchenInstallRequirement("0.2.41")).toBe("comfy-kitchen==0.2.41");
+    expect(h3ComfyKitchenInstallRequirement("0.2.39")).toBe("comfy-kitchen==0.2.42");
+    expect(h3ComfyKitchenInstallRequirement()).toBe("comfy-kitchen==0.2.42");
+    expect(h3ComfyKitchenInstallRequirement("0.2.41")).toBe("comfy-kitchen==0.2.42");
     expect(h3ComfyKitchenInstallRequirement("0.2.42")).toBe("comfy-kitchen==0.2.42");
+    expect(h3ComfyKitchenInstallRequirement("0.2.43")).toBe("comfy-kitchen==0.2.43");
   });
 
   it("rejects runtime combinations not published in the official wheel matrix", () => {

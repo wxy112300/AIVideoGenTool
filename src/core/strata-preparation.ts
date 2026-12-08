@@ -2,7 +2,8 @@ import type { ModelScanProfile, Settings, StrataPreparationStatus, UiLocale } fr
 import { QWEN_FLASH_NEXT_MODEL_DIRECTORY, QWEN_FLASH_NEXT_UNSLOTH_DIRECTORY, STRATA_Q4_MODEL_ID, strataModelEntries } from "./catalog/models/strata.js";
 import { STRATA_DEFAULT_PORT } from "./catalog/dependencies/strata.js";
 import { isStrataDeepSeek, STRATA_DEEPSEEK_DIRECTORY } from "./catalog/models/strata-deepseek.js";
-import { strataUncensoredMode } from "./strata-uncensored.js";
+import { isStrataQwen4, STRATA_QWEN4_DIRECTORY } from "./catalog/models/strata-qwen4.js";
+import { normalizeStrataUncensoredMode } from "./strata-uncensored.js";
 import { normalizeStrataReasoningEffort } from "./strata-reasoning.js";
 import { modelLibraryRoots, type ModelLibrarySettings } from "./model-libraries.js";
 
@@ -24,6 +25,8 @@ export function strataModelRoot(
 /** Read old shared downloads in place; new download guides always use strataModelRoot. */
 export function strataProfileModelRoot(root: string, modelId: string): string {
   if (!root) return root;
+  if (isStrataQwen4(modelId)) return root.replace(/(?:Qwen3\.8-Flash-Next-(?:GSQ-RCO-)?GGUF|DeepSeek-V4\.1-Flash-1017-Uncensored-GSQ-RCO-GGUF)([\\/]*)$/iu, `${STRATA_QWEN4_DIRECTORY}$1`);
+  root = root.replace(/Qwen4-35B-A3B-GGUF([\\/]*)$/iu, `${QWEN_FLASH_NEXT_MODEL_DIRECTORY}$1`);
   if (isStrataDeepSeek(modelId)) return root.replace(/(?:Qwen3\.8-Flash-Next-(?:GSQ-RCO-)?GGUF|DeepSeek-V4\.1-Flash-1017-Uncensored-GSQ-RCO-GGUF)([\\/]*)$/iu, `${STRATA_DEEPSEEK_DIRECTORY}$1`);
   root = root.replace(/DeepSeek-V4\.1-Flash-1017-Uncensored-GSQ-RCO-GGUF([\\/]*)$/iu, `${QWEN_FLASH_NEXT_MODEL_DIRECTORY}$1`);
   return modelId === STRATA_Q4_MODEL_ID
@@ -49,7 +52,7 @@ function singleStrataModelScanRoots(
 ): string[] {
   const existing = strataModelRoot(settings, resolvedModelDirectory);
   const canonical = strataProfileModelRoot(existing, modelId);
-  if (isStrataDeepSeek(modelId)) return canonical ? [canonical] : [];
+  if (isStrataDeepSeek(modelId) || isStrataQwen4(modelId)) return canonical ? [canonical] : [];
   // Standalone discovery can remember the Q4 family folder directly, without
   // a Comfy model root. Its original projector/MTP may still live beside it.
   const sharedOriginal = strataProfileModelRoot(existing, "");
@@ -61,7 +64,9 @@ function singleStrataModelScanRoots(
 }
 
 /** Software identity is independent of the selected ComfyUI and shared model directory. */
-export function strataModelSoftwareReady(modelId: string, status: StrataPreparationStatus | undefined): boolean {
+export function strataModelSoftwareReady(modelId: string, status: StrataPreparationStatus | undefined, qwen4Community = false): boolean {
+  if (isStrataQwen4(modelId)) return Boolean(status?.managedInstalled && status.sourcePresent && status.qwen4EnginePresent
+    && (!qwen4Community || status.qwen4CommunityVectorPresent));
   return Boolean(status?.managedInstalled && (!isStrataDeepSeek(modelId) || (status.sourcePresent && status.deepSeekEnginePresent)));
 }
 
@@ -83,13 +88,15 @@ export function strataPreparationMatchesSettings(
 }
 
 /** Legacy/corrupt data is normalized without changing the active prompt runtime. */
-export function normalizeStrataSettings(settings: Pick<Settings, "strataInstallDirectory" | "strataModelDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "strataReasoningEffort">>) {
+export function normalizeStrataSettings(settings: Pick<Settings, "strataInstallDirectory" | "strataModelDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "strataQwen4Community" | "strataReasoningEffort">>) {
+  const uncensoredMode = normalizeStrataUncensoredMode(settings.strataUncensoredMode, settings.strataUncensored);
   return {
     strataInstallDirectory: typeof settings.strataInstallDirectory === "string" ? settings.strataInstallDirectory.trim() : "",
     strataModelDirectory: typeof settings.strataModelDirectory === "string" ? settings.strataModelDirectory.trim() : "",
     strataPort: validStrataPort(settings.strataPort) ? settings.strataPort : STRATA_DEFAULT_PORT,
-    strataUncensored: strataUncensoredMode(settings) !== "off",
-    strataUncensoredMode: strataUncensoredMode(settings),
+    strataUncensored: uncensoredMode !== "off",
+    strataUncensoredMode: uncensoredMode,
+    strataQwen4Community: settings.strataQwen4Community === true,
     strataReasoningEffort: normalizeStrataReasoningEffort(settings.strataReasoningEffort)
   };
 }

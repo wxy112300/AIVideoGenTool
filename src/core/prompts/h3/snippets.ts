@@ -15,7 +15,7 @@ export const h3SnippetDefinitions: readonly PromptSnippetDefinition[] = [
   { id: "capture-documentary-handheld", groupId: "visual-craft", text: "Observational handheld documentary footage lit by existing practical light with responsive focus and natural ungraded color." },
 
   // Camera movement (one clean physical path per clip, single-take safe)
-  { id: "camera-continuous-take", groupId: "camera-motion", text: "One continuous unbroken take from the first frame to the last, with no editorial cut; all reframing happens through smooth physical camera movement within [Shot 1]." },
+  { id: "camera-continuous-take", groupId: "camera-motion", text: "One continuous unbroken take from first frame to last with no editorial cut; all reframing happens through one smooth physical camera movement." },
   { id: "camera-static", groupId: "camera-motion", text: "Locked-off static camera holding steady framing while the subject performs the action." },
   { id: "camera-push-in", groupId: "camera-motion", text: "The camera pushes in slowly along a smooth physical dolly track toward the subject." },
   { id: "camera-pull-out-reveal", groupId: "camera-motion", text: "The camera pulls out slowly directly backward along the optical axis, progressively revealing the surrounding environment with realistic parallax." },

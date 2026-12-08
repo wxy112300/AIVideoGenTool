@@ -85,7 +85,7 @@ function metadata(
 export const bundledWorkflowMetadata: Readonly<Record<string, WorkflowSourceMetadata>> = {
   minimax_h3_pi_dwd_api: metadata(PI_H3_WORKFLOW_FILENAME, [PI_H3_NODE_ID], {
     comfyUi: { minimumVersion: PI_H3_MINIMUM_COMFY_VERSION, recommendedVersion: recommendedCore },
-    upstreamUrl: `https://github.com/Lakonik/ComfyUI-piFlow/blob/${PI_H3_NODE_REVISION}/workflows/pi-H3-DWD-Spark-SM89.json`,
+    upstreamUrl: `https://github.com/Lakonik/ComfyUI-piFlow/blob/${PI_H3_NODE_REVISION}/workflows/legacy/pi-H3-1.0/pi-H3-DWD-Spark-SM89.json`,
     verifiedAt: "2026-11-23"
   }),
   minimax_h3_omni_r2v_api: metadata("minimax_h3_omni_r2v_api.json", ["video-helper-suite", "kjnodes"], {

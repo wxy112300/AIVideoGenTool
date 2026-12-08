@@ -1,3 +1,5 @@
+import { isStrataQwen4 } from "./catalog/models/strata-qwen4.js";
+
 /** Explicit compatibility, never inferred from a model name or matching hidden size. */
 export type StrataUncensoredMode = "off" | "builtin" | "community";
 export function isStrataUncensoredMode(value: unknown): value is StrataUncensoredMode {
@@ -7,12 +9,13 @@ export function isStrataUncensoredMode(value: unknown): value is StrataUncensore
 export function normalizeStrataUncensoredMode(value: unknown, legacy?: unknown): StrataUncensoredMode {
   return isStrataUncensoredMode(value) ? value : legacy === true ? "builtin" : "off";
 }
-export function strataUncensoredMode(settings: { strataUncensoredMode?: unknown; strataUncensored?: unknown }): StrataUncensoredMode {
+export function strataUncensoredMode(settings: { strataUncensoredMode?: unknown; strataUncensored?: unknown; strataQwen4Community?: boolean; promptModelId?: string }, modelId = settings.promptModelId): StrataUncensoredMode {
+  if (isStrataQwen4(modelId)) return settings.strataQwen4Community ? "community" : "off";
   return normalizeStrataUncensoredMode(settings.strataUncensoredMode, settings.strataUncensored);
 }
 
 export function supportsStrataUncensored(modelId: string): boolean {
-  return modelId === "strata/qwen3.8-flash-next-iq3_xxs" || modelId === "strata/qwen3.8-flash-next-iq2_xs"
+  return isStrataQwen4(modelId) || modelId === "strata/qwen3.8-flash-next-iq3_xxs" || modelId === "strata/qwen3.8-flash-next-iq2_xs"
     || modelId === "strata/qwen3.8-flash-next-ud-q4_k_xl";
 }
 
@@ -36,7 +39,20 @@ export const STRATA_COMMUNITY_VECTOR = Object.freeze({
   sha256: "a2ec3e999724022a55d48d30822bd10b1b25916ccc221013a119a674d06a46b5",
   firstLayer: 8, lastLayer: 33
 });
-export function strataVectorForMode(mode: Exclude<StrataUncensoredMode, "off">) {
+export const STRATA_QWEN4_COMMUNITY_VECTOR = Object.freeze({
+  id: "cxfcxf-qwen4-8-33-v1",
+  relativePath: "data/lvs-control-vectors/qwen4-35b-cvec.gguf",
+  revision: "aedc0c2a75b56da66c363766d67cd712c7710cf7",
+  source: "https://raw.githubusercontent.com/cxfcxf/qwen4-35b-cvec/aedc0c2a75b56da66c363766d67cd712c7710cf7/vectors/qwen4-35b-cvec.gguf",
+  bytes: 214304,
+  sha256: "eba9e50324261b8769ac177c40e49f6af7c00c817f61d5835ff956f59f30c515",
+  firstLayer: 8, lastLayer: 33
+});
+export function strataVectorForMode(mode: Exclude<StrataUncensoredMode, "off">, modelId?: string) {
+  if (isStrataQwen4(modelId)) {
+    if (mode !== "community") throw new Error("Qwen4 only supports its community control vector.");
+    return STRATA_QWEN4_COMMUNITY_VECTOR;
+  }
   return mode === "community" ? STRATA_COMMUNITY_VECTOR : STRATA_UNCENSORED_VECTOR;
 }
 

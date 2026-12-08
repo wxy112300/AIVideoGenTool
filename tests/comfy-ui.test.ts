@@ -50,15 +50,17 @@ describe("H3 Motion Context API compatibility", () => {
     sound_release: ["INT"]
   };
 
-  it.each(["0.3.1", "0.7.1", "0.8.0"])("fills every required input supported by the %s API", (version) => {
-    const isNew = version === "0.8.0";
-    const required = isNew ? newSchema : legacySchema;
+  it.each(["0.3.1", "0.7.1", "0.8.0", "0.9.2"])("fills every required input supported by the %s API", (version) => {
+    const supportsHold = version === "0.8.0" || version === "0.9.2";
+    const required = supportsHold
+      ? { ...newSchema, hold: [["pinned", "masked"], { default: version === "0.9.2" ? "masked" : "pinned" }] }
+      : legacySchema;
     const source = { class_type: nodeType, inputs: { ...legacyInputs } };
     const sampler = { class_type: "SamplerCustomAdvanced", inputs: { latent_image: ["6", 1] } };
     bindH3MotionContextDefaults({ source, sampler }, { [nodeType]: { input: { required } } });
 
     expect(Object.keys(source.inputs).sort()).toEqual(Object.keys(required).sort());
-    expect(source.inputs).toEqual(isNew
+    expect(source.inputs).toEqual(supportsHold
       ? { ...legacyInputs, hold: "pinned", geiru_drop: false, sound_release: 12 }
       : legacyInputs);
     expect(sampler.inputs.latent_image).toEqual(["6", 1]);

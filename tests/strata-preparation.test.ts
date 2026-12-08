@@ -2,7 +2,7 @@ import path from "node:path";
 import { STRATA_SOURCE_FILES, STRATA_ENGINE_FILES, STRATA_VERSION } from "../src/core/catalog/dependencies/strata";
 import { describe, expect, it, vi } from "vitest";
 import { createDefaultSettings } from "../src/core/defaults";
-import { normalizeStrataSettings, strataModelRoot, strataProfileModelRoot, strataPreparationMatchesSettings, strataPreparationProfiles, validStrataPort } from "../src/core/strata-preparation";
+import { normalizeStrataSettings, strataModelRoot, strataModelSoftwareReady, strataProfileModelRoot, strataPreparationMatchesSettings, strataPreparationProfiles, validStrataPort } from "../src/core/strata-preparation";
 import { STRATA_Q4_MODEL_ID, STRATA_Q4_MODEL } from "../src/core/catalog/models/strata";
 import { scanStrataPreparation } from "../electron/services/strata-preparation";
 import { evaluateModelProfiles } from "../electron/services/environment";
@@ -10,8 +10,50 @@ import { renderStrataPreparationPanel } from "../src/renderer/pages/settings/str
 import { renderSettingsInstallGuideDialog } from "../src/renderer/pages/settings/fragments";
 import { settingsText } from "../src/renderer/pages/settings/copy";
 import { STRATA_MODEL_REVISION } from "../src/core/catalog/dependencies/strata";
+import { STRATA_QWEN4_MODEL_ID } from "../src/core/catalog/models/strata-qwen4";
+import { strataReasoningEffortForModel } from "../src/core/strata-reasoning";
+import { strataUncensoredMode, strataVectorForMode } from "../src/core/strata-uncensored";
+import { buildStrataRuntimeConfig } from "../electron/services/strata-model-preparation";
 
 describe("Strata file preparation", () => {
+  it("requires both Qwen4 shards in one library and the Qwen4 projector", async () => {
+    const libraries = ["qwen4-library-one", "qwen4-library-two"].map(dir => path.resolve(dir));
+    const settings = { ...createDefaultSettings(), modelDirectory: libraries[0], modelDirectories: libraries, strataInstallDirectory: path.resolve("qwen4-fixture-uninstalled") };
+    const roots = libraries.map(dir => path.join(dir, "LLM", "Qwen4-35B-A3B-GGUF"));
+    const profile = strataPreparationProfiles().find(profile => profile.id === STRATA_QWEN4_MODEL_ID)!;
+    const [trunk, ple, vision] = profile.components;
+    const files = new Map([trunk, ple, vision].map((component, i) => [path.join(roots[i === 1 ? 1 : 0], component.expected), component.installGuide.bytes!]));
+    const scan = async () => scanStrataPreparation(settings, async filename => files.has(filename) ? { size: files.get(filename)!, header: "GGUF" } : null);
+    const qwen4 = async () => (await scan()).profiles.find(profile => profile.id === STRATA_QWEN4_MODEL_ID)!;
+    expect((await qwen4()).available).toBe(false);
+    files.set(path.join(roots[0], ple.expected), ple.installGuide.bytes!);
+    expect(await qwen4()).toMatchObject({ available: true, runtimeReady: false, runtimeVerified: false });
+    files.delete(path.join(roots[0], ple.expected));
+    for (const shard of [trunk, ple]) files.set(path.join(roots[0], path.basename(shard.expected)), shard.installGuide.bytes!);
+    expect((await qwen4()).components[0].matches).toEqual([path.join(roots[0], path.basename(trunk.expected))]);
+    files.delete(path.join(roots[0], vision.expected));
+    expect((await qwen4()).available).toBe(false);
+    const { status } = await scan();
+    expect(status.qwen4EnginePresent).toBe(false);
+    const installed = { ...status, managedInstalled: true, sourcePresent: true, qwen4EnginePresent: true };
+    expect(strataModelSoftwareReady(STRATA_QWEN4_MODEL_ID, installed)).toBe(true);
+    expect(strataModelSoftwareReady(STRATA_QWEN4_MODEL_ID, installed, true)).toBe(false);
+  });
+
+  it("uses the upstream Qwen4 GGUF route, native effort levels and its own vector", () => {
+    const modelId = STRATA_QWEN4_MODEL_ID;
+    const pack = path.resolve("qwen4-pack"), install = path.resolve("strata-install");
+    const config = buildStrataRuntimeConfig({ installDirectory: install, packDirectory: pack, shards: ["main.gguf", "ple.gguf"], pleShard: "ple.gguf",
+      projector: "mmproj-BF16.gguf", modelId, port: 43127, policy: { maxContext: 32768, kv: "k8v4", visionTokens: 1024, visionGpu: true, vramReserveMiB: 1024 } });
+    expect(config).toMatchObject({ exe: path.join(install, "engine-qwen4", "strata.exe"), arch: "qwen4exp_q4_lite", drafting: "off",
+      vision: { gpu: false, model: path.join(pack, "trunk40.gguf") } });
+    expect(config.args.slice(0, 8)).toEqual(["--pack", pack, "--native", path.join(pack, "trunk40.gguf"), "--native-dense-gguf", path.join(pack, "trunk40.gguf"), "--ple-gguf", "ple.gguf"]);
+    expect((["low", "medium", "high"] as const).map(effort => strataReasoningEffortForModel(modelId, effort))).toEqual(["low", "high", "xhigh"]);
+    const settings = { strataUncensoredMode: "community", promptModelId: modelId };
+    expect(strataUncensoredMode(settings)).toBe("off");
+    expect(strataUncensoredMode({ ...settings, strataQwen4Community: true })).toBe("community");
+    expect(strataVectorForMode("community", modelId).sha256).not.toBe(strataVectorForMode("community").sha256);
+  });
   it("requires all four pinned Q4 shards and reuses shared accessories without recursive scans", async () => {
     const settings = { ...createDefaultSettings(), modelDirectory: path.resolve("q4-shared-models") };
     const base = strataModelRoot(settings), q4Root = strataProfileModelRoot(base, STRATA_Q4_MODEL_ID);
@@ -47,6 +89,8 @@ describe("Strata file preparation", () => {
     const missingEngine = renderStrataPreparationPanel(settings, { ...status, installedVersion: STRATA_VERSION, deepSeekEnginePresent: false }, value => value);
     expect(settings.promptModelId).not.toContain("strata");
     expect(missingEngine).toContain('data-node-operation="update"');
+    const missingQwen4Vector = renderStrataPreparationPanel(settings, { ...status, installedVersion: STRATA_VERSION, qwen4EnginePresent: true, qwen4CommunityVectorPresent: false }, value => value);
+    expect(missingQwen4Vector).toContain('data-node-operation="update"');
   });
   it("retains the installed software version across model/Comfy changes while invalidating model evidence", () => {
     const settings = createDefaultSettings();
@@ -72,7 +116,7 @@ describe("Strata file preparation", () => {
     const base = new Map(profiles.flatMap((profile) => profile.components.filter((component) => !component.optional)
       .map((component) => [path.join(strataModelRoot(settings), component.expected), component.installGuide.bytes!] as const)));
     const scan = await scanStrataPreparation(settings, async (filename) => base.has(filename) ? { size: base.get(filename)!, header: "GGUF" } : null);
-    expect(scan.profiles.filter(profile => !profile.id.includes("deepseek")).every((profile) => profile.available && profile.components.filter(component => component.optional).every(component => !component.found))).toBe(true);
+    expect(scan.profiles.filter(profile => profile.id.startsWith("strata/qwen3.8-")).every((profile) => profile.available && profile.components.filter(component => component.optional).every(component => !component.found))).toBe(true);
     const guide = scan.profiles[0].components[3].installGuide;
     expect(guide).toEqual(scan.profiles[1].components[3].installGuide);
     expect(guide).toMatchObject({ bytes: 889017216, targetSubdirectory: "mtp", recommendedFilename: "mtp-q2_0.gguf" });
@@ -103,7 +147,8 @@ describe("Strata file preparation", () => {
   it.each([false, true])("recognizes automatic or legacy downloads independently of ComfyUI without claiming inference (legacy=%s)", async (legacy) => {
     const settings = { ...createDefaultSettings(), modelDirectory: legacy ? "" : path.resolve("fixture-comfy-models"), strataInstallDirectory: path.resolve("fixture-strata"), strataModelDirectory: legacy ? path.resolve("fixture-models") : "" };
     const modelRoot = strataModelRoot(settings);
-    const assets = new Map(strataPreparationProfiles().flatMap((profile) => profile.components.map((component) => [path.join(modelRoot, component.expected), component.installGuide.bytes!] as const)));
+    const assets = new Map(strataPreparationProfiles().flatMap((profile) => profile.components.map((component) =>
+      [path.join(profile.id === STRATA_QWEN4_MODEL_ID ? strataProfileModelRoot(modelRoot, profile.id) : modelRoot, component.expected), component.installGuide.bytes!] as const)));
     const inspect = vi.fn(async (filename: string) => ({ size: assets.get(filename) ?? 10, header: "GGUF" }));
     const scan = await scanStrataPreparation(settings, inspect);
     expect(scan.status).toMatchObject({ sourcePresent: true, enginePresent: true });
@@ -122,7 +167,7 @@ describe("Strata file preparation", () => {
     expect(strataPreparationMatchesSettings(settings, scan.status)).toBe(true);
     expect(strataPreparationMatchesSettings({ ...settings, modelDirectory: path.resolve("new-models") }, scan.status)).toBe(false);
     expect(strataPreparationMatchesSettings({ ...settings, comfyInstallDirectory: path.resolve("another-comfy") }, scan.status)).toBe(false);
-    expect(inspect).toHaveBeenCalledTimes(STRATA_SOURCE_FILES.length + STRATA_ENGINE_FILES.length + 34); // Bounded Qwen and DeepSeek paths, never recursion.
+    expect(inspect).toHaveBeenCalledTimes(STRATA_SOURCE_FILES.length + STRATA_ENGINE_FILES.length + 39); // Bounded model paths, never recursion.
   });
 
   it.each(["old-only", "both", "invalid-new"])("reads old shared files in place but keeps the download root model-named (%s)", async (layout) => {
@@ -138,9 +183,9 @@ describe("Strata file preparation", () => {
     });
     const scan = await scanStrataPreparation(settings, inspect);
     expect(scan.status.modelDirectory).toBe(canonical);
-    expect(scan.profiles.filter(profile => !profile.id.includes("deepseek")).every((profile) => profile.available && !profile.runtimeReady)).toBe(true);
+    expect(scan.profiles.filter(profile => profile.id.startsWith("strata/qwen3.8-")).every((profile) => profile.available && !profile.runtimeReady)).toBe(true);
     const expectedRoot = layout === "both" ? canonical : legacy;
-    for (const component of scan.profiles.filter(profile => !profile.id.includes("deepseek")).flatMap((profile) => profile.components)) {
+    for (const component of scan.profiles.filter(profile => profile.id.startsWith("strata/qwen3.8-")).flatMap((profile) => profile.components)) {
       expect(component.matches).toEqual([path.join(expectedRoot, component.expected)]);
     }
     expect(inspect.mock.calls.filter(([filename]) => filename === path.join(expectedRoot, "mmproj-Qwen3.8-Flash-Next-BF16.gguf"))).toHaveLength(1);
@@ -181,7 +226,7 @@ describe("Strata file preparation", () => {
   });
 
   it("defaults to 43127 while preserving an explicitly selected 8080 without choosing a prompt model", () => {
-    expect(normalizeStrataSettings({} as ReturnType<typeof createDefaultSettings>)).toEqual({ strataInstallDirectory: "", strataModelDirectory: "", strataPort: 43127, strataUncensored: false, strataUncensoredMode: "off", strataReasoningEffort: "medium" });
+    expect(normalizeStrataSettings({} as ReturnType<typeof createDefaultSettings>)).toEqual({ strataInstallDirectory: "", strataModelDirectory: "", strataPort: 43127, strataUncensored: false, strataUncensoredMode: "off", strataQwen4Community: false, strataReasoningEffort: "medium" });
     for (const port of [80, 65536, 43127.5, NaN, "43127"]) expect(validStrataPort(port)).toBe(false);
     expect(validStrataPort(8080)).toBe(true);
     expect(normalizeStrataSettings({ ...createDefaultSettings(), strataPort: 8080 }).strataPort).toBe(8080);

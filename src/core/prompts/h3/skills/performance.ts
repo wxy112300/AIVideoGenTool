@@ -37,23 +37,41 @@ export const actingMicroExpressionsSkill: H3PromptSkill = {
   example: "Example (restrained micro-acting): Medium close-up in soft window light as the woman in a charcoal coat reads the folded note. Her eyes scan downward and stop; for half a second her breathing stills and her fingers tighten slightly along the paper edge. She blinks once slowly, her brow softening as a quiet exhale parts her lips, then lowers her gaze toward the tabletop while her shoulders drop gently."
 };
 
+const explicitSpeechRequestPattern = /(?:\b(?:says?|speaks?|speaking|talking|dialogue|speech|whispers?|shouts?|yells?|sings?|singing|lyrics|voiceover|narrat(?:e|es|ing|ion))\b|说|说道|开口|对白|对话|台词|喊|唱|歌词|旁白)/iu;
+
+function textWithoutMutedMusicDirective(text: string): string {
+  return text.replace(/^\s*non_diegetic_music\s*:\s*N\/A\s*$/gimu, "");
+}
+
 export const dialogueAudioSkill: H3PromptSkill = {
   id: "dialogue-audio",
   title: "Dialogue, Lip-Sync & Causal Audio",
   priority: 75,
   sharedWithLongVideo: false,
   matches: (ctx) => {
-    const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
+    const text = textWithoutMutedMusicDirective(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`);
     return ctx.preset === "dialogue-sound"
       || ctx.preset === "music-video"
       || extractH3DialogueLocks(ctx.sourcePrompt).length > 0
       || extractH3VisibleTextLocks(ctx.sourcePrompt).length > 0
       || soundCuePattern.test(text);
   },
-  guidance: () => [
-    "- Dialogue & text verbatim: embed spoken lines inside the action timeline using the speaker's actual handle + speaker ID (e.g. `the young woman (S1) says: <d>[English] exact words</d>` or `the man in the coat (S1) says: <d>[Chinese] 原话</d>`), keeping speaker IDs stable and preserving exact original wording/punctuation. Include subtle jaw/lip articulation and breath settling; never invent unrequested lines.",
-    "- Audio separation: diegetic sounds synchronized to their visible cause belong in the main timeline; ongoing room tone and environmental soundscape belong in `overall_soundscape:`; audience-only score belongs in `non_diegetic_music:` (use `N/A` when no score is requested or prohibited—never write 'no score' inside `overall_soundscape`)."
-  ].join("\n")
+  guidance: (ctx) => {
+    const text = textWithoutMutedMusicDirective(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`);
+    const wantsSpeech = ctx.inspectAll
+      || ctx.preset === "dialogue-sound"
+      || ctx.preset === "music-video"
+      || extractH3DialogueLocks(ctx.sourcePrompt).length > 0
+      || extractH3VisibleTextLocks(ctx.sourcePrompt).length > 0
+      || explicitSpeechRequestPattern.test(text);
+    const dialogueLine = wantsSpeech
+      ? "- Dialogue & text verbatim: embed spoken lines inside the action timeline using the speaker's actual handle + speaker ID (e.g. `the young woman (S1) says: <d>[English] exact words</d>` or `the man in the coat (S1) says: <d>[Chinese] 原话</d>`), keeping speaker IDs stable and preserving exact original wording/punctuation. Include subtle jaw/lip articulation and breath settling; never invent unrequested lines."
+      : "- No spoken dialogue requested: do NOT invent any spoken lines, `<d>...</d>` tags, or `says:` clauses—keep all audio strictly diegetic foley, physical sound effects, laughter/breathing if requested, and ambient soundscape.";
+    return [
+      dialogueLine,
+      "- Audio separation: diegetic sounds synchronized to their visible cause belong in the main timeline; ongoing room tone and environmental soundscape belong in `overall_soundscape:`; audience-only score belongs in `non_diegetic_music:` (use `N/A` when no score is requested or prohibited—never write 'no score' inside `overall_soundscape`)."
+    ].join("\n");
+  }
 };
 
 export const performanceCraftSkills: readonly H3PromptSkill[] = [

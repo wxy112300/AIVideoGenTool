@@ -50,13 +50,15 @@ export const visualRealismSkill: H3PromptSkill = {
   guidance: (ctx) => {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const lines: string[] = [
-      "- Camera-distance & focal-plane gating (WRONG → RIGHT): WRONG: lens is at a sole/thigh/hand/cloth while a face sits far away -> writing lip lines, nostril pores, or iris detail on the distant face (or copying meta 'high-level presence'). | RIGHT: put micro-texture ONLY on the large surface inches from the lens; describe any distant face only in brief soft-focus visual terms (calm resting expression, zero invented motion).",
-      "- Real light & anti-flicker exposure: replace slogans ('8K, masterpiece, flawless skin') or vague 'dramatic shifting light' with a steady physical light source (window daylight, fixed lamp), consistent exposure, gradual specular roll-off, bounce fill, and grounded contact shadows."
+      "- Camera-distance & focal-plane gating (WRONG → RIGHT): WRONG: lens is at a foot/sole/sock/floor/thigh/hand while the giant's face sits far away in upper background -> putting 'peach fuzz', 'cheek subsurface scattering', 'skin pores', 'bright eyes', 'lip lines', 'iris detail', or 'warm breath' on that distant face (forces H3 to fold the giant's head down next to her foot!). | RIGHT: route ALL macro micro-texture strictly onto the huge foreground surfaces inches from the lens (floor grain, shoe leather, sock knit, close giant limb/skin); keep any distant upper-frame face brief, soft-focus, and expression/gaze only with zero close-up facial micro-detail."
     ];
+    lines.push(
+      "- Real light & anti-flicker exposure: replace slogans ('8K, masterpiece, flawless skin') or vague 'dramatic shifting light' with a steady physical light source (window daylight, fixed lamp), consistent exposure, gradual specular roll-off, bounce fill, and grounded contact shadows."
+    );
 
     if (ctx.inspectAll || macroSkinCuePattern.test(text)) {
       lines.push(
-        "- Unretouched skin micro-topography & subsurface scattering (ONLY on full-scale or close-up GIANT skin inches from the lens—NEVER on a scaled-down tiny subject's miniature forearms/limbs, which forces extreme zoom warp): match the close surface—creases/ridges on soles/palms, fine pores and subtle sheen on close giant limbs/cheeks, and warm subsurface scattering on close lit edges."
+        "- Unretouched skin micro-topography & subsurface scattering (ONLY on full-scale or close-up EXPOSED GIANT skin inches from the lens—NEVER on a scaled-down tiny subject's miniature limbs, and NEVER on a sock/stocking-covered foot): match ONLY truly exposed close skin (creases/ridges on bare soles/palms, fine pores on exposed close limbs); if the foot/leg wears socks or stockings in `<Picture 1>`, route macro texture strictly to the intact knit/nylon weave so H3 never melts the garment into bare skin."
       );
     }
     if (ctx.inspectAll || macroLipsCuePattern.test(text) || (macroEyesCuePattern.test(text) && !oralInteriorSuppressionPattern.test(text))) {

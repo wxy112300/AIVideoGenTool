@@ -630,18 +630,21 @@ describe("dependency scanner", () => {
     expect(spectrum?.updateNotice).toContain("当前 v0.2.6，推荐 v0.2.30");
   });
 
-  it("shows generic cached releases without making them actionable updates", async () => {
+  it.each([
+    { id: "frame-interpolation", directory: "ComfyUI-Frame-Interpolation", version: "1.0.11", latest: "1.0.12", actionable: false },
+    { id: "comfyui-multimodal-prompt-nodes", directory: "ComfyUI-MultiModal-Prompt-Nodes", version: "1.0.16", latest: "1.0.17", actionable: true }
+  ])("updates $id only when there is a catalog recommendation", async ({ id, directory, version, latest, actionable }) => {
     const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), "aivideo-generic-node-release-"));
     temporaryDirectories.push(comfyRoot);
-    const multimodalDirectory = path.join(
+    const nodeDirectory = path.join(
       comfyRoot,
       "custom_nodes",
-      "ComfyUI-MultiModal-Prompt-Nodes"
+      directory
     );
-    await fs.mkdir(multimodalDirectory, { recursive: true });
+    await fs.mkdir(nodeDirectory, { recursive: true });
     await fs.writeFile(
-      path.join(multimodalDirectory, "pyproject.toml"),
-      '[project]\nversion = "1.0.16"\n',
+      path.join(nodeDirectory, "pyproject.toml"),
+      `[project]\nversion = "${version}"\n`,
       "utf8"
     );
 
@@ -651,14 +654,12 @@ describe("dependency scanner", () => {
       "",
       "",
       "",
-      { "comfyui-multimodal-prompt-nodes": "1.0.17" }
+      { [id]: latest }
     );
-    const multimodal = statuses.find((status) => status.id === "comfyui-multimodal-prompt-nodes");
-
-    expect(multimodal).toMatchObject({
-      version: "1.0.16",
-      latestVersion: "1.0.17",
-      updateAvailable: false
+    expect(statuses.find((status) => status.id === id)).toMatchObject({
+      version,
+      latestVersion: latest,
+      updateAvailable: actionable
     });
   });
 
@@ -740,7 +741,7 @@ describe("dependency scanner", () => {
       directory: primaryDirectory,
       version: "0.3.0",
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.8.0",
+      recommendedVersion: "0.9.2",
       latestVersion: "",
       updateAvailable: true,
       compatibilityState: "error",
@@ -749,7 +750,7 @@ describe("dependency scanner", () => {
     expect(motionContext?.compatibilityNotice).toContain("2 个 H3 Motion Context 副本");
   });
 
-  it("surfaces the v0.8.0 recommendation without rejecting the v0.3.1 fallback", async () => {
+  it("surfaces the v0.9.2 recommendation without rejecting the v0.3.1 fallback", async () => {
     const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), "aivideo-motion-context-recommendation-"));
     temporaryDirectories.push(comfyRoot);
     const directory = path.join(comfyRoot, "custom_nodes", "ComfyUI-H3-Motion-Context");
@@ -770,11 +771,11 @@ describe("dependency scanner", () => {
       installed: true,
       version: "0.3.1",
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.8.0",
+      recommendedVersion: "0.9.2",
       latestVersion: "",
       updateAvailable: true,
       compatibilityState: "warning",
-      updateNotice: expect.stringContaining("当前 v0.3.1，推荐 v0.8.0")
+      updateNotice: expect.stringContaining("当前 v0.3.1，推荐 v0.9.2")
     });
   });
 
