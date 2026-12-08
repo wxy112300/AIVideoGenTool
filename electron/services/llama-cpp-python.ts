@@ -1,7 +1,11 @@
+import { promises as fs } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { createNativeTranslator } from "../ui-translator.js";
 import { uiKeys } from "../../src/core/i18n-keys.js";
 import type { Settings, LlamaCppPythonStatus, UiLocale } from "../../src/types.js";
 import { pythonProbeCache } from "./python-probe-cache.js";
+import { checkInstallationCancelled } from "./installation-cancellation.js";
 import { LLAMA_CPP_PYTHON_JAMEPENG_VERSION, LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATES, LLAMA_CPP_PYTHON_REPOSITORY } from "../../src/core/catalog/dependencies/llama-cpp-python.js";
 export { LLAMA_CPP_PYTHON_JAMEPENG_VERSION, LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE } from "../../src/core/catalog/dependencies/llama-cpp-python.js";
 
@@ -85,6 +89,7 @@ interface LlamaCppPythonProbe {
 
 interface LlamaCppProcessError extends Error {
   stdout?: string;
+  stderr?: string;
 }
 
 export interface LlamaCppPythonRuntime {
@@ -509,12 +514,34 @@ async function installLlamaCppPythonPackageUnlocked(
         t(uiKeys.llamaInstaller.progress, { percent, current: (current / 1024 / 1024).toFixed(1), total: (total / 1024 / 1024).toFixed(1) })
       );
     };
-    await runtime.runLoggedProcess(python, args, {
+    const pipOptions = {
       uiLocale: settings.uiLocale,
       timeoutMs: repairWheel ? 2_700_000 : 1_800_000,
       env: environment,
       onLog: reportPipOutput
-    });
+    };
+    try {
+      await runtime.runLoggedProcess(python, args, pipOptions);
+    } catch (error) {
+      checkInstallationCancelled();
+      const failure = error as LlamaCppProcessError;
+      const detail = [failure.message, failure.stdout, failure.stderr].join("\n");
+      if (!repairWheel || !/CERTIFICATE_VERIFY_FAILED|SSLCertVerificationError/iu.test(detail)) throw error;
+      report(t(uiKeys.llamaInstaller.windowsTlsRetry));
+      const directory = await fs.mkdtemp(path.join(os.tmpdir(), "lvs-llama-wheel-"));
+      try {
+        const wheel = path.join(directory, decodeURIComponent(path.posix.basename(new URL(repairWheel).pathname)));
+        const curl = path.win32.join(process.env.SystemRoot || "C:\\Windows", "System32", "curl.exe");
+        await runtime.runLoggedProcess(curl,
+          ["-q", "--fail", "--location", "--silent", "--show-error", "--proto", "=https", "--proto-redir", "=https",
+            "--connect-timeout", "20", "--speed-time", "60", "--speed-limit", "1024", "--retry", "2", "--output", wheel, repairWheel],
+          { ...pipOptions, onLog: report });
+        checkInstallationCancelled();
+        await runtime.runLoggedProcess(python, [...args.slice(0, -1), "--no-index", wheel], pipOptions);
+      } finally {
+        await fs.rm(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => undefined);
+      }
+    }
     report(t(uiKeys.llamaInstaller.testing));
     const after = await inspectLlamaCppPython(python, runtime.runLoggedProcess, settings.uiLocale);
     if (!after.ready) {

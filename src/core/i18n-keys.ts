@@ -1685,6 +1685,7 @@ export const uiKeys = {
     cudaUnsupported: "llamaInstaller.cudaUnsupported",
     crashRepair: "llamaInstaller.crashRepair",
     dynamicInstall: "llamaInstaller.dynamicInstall",
+    windowsTlsRetry: "llamaInstaller.windowsTlsRetry",
     wheelFallback: "llamaInstaller.wheelFallback",
     wheelInstall: "llamaInstaller.wheelInstall",
     installing: "llamaInstaller.installing",

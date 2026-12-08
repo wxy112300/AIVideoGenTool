@@ -1642,6 +1642,7 @@ export const enUSCatalog: Record<string, string> = {
   [uiKeys.llamaInstaller.cudaUnsupported]: "ComfyUI Python reports PyTorch CUDA {cuda}, with no matching prebuilt wheel for the pinned Windows backend. CPU fallback and source builds were refused. Supported CUDA versions: 12.4/12.6/12.8/13.0/13.1, with mappings for 12.5/12.7/12.9/13.2.",
   [uiKeys.llamaInstaller.crashRepair]: "Detected {code}: the current llama-cpp-python wheel crashes when loaded on this computer. Repairing with the JamePeng {version} dynamic CUDA/CPU backend; no separate llama-server will start…",
   [uiKeys.llamaInstaller.dynamicInstall]: "Installing the JamePeng {version} Windows dynamic CUDA backend. Download size depends on the matching CUDA / Python package…",
+  [uiKeys.llamaInstaller.windowsTlsRetry]: "pip could not verify the download certificate. Retrying with the Windows certificate store and certificate verification enabled…",
   [uiKeys.llamaInstaller.wheelFallback]: "CUDA {cuda} has no dedicated prebuilt wheel. Using the officially released CUDA {fallback} backend and testing it after installation (no separate llama-server will start)…",
   [uiKeys.llamaInstaller.wheelInstall]: "Installing the CUDA {cuda} prebuilt backend (no separate llama-server will start)…",
   [uiKeys.llamaInstaller.installing]: "Installing the llama-cpp-python backend…",

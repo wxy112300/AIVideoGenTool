@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- llama-cpp-python（patch）：pip 证书验证失败时，使用 Windows 系统证书库重新下载官方 wheel，并从本地安装后执行 CUDA 自检。
+
 ## 0.72.0 — 2026-12-09
 
 - Strata（patch）：Qwen4 识别位于同一个模型根目录或量化子目录的 GGUF 分片，Windows 下按实际设备显存规划缓存。加载和流式推理保留取消，移除本机 HTTP 请求隐式的响应头超时。

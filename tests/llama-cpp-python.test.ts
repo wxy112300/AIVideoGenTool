@@ -1,3 +1,5 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createDefaultState } from "../src/core/defaults";
 import {
@@ -362,6 +364,50 @@ describe("llama-cpp-python runtime", () => {
       `https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.10-${wheel}-win-20261205/llama_cpp_python-0.4.10%2B${wheel}-cp312-cp312-win_amd64.whl`
     ]));
     expect(result.log).toContain("自检通过");
+  });
+
+  it.each([true, false])("retries a pip certificate failure with Windows TLS before local installation (download succeeds: %s)", async downloads => {
+    let wheel = "";
+    let probes = 0;
+    let localInstalls = 0;
+    const runtime: LlamaCppPythonRuntime = {
+      downloadEnvironment: () => ({ HTTPS_PROXY: "http://127.0.0.1:8080" }),
+      proxyLogLabel: () => "Proxy enabled",
+      findComfyRoot: async () => "C:\\ComfyUI",
+      findComfyPython: async () => "C:\\ComfyUI\\python.exe",
+      runLoggedProcess: async (exe, args, options) => {
+        if (args[0] === "-c") return JSON.stringify({
+          pythonVersion: "3.12.11", packageVersion: ++probes === 1 ? "0.4.9+cu130" : "0.4.10+cu130",
+          importable: true, gpuOffload: true, cudaVersion: "13.0"
+        });
+        if (exe.endsWith("curl.exe")) {
+          wheel = args[args.indexOf("--output") + 1];
+          expect(exe).toMatch(/System32\\curl\.exe$/iu);
+          expect(args.slice(0, 1)).toEqual(["-q"]);
+          expect(args).toEqual(expect.arrayContaining(["--proto", "--proto-redir", "=https"]));
+          expect(args).not.toContain("--insecure");
+          expect(options.env?.HTTPS_PROXY).toBe("http://127.0.0.1:8080");
+          if (!downloads) throw new Error("Windows TLS could not validate the certificate");
+          await fs.writeFile(wheel, "fixture");
+          return "";
+        }
+        if (args.at(-1)?.startsWith("https://")) {
+          throw Object.assign(new Error("pip exit 1"), { stderr: "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED]" });
+        }
+        localInstalls++;
+        expect(args).toContain("--no-index");
+        expect(args.at(-1)).toBe(wheel);
+        expect(path.basename(wheel)).toBe("llama_cpp_python-0.4.10+cu130-cp312-cp312-win_amd64.whl");
+        expect(await fs.readFile(wheel, "utf8")).toBe("fixture");
+        return "";
+      }
+    };
+    const result = await installLlamaCppPythonPackage(createDefaultState().settings, runtime);
+    expect(result.ok, result.log).toBe(downloads);
+    expect(result.log).toContain("Windows 系统证书库");
+    expect(localInstalls).toBe(downloads ? 1 : 0);
+    expect(probes).toBe(downloads ? 2 : 1);
+    await expect(fs.stat(path.dirname(wheel))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("switches to the dynamic-backend repair wheel after a native crash", async () => {

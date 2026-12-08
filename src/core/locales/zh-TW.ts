@@ -1642,6 +1642,7 @@ export const zhTWCatalog = {
   [uiKeys.llamaInstaller.cudaUnsupported]: "目前 ComfyUI Python 的 PyTorch CUDA 版本為 {cuda}，固定的 Windows 後端沒有相符的預編譯 wheel；已拒絕退回 CPU 或從原始碼編譯。支援 CUDA 12.4/12.6/12.8/13.0/13.1，並相容對應 12.5/12.7/12.9/13.2。",
   [uiKeys.llamaInstaller.crashRepair]: "偵測到 {code}：目前的 llama-cpp-python wheel 在本機載入時當機；改用 JamePeng {version} 動態 CUDA/CPU 後端修復，不會啟動獨立 llama-server……",
   [uiKeys.llamaInstaller.dynamicInstall]: "正在安裝 JamePeng {version} Windows CUDA 動態後端；下載大小取決於相符的 CUDA / Python 安裝套件……",
+  [uiKeys.llamaInstaller.windowsTlsRetry]: "pip 無法驗證下載憑證。正在使用 Windows 系統憑證庫重新下載，憑證驗證仍啟用……",
   [uiKeys.llamaInstaller.wheelFallback]: "CUDA {cuda} 沒有專用預編譯 wheel，改用官方發布的 CUDA {fallback} 預編譯後端，並在安裝後自我檢測（不會啟動獨立 llama-server）……",
   [uiKeys.llamaInstaller.wheelInstall]: "正在安裝 CUDA {cuda} 預編譯後端（不會啟動獨立 llama-server）……",
   [uiKeys.llamaInstaller.installing]: "正在安裝 llama-cpp-python 後端……",
