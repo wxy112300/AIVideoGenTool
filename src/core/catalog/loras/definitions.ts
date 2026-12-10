@@ -175,9 +175,9 @@ const h3OrbitCombinationRules = (): VideoLoraCombinationRule[] => [
 ];
 
 function communityVideoLora(
-  { sourceLabel, downloadUrl, bytes, sha256, notes, combinations = [], promptPrefixes = [], ...selection }: Pick<CatalogVideoLoraDefinition,
+  { sourceLabel, downloadUrl, huggingFaceDownloadUrl, bytes, sha256, notes, combinations = [], promptPrefixes = [], ...selection }: Pick<CatalogVideoLoraDefinition,
     "id" | "name" | "filename" | "strength" | "compatibleModelIds" | "purpose" | "catalogOrder"> &
-    { sourceLabel: string; downloadUrl: string; bytes: number; sha256: string; notes: string; combinations?: VideoLoraCombinationRule[]; promptPrefixes?: string[] }
+    { sourceLabel: string; downloadUrl: string; huggingFaceDownloadUrl?: string; bytes: number; sha256: string; notes: string; combinations?: VideoLoraCombinationRule[]; promptPrefixes?: string[] }
 ): CatalogVideoLoraDefinition {
   const escapedFilename = selection.filename.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return {
@@ -194,7 +194,7 @@ function communityVideoLora(
         expected: `loras/${selection.filename}`,
         patterns: [new RegExp(`loras[\\\\/]${escapedFilename}$`, "i")],
         installGuide: {
-          sourceLabel, downloadUrl, targetSubdirectory: "loras", recommendedFilename: selection.filename, bytes, sha256, notes
+          sourceLabel, downloadUrl, huggingFaceDownloadUrl, targetSubdirectory: "loras", recommendedFilename: selection.filename, bytes, sha256, notes
         }
       }]
     }
@@ -253,21 +253,24 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
     id: "minimax-h3-vbvr-pro-v2", name: "H3 VBVR Pro V2", filename: "H3_VBVR_Pro-V2.safetensors",
     strength: 1, catalogOrder: 86, purpose: "motion", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     sourceLabel: "MisticRain69 / Civitai", downloadUrl: "https://civitai.com/models/2497207?modelVersionId=3449495",
+    huggingFaceDownloadUrl: "https://huggingface.co/p3cyc/minimax/resolve/8cf53daa14e30f6ab9446db49e21a00a343018b8/H3_VBVR_Pro-V2.safetensors?download=true",
     bytes: 1240538680, sha256: "cb3e9f2e395f63e0325213c0b802f26e6d4b6b1caf3f714a969b9aa56242bccb",
-    notes: "打开版本页，登录 Civitai 后下载。作者在原版 H3 和 Eros Max Beta 6 上均建议从 1.0 起步。"
+    notes: "从 Civitai 下载时需要登录。作者在原版 H3 和 Eros Max Beta 6 上均建议从 1.0 起步。"
   }),
   communityVideoLora({
     id: H3_SPEED_SLIDER_LORA_ID, name: "H3 Motion Speed Slider v1.1", filename: "H3_speed_slider_1.1.safetensors",
     strength: 1, catalogOrder: 85, purpose: "motion", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     sourceLabel: "FrogOnStilts / Civitai", downloadUrl: "https://civitai.com/models/2951265?modelVersionId=3342524",
+    huggingFaceDownloadUrl: "https://huggingface.co/RunningHubAI/rh-h3-speed-slider-1.1-lora/resolve/e1af402c4483fbf3c03894364a2403cbe316a584/H3_speed_slider_1.1.safetensors?download=true",
     bytes: 10093356, sha256: "593b074e8eb17bf9f858c3586fc12f53038dbfdd9634e146fe34a17e2661ca40",
-    notes: "打开版本页，登录 Civitai 后下载。正值加快画面中的动作，负值放慢动作。"
+    notes: "从 Civitai 下载时需要登录。正值加快画面中的动作，负值放慢动作。"
   }),
   communityVideoLora({
     id: "minimax-h3-mpov-v1", name: "MMH3 First-Person POV (MPOV)", filename: "MMH3-MPOV.safetensors",
     strength: 0.8, catalogOrder: 84, purpose: "motion", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     promptPrefixes: ["mpov, first-person perspective pov video"],
     sourceLabel: "rmanb2 / Civitai", downloadUrl: "https://civitai.com/api/download/models/3361122?fileId=3248858",
+    huggingFaceDownloadUrl: "https://huggingface.co/animemakerai/loras-sept2626/resolve/d142bab72fc7efa6ff676c8c82cb86d4eaf956b2/MMH3-MPOV.safetensors?download=true",
     bytes: 131265336, sha256: "5d5011942015fa45533b262dbde638895ca722d3d34d1efe9e4665a25d768e28",
     notes: "第一人称 POV 视角控制 LoRA；执行时自动注入触发词 mpov, first-person perspective pov video。"
   }),
@@ -276,15 +279,17 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
     strength: 0.8, catalogOrder: 83, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     promptPrefixes: ["kiss_tg"],
     sourceLabel: "Ai_Art_Vision / Civitai", downloadUrl: "https://civitai.com/models/2914094?modelVersionId=3296582",
+    huggingFaceDownloadUrl: "https://huggingface.co/RunningHubAI/rh-kissing-together-minimax-h3-lora/resolve/1a96b72d2145658e0ea950fd0c15be7ab0b1ccbb/kissing_together_v1.safetensors?download=true",
     bytes: 310170000, sha256: "eb45e43956c106f2a5a4223210c5e68d8c3064f1378e0ef39375b10f6278e2e0",
-    notes: "打开版本页，登录 Civitai 后下载。作者推荐图生视频，强度 0.8–1.0。"
+    notes: "从 Civitai 下载时需要登录。作者推荐图生视频，强度 0.8–1.0。"
   }),
   communityVideoLora({
     id: "minimax-h3-unlocked-v3", name: "MiniMax H3 NSFW Unlocked V3", filename: "Minimax_H3_Unlocked_V3.safetensors",
     strength: 0.8, catalogOrder: 82, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     sourceLabel: "The_Midnight_Lab / Civitai", downloadUrl: "https://civitai.com/models/2925727?modelVersionId=3446226",
+    huggingFaceDownloadUrl: "https://huggingface.co/TechScribe42/h3-pub/resolve/9018018f23363c4ceb1cab46b29e1b230ddf30c2/Minimax_H3_Unlocked_V3.safetensors?download=true",
     bytes: 155094079, sha256: "a423ceb3363ab5bf305d99236e6acc7fddab265896e7b4a3d85778396ebc4963",
-    notes: "打开版本页，登录 Civitai 后下载。V3 使用更高分辨率的视频训练，无需触发词。",
+    notes: "从 Civitai 下载时需要登录。V3 使用更高分辨率的视频训练，无需触发词。",
     combinations: [
       H3_HMNSFW_V3_LORA_ID,
       H3_HMNSFW_AIO_V25_LORA_ID,

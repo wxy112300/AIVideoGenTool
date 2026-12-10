@@ -1,7 +1,7 @@
 import type { CatalogModelComponent, CatalogModelEntry } from "../types.js";
 import { entry } from "./catalog-helpers.js";
 import { strataDeepSeekEntries } from "./strata-deepseek.js";
-import { isStrataQwen4, STRATA_QWEN4_MODEL_ID, STRATA_QWEN4_REPOSITORY, STRATA_QWEN4_REVISION } from "./strata-qwen4.js";
+import { isStrataQwen4, STRATA_QWEN4_DRAFTERS, STRATA_QWEN4_MODEL_ID, STRATA_QWEN4_REPOSITORY, STRATA_QWEN4_REVISION } from "./strata-qwen4.js";
 import { STRATA_MODEL_REPOSITORY, STRATA_MODEL_REVISION } from "../dependencies/strata.js";
 
 export const QWEN_FLASH_NEXT_MODEL_DIRECTORY = "Qwen3.8-Flash-Next-GSQ-RCO-GGUF";
@@ -135,8 +135,14 @@ strataModelEntries.push(entry({
   scan: {
     managedBy: "strata", integrated: true, productGate: "open",
     vram: "RTX 4090 24GB · CUDA 13 / driver 580+",
-    components: qwen4Assets.map(([filename, directory, bytes, sha256]) =>
-      asset(filename, directory, bytes, sha256, STRATA_QWEN4_REPOSITORY, STRATA_QWEN4_REVISION))
+    components: [
+      ...qwen4Assets.map(([filename, directory, bytes, sha256]) =>
+        asset(filename, directory, bytes, sha256, STRATA_QWEN4_REPOSITORY, STRATA_QWEN4_REVISION)),
+      ...Object.values(STRATA_QWEN4_DRAFTERS).map(drafter => ({
+        ...asset(drafter.filename, drafter.directory, drafter.bytes, drafter.sha256, drafter.repository, drafter.revision),
+        label: drafter.label, optional: true
+      }))
+    ]
   }
 }, {
   name: qwen4Name, badge: "Strata · Unsloth Q4",

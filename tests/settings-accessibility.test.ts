@@ -7,6 +7,8 @@ import { modelCatalog } from "../src/core/catalog";
 import { createTranslator, loadUiLocale } from "../src/core/i18n";
 import { imageModelCapabilityFor } from "../src/core/image-workflow";
 import type { EnvironmentScanResult, ModelScanProfile } from "../src/types";
+import { qwen4DrafterFile, STRATA_QWEN4_DRAFTERS, STRATA_QWEN4_MODEL_ID, type Qwen4DraftingMode } from "../src/core/catalog/models/strata-qwen4";
+import { strataPreparationProfiles } from "../src/core/strata-preparation";
 import {
   renderSettingsPage,
   type SettingsPageOptions,
@@ -232,13 +234,18 @@ describe("Settings accessibility markup", () => {
       settingsTab: "prompt", settings: { ...settings, strataQwen4Community }
     }), renderOptions));
     const missing = render(false);
-    expect(missing.querySelector(`[data-install-profile="${promptModelId}"]`)).not.toBeNull();
+    const card = missing.querySelector(`[data-settings-model="${promptModelId}"]`)!;
+    expect(card.querySelectorAll("[data-install-component]")).toHaveLength(5);
+    expect(card.textContent).toContain("DFlash2");
+    expect(card.textContent).toContain("MTP");
     expect(missing.querySelector<HTMLOptionElement>(`#prompt-model-id [value="${promptModelId}"]`)?.disabled).toBe(true);
     expect(missing.querySelector<HTMLSelectElement>("#strata-uncensored")?.value).toBe("off");
     const on = render(true).querySelector<HTMLSelectElement>("#strata-uncensored")!;
     expect(Array.from(on.options).map(option => option.value)).toEqual(["off", "community"]);
     expect(on.selectedOptions[0]?.textContent).toContain("cxfcxf");
-    expect(render(true).querySelectorAll("[data-settings-reasoning]")).toHaveLength(4);
+    const reasoning = Array.from(render(true).querySelectorAll<HTMLButtonElement>("[data-settings-reasoning]"));
+    expect(reasoning.map(button => button.dataset.settingsReasoning)).toEqual(["off", "low", "high", "xhigh"]);
+    expect(reasoning.find(button => button.getAttribute("aria-pressed") === "true")?.dataset.settingsReasoning).toBe("high");
   });
   it("places one four-level reasoning selector beside uncensored, defaulting to medium only for Strata", () => {
     const settings = { ...state.settings, promptModelId: "strata/qwen3.8-flash-next-iq3_xxs" };
@@ -288,6 +295,28 @@ describe("Settings accessibility markup", () => {
     expect(markup.match(/<option[^>]*value="strata\/qwen3.8-flash-next-iq3_xxs"[^>]*>/)?.[0]).not.toContain("disabled");
     const changed = renderSettingsPage(viewModel({ settingsTab: "prompt", settings: { ...settings, modelDirectory: "other" }, environmentScan: scan }), renderOptions);
     expect(changed.match(/<option[^>]*value="strata\/qwen3.8-flash-next-iq3_xxs"[^>]*>/)?.[0]).toContain("disabled");
+  });
+  it("offers Qwen4 acceleration by discovered file and respects manual choices", () => {
+    const settings = { ...state.settings, promptModelId: STRATA_QWEN4_MODEL_ID, modelDirectory: "shared" };
+    const profile = strataPreparationProfiles().find(item => item.id === settings.promptModelId)!;
+    const render = (found: string[], mode?: Qwen4DraftingMode, modelId = settings.promptModelId as string) => {
+      const scan = { modelProfiles: [{ ...profile, components: profile.components.map(component => ({
+        ...component, found: found.includes(component.expected)
+      })) }], customNodes: [], gpus: [], items: [], issues: [], comfyCompatibility: {},
+        strataPreparation: { configuredInstallDirectory: settings.strataInstallDirectory, configuredModelDirectory: settings.modelDirectory,
+          configuredComfyInstallDirectory: settings.comfyInstallDirectory, managedInstalled: true } } as unknown as EnvironmentScanResult;
+      return markupRoot(renderSettingsPage(viewModel({ settingsTab: "prompt", settings: { ...settings, promptModelId: modelId,
+        strataQwen4Drafting: mode }, environmentScan: scan }), renderOptions)).querySelector<HTMLSelectElement>("#strata-qwen4-drafting");
+    };
+    const dflash2 = qwen4DrafterFile(STRATA_QWEN4_DRAFTERS.dflash2), mtp = qwen4DrafterFile(STRATA_QWEN4_DRAFTERS.mtp);
+    expect(render([])?.value).toBe("off");
+    expect(Array.from(render([mtp])!.options).filter(option => !option.disabled).map(option => option.value)).toEqual(["off", "mtp"]);
+    expect(render([mtp])?.value).toBe("mtp");
+    expect(render([dflash2, mtp])?.value).toBe("dflash2");
+    expect(render([dflash2, mtp], "mtp")?.value).toBe("mtp");
+    expect(render([dflash2, mtp], "off")?.value).toBe("off");
+    expect(render([dflash2], "mtp")).toMatchObject({ value: "dflash2", dataset: { preference: "mtp" } });
+    expect(render([mtp], undefined, "strata/qwen3.8-flash-next-iq3_xxs")).toBeNull();
   });
   it("exposes a roving tablist and keeps the scan action reachable from the page header", () => {
     const markup = renderSettingsPage(viewModel(), renderOptions);

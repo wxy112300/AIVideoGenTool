@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readSettingsFromForm } from "../src/renderer/pages/settings/form";
 import { createDefaultSettings } from "../src/core/defaults";
+import { STRATA_QWEN4_MODEL_ID } from "../src/core/catalog/models/strata-qwen4";
 
 describe("settings form", () => {
   it("retains a saved model while its select has no scanned options, but accepts an explicit empty option", () => {
@@ -51,6 +52,24 @@ describe("settings form", () => {
       expect(readSettingsFromForm(base, "official-storyboard", "faithful").strataUncensored).toBe(false);
       expect(readSettingsFromForm(base, "official-storyboard", "faithful").strataUncensoredMode).toBe("off");
     } finally { globalThis.document = previousDocument; }
+  });
+  it("saves the thinking choice of the rendered model while the model select is switching", () => {
+    const previous = globalThis.document;
+    const flashNext = "strata/qwen3.8-flash-next-iq3_xxs";
+    const model = { value: flashNext };
+    const reasoning = { dataset: { model: STRATA_QWEN4_MODEL_ID as string }, value: "xhigh" };
+    globalThis.document = { querySelector: vi.fn((id: string) =>
+      id === "#prompt-model-id" ? model : id === "#strata-reasoning-effort" ? reasoning : null) } as unknown as Document;
+    try {
+      const base = { ...createDefaultSettings(), promptModelId: STRATA_QWEN4_MODEL_ID, strataQwen4ReasoningEffort: "high" as const };
+      const switched = readSettingsFromForm(base, "official-storyboard", "faithful");
+      expect(switched).toMatchObject({ promptModelId: flashNext, strataReasoningEffort: "medium", strataQwen4ReasoningEffort: "xhigh" });
+      model.value = STRATA_QWEN4_MODEL_ID;
+      reasoning.dataset.model = flashNext;
+      reasoning.value = "low";
+      expect(readSettingsFromForm(switched, "official-storyboard", "faithful"))
+        .toMatchObject({ promptModelId: STRATA_QWEN4_MODEL_ID, strataReasoningEffort: "low", strataQwen4ReasoningEffort: "xhigh" });
+    } finally { globalThis.document = previous; }
   });
   it("keeps preparation fields across tabs and reads visible Strata inputs", () => {
     const previousDocument = globalThis.document;

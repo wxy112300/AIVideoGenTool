@@ -28,7 +28,7 @@ import {
   isQwenVlPeftPromptModel
 } from "../../../core/prompt-models";
 import { modelCatalog } from "../../../core/catalog";
-import { rewriteHuggingFaceDownloadUrl } from "../../../core/download-url";
+import { modelInstallDownloadUrl } from "../../../core/download-url";
 import { settingsChangedKeys } from "../../../core/settings-changes";
 import { settingsChangeSummary } from "./change-summary";
 import { bindModelDirectoryActions } from "./model-location";
@@ -573,13 +573,10 @@ export function createSettingsWorkspaceCoordinator(
       if (event.target === event.currentTarget) close();
     });
     deps.modalRoot.querySelector("#open-install-download")?.addEventListener("click", async () => {
-      const guide = selectedInstallGuide?.component.installGuide;
-      if (!guide) return;
+      const component = selectedInstallGuide?.component;
+      if (!component?.installGuide) return;
       const state = deps.getState();
-      const url = rewriteHuggingFaceDownloadUrl(
-        guide.downloadUrl,
-        settingsDraft ?? state.settings
-      );
+      const url = modelInstallDownloadUrl(component, settingsDraft ?? state.settings);
       const opened = await deps.context.hostCapabilities.openExternal(url);
       if (!opened) deps.showMessage(uiText(uiKeys.settings.actions.downloadPageFailed), { kind: "error" });
     });

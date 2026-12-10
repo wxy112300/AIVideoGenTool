@@ -512,6 +512,8 @@ export interface Settings {
   strataQwen4Community?: boolean;
   /** Per-enhancement effort, not part of the model's resident launch identity. */
   strataReasoningEffort: import("./core/strata-reasoning.js").StrataReasoningEffort;
+  strataQwen4ReasoningEffort?: import("./core/strata-reasoning.js").StrataQwen4ReasoningEffort;
+  strataQwen4Drafting?: import("./core/catalog/models/strata-qwen4.js").Qwen4DraftingMode;
   promptLlamaServerPath: string;
   promptLlamaPort: number;
   h3PromptPresets: Record<H3PromptPreset, string>;
@@ -1863,6 +1865,7 @@ export interface ModelComponentStatus {
   installGuide: {
     sourceLabel: string;
     downloadUrl: string;
+    huggingFaceDownloadUrl?: string;
     targetSubdirectory: string;
     recommendedFilename: string;
     downloadFilename?: string;

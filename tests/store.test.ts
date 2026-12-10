@@ -88,8 +88,8 @@ describe("queue lock recovery", () => {
       await fs.writeFile(filename, JSON.stringify(state));
       const store = new JsonStore(filename);
       const loaded = await store.load();
-      expect(loaded.settings.appearance).toEqual({ accent: "azure", palette: "graphite", depth: "1", motion: "system", historyMasonryColumns: 3, historyAlbumColumns: 5 });
-      const appearance = { accent: "orange", palette: "apple", depth: "2", motion: "standard", historyMasonryColumns: 6, historyAlbumColumns: 10 } as const;
+      expect(loaded.settings.appearance).toEqual({ accent: "azure", palette: "graphite", depth: "1", motion: "system", historyMasonryColumns: 3, historyAlbumColumns: 5, showPerformanceMonitor: true });
+      const appearance = { accent: "orange", palette: "apple", depth: "2", motion: "standard", historyMasonryColumns: 6, historyAlbumColumns: 10, showPerformanceMonitor: false } as const;
       await store.update((current) => { current.settings.appearance = appearance; });
       const restarted = await new JsonStore(filename).load();
       expect(restarted.settings.appearance).toEqual(appearance);
@@ -102,11 +102,16 @@ describe("queue lock recovery", () => {
     try {
       const filename = path.join(directory, "state.json"), state = createDefaultState();
       state.settings.strataReasoningEffort = value as never;
+      delete state.settings.strataQwen4ReasoningEffort;
       await fs.writeFile(filename, JSON.stringify(state));
       const loaded = await new JsonStore(filename).load();
       const expected = value === "xhigh" ? "high" : ["off", "low", "medium", "high"].includes(value!) ? value : "medium";
       expect(loaded.settings.strataReasoningEffort).toBe(expected);
-      expect((await new JsonStore(filename).load()).settings.strataReasoningEffort).toBe(expected);
+      const migratedQwen4 = expected === "high" ? "xhigh" : expected === "medium" ? "high" : expected;
+      expect(loaded.settings.strataQwen4ReasoningEffort).toBe(migratedQwen4);
+      expect((await new JsonStore(filename).load()).settings).toMatchObject({
+        strataReasoningEffort: expected, strataQwen4ReasoningEffort: migratedQwen4
+      });
       expect(loaded.draft).toEqual(state.draft);
     } finally { await fs.rm(directory, { recursive: true, force: true }); }
   });

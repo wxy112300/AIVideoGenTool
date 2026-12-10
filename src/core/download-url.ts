@@ -1,4 +1,4 @@
-import type { Settings } from "../types.js";
+import type { ModelComponentStatus, Settings } from "../types.js";
 
 export const modelDownloadSources = [
   { id: "huggingface", label: "Hugging Face", origin: "https://huggingface.co", filesOnly: false },
@@ -43,4 +43,16 @@ export function rewriteHuggingFaceDownloadUrl(url: string, selection: boolean | 
   } catch {
     return url;
   }
+}
+
+export function modelInstallDownloadUrl(
+  component: Pick<ModelComponentStatus, "found" | "installGuide">,
+  settings: SourceSettings
+): string {
+  const { downloadUrl, huggingFaceDownloadUrl } = component.installGuide;
+  if (!component.found && huggingFaceDownloadUrl) {
+    const mirrorUrl = rewriteHuggingFaceDownloadUrl(huggingFaceDownloadUrl, settings);
+    if (mirrorUrl !== huggingFaceDownloadUrl) return mirrorUrl;
+  }
+  return rewriteHuggingFaceDownloadUrl(downloadUrl, settings);
 }

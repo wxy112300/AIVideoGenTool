@@ -3,8 +3,8 @@ import type { H3PromptPreset, ImagePromptPreset, Settings } from "../../../types
 import { imageOutputCountMax } from "../../../core/image-workflow";
 import { LAN_BROWSER_DEFAULT_PORT } from "../../../core/lan-browser";
 import { normalizeStrataUncensoredMode } from "../../../core/strata-uncensored";
-import { isStrataQwen4 } from "../../../core/catalog/models/strata-qwen4";
-import { normalizeStrataReasoningEffort } from "../../../core/strata-reasoning";
+import { isStrataQwen4, normalizeQwen4Drafting } from "../../../core/catalog/models/strata-qwen4";
+import { normalizeStrataQwen4ReasoningEffort, normalizeStrataReasoningEffort } from "../../../core/strata-reasoning";
 import { modelDownloadSource, modelDownloadSources } from "../../../core/download-url";
 
 function value(id: string, fallback: string): string {
@@ -54,6 +54,8 @@ export function readSettingsFromForm(
   // The select still belongs to the previously rendered model during a model change event.
   const projection = document.querySelector<HTMLSelectElement>("#strata-uncensored");
   const qwen4Projection = isStrataQwen4(projection?.dataset?.model);
+  const reasoning = document.querySelector<HTMLSelectElement>("#strata-reasoning-effort");
+  const qwen4Reasoning = isStrataQwen4(reasoning?.dataset?.model);
   const uncensoredMode = normalizeStrataUncensoredMode(qwen4Projection || projection?.disabled ? base.strataUncensoredMode : projection?.value ?? base.strataUncensoredMode, base.strataUncensored);
   return {
     appearance: base.appearance,
@@ -77,7 +79,11 @@ export function readSettingsFromForm(
     strataUncensored: uncensoredMode !== "off",
     strataUncensoredMode: uncensoredMode,
     strataQwen4Community: qwen4Projection ? projection?.value === "community" : base.strataQwen4Community,
-    strataReasoningEffort: normalizeStrataReasoningEffort(value("strata-reasoning-effort", base.strataReasoningEffort)),
+    strataQwen4Drafting: normalizeQwen4Drafting(document.querySelector("#strata-qwen4-drafting")?.getAttribute("data-preference") ?? base.strataQwen4Drafting),
+    strataReasoningEffort: normalizeStrataReasoningEffort(qwen4Reasoning ? base.strataReasoningEffort : reasoning?.value ?? base.strataReasoningEffort),
+    ...(qwen4Reasoning
+      ? { strataQwen4ReasoningEffort: normalizeStrataQwen4ReasoningEffort(reasoning?.value, base.strataReasoningEffort) }
+      : base.strataQwen4ReasoningEffort === undefined ? {} : { strataQwen4ReasoningEffort: base.strataQwen4ReasoningEffort }),
     promptLlamaServerPath: value("prompt-llama-server-path", base.promptLlamaServerPath),
     promptLlamaPort: base.promptLlamaPort,
     h3PromptPresets,

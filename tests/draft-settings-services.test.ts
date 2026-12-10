@@ -97,7 +97,7 @@ describe("immediate appearance persistence", () => {
     const resolveComfyOutputDirectory = vi.fn();
     const sendState = vi.fn();
     const service = createSettingsService(repository, { clearRendererDirty, resolveComfyOutputDirectory, sendState });
-    const appearance = { accent: "green", palette: "slate", depth: "0", motion: "reduced", historyMasonryColumns: 6, historyAlbumColumns: 10 } as const;
+    const appearance = { accent: "green", palette: "slate", depth: "0", motion: "reduced", historyMasonryColumns: 6, historyAlbumColumns: 10, showPerformanceMonitor: false } as const;
     const saved = await service.save({ ...initial.settings, outputDirectory: "UNSAVED", defaultVideoModel: "UNSAVED", appearance }, "appearance");
     expect(saved).toEqual({ ...initial, settings: { ...initial.settings, appearance } });
     expect(clearRendererDirty).not.toHaveBeenCalled();

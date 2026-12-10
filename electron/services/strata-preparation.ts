@@ -4,7 +4,7 @@ import { modelLibraryRoots } from "../../src/core/model-libraries.js";
 import { hasDeepSeekEngine } from "./strata-deepseek-engine.js";
 import { hasQwen4Engine } from "./strata-qwen4-engine.js";
 import { verifyStrataControlVector } from "./strata-uncensored.js";
-import { STRATA_QWEN4_MODEL_ID } from "../../src/core/catalog/models/strata-qwen4.js";
+import { qwen4DrafterFile, STRATA_QWEN4_DRAFTERS, STRATA_QWEN4_MODEL_ID } from "../../src/core/catalog/models/strata-qwen4.js";
 import { canUninstallStrata, resolvedStrataDirectory, strataManagedReceipt, strataInstalledRelease } from "./strata-installation.js";
 import type { Settings, StrataPreparationStatus } from "../../src/types.js";
 import { strataModelRoot, strataModelScanRoots, strataPreparationProfiles } from "../../src/core/strata-preparation.js";
@@ -47,7 +47,8 @@ export async function scanStrataPreparation(
   const valid = async (filename: string, component: typeof profiles[number]["components"][number]) => {
       if (!evidence.has(filename)) evidence.set(filename, inspect(filename));
       const file = await evidence.get(filename);
-      return file?.size === component.installGuide.bytes && file?.header === "GGUF";
+      const magic = component.expected === qwen4DrafterFile(STRATA_QWEN4_DRAFTERS.dflash2) ? "DF2P" : "GGUF";
+      return file?.size === component.installGuide.bytes && file?.header === magic;
   };
   await Promise.all(profiles.map(async profile => {
     const roots = strataModelScanRoots(settings, resolvedModelDirectory, profile.id);

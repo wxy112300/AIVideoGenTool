@@ -1,4 +1,5 @@
 import type { Page } from "../contracts";
+import { syncResourceMonitorPlacement } from "./resource-monitor";
 import { animateUi, reducedMotion } from "../shared/ui/motion";
 
 /** Let staged content layout finish without creating a document snapshot layer. */
@@ -138,6 +139,7 @@ export function createPagePresentation(root: HTMLElement, loadingLabel: () => st
 }
 
 export function mountShellGeometry(): () => void {
+  syncResourceMonitorPlacement();
   const header = document.querySelector<HTMLElement>(".topbar");
   if (!header) return () => undefined;
   const pageHeading = document.querySelector<HTMLElement>(".create-page-heading, .queue-page-heading, .history-heading, .settings-heading, .history-detail-back");

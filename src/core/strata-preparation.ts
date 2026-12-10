@@ -2,9 +2,9 @@ import type { ModelScanProfile, Settings, StrataPreparationStatus, UiLocale } fr
 import { QWEN_FLASH_NEXT_MODEL_DIRECTORY, QWEN_FLASH_NEXT_UNSLOTH_DIRECTORY, STRATA_Q4_MODEL_ID, strataModelEntries } from "./catalog/models/strata.js";
 import { STRATA_DEFAULT_PORT } from "./catalog/dependencies/strata.js";
 import { isStrataDeepSeek, STRATA_DEEPSEEK_DIRECTORY } from "./catalog/models/strata-deepseek.js";
-import { isStrataQwen4, STRATA_QWEN4_DIRECTORY } from "./catalog/models/strata-qwen4.js";
+import { isStrataQwen4, normalizeQwen4Drafting, STRATA_QWEN4_DIRECTORY } from "./catalog/models/strata-qwen4.js";
 import { normalizeStrataUncensoredMode } from "./strata-uncensored.js";
-import { normalizeStrataReasoningEffort } from "./strata-reasoning.js";
+import { normalizeStrataQwen4ReasoningEffort, normalizeStrataReasoningEffort } from "./strata-reasoning.js";
 import { modelLibraryRoots, type ModelLibrarySettings } from "./model-libraries.js";
 
 export function validStrataPort(value: unknown): value is number {
@@ -88,7 +88,7 @@ export function strataPreparationMatchesSettings(
 }
 
 /** Legacy/corrupt data is normalized without changing the active prompt runtime. */
-export function normalizeStrataSettings(settings: Pick<Settings, "strataInstallDirectory" | "strataModelDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "strataQwen4Community" | "strataReasoningEffort">>) {
+export function normalizeStrataSettings(settings: Pick<Settings, "strataInstallDirectory" | "strataModelDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "strataQwen4Community" | "strataReasoningEffort" | "strataQwen4ReasoningEffort" | "strataQwen4Drafting">>) {
   const uncensoredMode = normalizeStrataUncensoredMode(settings.strataUncensoredMode, settings.strataUncensored);
   return {
     strataInstallDirectory: typeof settings.strataInstallDirectory === "string" ? settings.strataInstallDirectory.trim() : "",
@@ -97,6 +97,8 @@ export function normalizeStrataSettings(settings: Pick<Settings, "strataInstallD
     strataUncensored: uncensoredMode !== "off",
     strataUncensoredMode: uncensoredMode,
     strataQwen4Community: settings.strataQwen4Community === true,
+    strataQwen4Drafting: normalizeQwen4Drafting(settings.strataQwen4Drafting),
+    strataQwen4ReasoningEffort: normalizeStrataQwen4ReasoningEffort(settings.strataQwen4ReasoningEffort, settings.strataReasoningEffort),
     strataReasoningEffort: normalizeStrataReasoningEffort(settings.strataReasoningEffort)
   };
 }

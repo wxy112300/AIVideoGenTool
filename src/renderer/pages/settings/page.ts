@@ -27,8 +27,8 @@ import {
 import { promptModelCapabilityOrderValue } from "../../../core/prompt-models";
 import { strataPreparationMatchesSettings, strataPreparationProfiles } from "../../../core/strata-preparation";
 import { supportsStrataUncensored, strataUncensoredMode } from "../../../core/strata-uncensored";
-import { isStrataQwen4 } from "../../../core/catalog/models/strata-qwen4";
-import { normalizeStrataReasoningEffort, strataReasoningEfforts } from "../../../core/strata-reasoning";
+import { isStrataQwen4, normalizeQwen4Drafting, qwen4DrafterFile, qwen4DraftingModes, qwen4DraftingOrder, STRATA_QWEN4_DRAFTERS } from "../../../core/catalog/models/strata-qwen4";
+import { selectedStrataReasoningEffort, strataReasoningEffortsForModel } from "../../../core/strata-reasoning";
 import { isStrataRuntimeInstalled, renderStrataPreparationPanel } from "./strata-preparation";
 import { renderDependencyActionSplit, renderDependencyVersions } from "./dependency-actions";
 import { renderDependencyFeedback, renderDependencyInfo, settingsNodeGroup } from "./dependency-presentation";
@@ -668,6 +668,15 @@ export function renderSettingsPage(
       <div class="model-profile-list">${imageProfiles.length ? imageProfiles.map((profile) => renderProfileCard(profile)).join("") : `<div class="panel environment-empty">${s("image.empty")}</div>`}</div>
     </section>`;
 
+  const reasoningOptions = strataReasoningEffortsForModel(settings.promptModelId);
+  const selectedReasoning = selectedStrataReasoningEffort(settings);
+  const qwen4 = isStrataQwen4(settings.promptModelId);
+  const draftPreference = normalizeQwen4Drafting(settings.strataQwen4Drafting);
+  const qwen4Components = qwen4 ? profiles.find(profile => profile.id === settings.promptModelId)?.components : undefined;
+  const availableDrafters = qwen4DraftingModes.filter(mode => mode === "off" ||
+    qwen4Components?.some(component => component.found && component.expected === qwen4DrafterFile(STRATA_QWEN4_DRAFTERS[mode])));
+  const selectedDrafter = qwen4DraftingOrder(draftPreference).find(mode => availableDrafters.includes(mode)) ?? "off";
+  const drafterLabels = { off: s("prompt.reasoning.off"), dflash2: "DFlash2", mtp: "MTP" };
   const promptPanel = `
     <section class="settings-panel settings-catalog-panel">
       <div class="settings-nodes-heading"><h2>${t(uiKeys.settings.tabPrompt)}</h2></div>
@@ -677,10 +686,13 @@ export function renderSettingsPage(
         <div class="settings-grid two">
         ${settings.promptModelId.startsWith("strata/") ? `
           <label>${s("prompt.uncensored")}<select id="strata-uncensored" data-model="${escape(settings.promptModelId)}" ${supportsStrataUncensored(settings.promptModelId) ? "" : "disabled"}>${(["off", "builtin", "community"] as const).filter(mode => mode !== "builtin" || !isStrataQwen4(settings.promptModelId)).map(mode => `<option value="${mode}" ${strataUncensoredMode(settings) === mode ? "selected" : ""}>${s(mode === "community" && isStrataQwen4(settings.promptModelId) ? "prompt.uncensored.qwen4Community" : `prompt.uncensored.${mode}`)}</option>`).join("")}</select></label>
-          <div class="settings-row"><span>${s("prompt.reasoning")}</span><div class="settings-reserve-control"><select id="strata-reasoning-effort" data-native-select hidden aria-label="${s("prompt.reasoning")}">${strataReasoningEfforts.map(effort => `<option value="${effort}" ${normalizeStrataReasoningEffort(settings.strataReasoningEffort) === effort ? "selected" : ""}>${s(`prompt.reasoning.${effort}`)}</option>`).join("")}</select><div class="settings-choice-segment" data-ui-segmented="settings-reasoning" role="group" aria-label="${s("prompt.reasoning")}">${strataReasoningEfforts.map(effort => `<button type="button" class="ghost" data-settings-reasoning="${effort}" aria-pressed="${normalizeStrataReasoningEffort(settings.strataReasoningEffort) === effort}">${s(`prompt.reasoning.${effort}`)}</button>`).join("")}</div></div></div>
+          <div class="settings-row"><span>${s("prompt.reasoning")}</span><div class="settings-reserve-control"><select id="strata-reasoning-effort" data-model="${escape(settings.promptModelId)}" data-native-select hidden aria-label="${s("prompt.reasoning")}">${reasoningOptions.map(effort => `<option value="${effort}" ${selectedReasoning === effort ? "selected" : ""}>${s(`prompt.reasoning.${effort}`)}</option>`).join("")}</select><div class="settings-choice-segment" data-ui-segmented="settings-reasoning" role="group" aria-label="${s("prompt.reasoning")}">${reasoningOptions.map(effort => `<button type="button" class="ghost" data-settings-reasoning="${effort}" aria-pressed="${selectedReasoning === effort}">${s(`prompt.reasoning.${effort}`)}</button>`).join("")}</div></div></div>
         ` : ""}
           <label>${s("prompt.language")}<select id="prompt-language"><option value="auto" ${settings.promptLanguage === "auto" ? "selected" : ""}>${s("prompt.followInput")}</option><option value="zh" ${settings.promptLanguage === "zh" ? "selected" : ""}>${s("prompt.chinese")}</option><option value="en" ${settings.promptLanguage === "en" ? "selected" : ""}>${s("prompt.english")}</option></select></label>
           <div class="settings-row"><label for="prompt-creativity">${s("prompt.creativity")}</label><div class="settings-slider-field"><input id="prompt-creativity" type="range" min="${Math.min(0, settings.promptCreativity)}" max="${Math.max(1.5, settings.promptCreativity)}" step="${Number.isInteger(settings.promptCreativity * 10) ? "0.1" : "any"}" value="${settings.promptCreativity}" aria-label="${s("prompt.creativity")}"><input id="prompt-creativity-number" type="number" min="${Math.min(0, settings.promptCreativity)}" max="${Math.max(1.5, settings.promptCreativity)}" step="${Number.isInteger(settings.promptCreativity * 10) ? "0.1" : "any"}" value="${settings.promptCreativity}" aria-label="${s("prompt.creativity")}"></div></div>
+          ${qwen4 ? `<label>${s("prompt.drafting")}<select id="strata-qwen4-drafting" data-preference="${draftPreference}">
+            ${qwen4DraftingModes.map(mode => `<option value="${mode}" ${selectedDrafter === mode ? "selected" : ""} ${availableDrafters.includes(mode) ? "" : "disabled"}>${drafterLabels[mode]}</option>`).join("")}
+          </select></label>` : ""}
         </div>
       </section>
       <section class="panel settings-section settings-form-card settings-preset-card">

@@ -46,7 +46,7 @@ export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.4.9";
 export const MINIMAX_H3_PROMPT_WRITER_REVISION = "be692a495ac347634fef9334502477c93f2ba86e";
 export const MULTIMODAL_PROMPT_NODES_MINIMUM_VERSION = "1.0.15";
 export const H3_MOTION_CONTEXT_MINIMUM_VERSION = "0.3.1";
-export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.9.2";
+export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.9.3";
 export const H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION = COMFYUI_RECOMMENDED_VERSION;
 export const H3_SLA_ATTENTION_MINIMUM_VERSION = "1.3.8";
 export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.10";
@@ -96,7 +96,7 @@ const nodeVersionDefaults: Readonly<Record<string, NodeVersionDefaults>> = {
   [PI_H3_NODE_ID]: { versionMode: "release", recommendedVersion: "1.4.3", latestVersion: "1.4.3" },
   "spectrum-minimax-h3": { versionMode: "release", releaseSource: "github-release", recommendedVersion: SPECTRUM_RECOMMENDED_VERSION, latestVersion: SPECTRUM_RECOMMENDED_VERSION },
   "plaguekind-h3-sla": { versionMode: "release", releaseSource: "github-release", recommendedVersion: H3_SLA_ATTENTION_RECOMMENDED_VERSION, latestVersion: H3_SLA_ATTENTION_RECOMMENDED_VERSION },
-  "comfyui-gguf-h3": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "26.11.16", latestVersion: "26.11.16" },
+  "comfyui-gguf-h3": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "26.12.09", latestVersion: "26.12.09" },
   "comfyui-dlss5": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "0.2.2", latestVersion: "0.2.2" },
   "comfyui-aetherscale": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "0.5.5", latestVersion: "0.5.5" },
   "h3-optimizations": { versionMode: "release", recommendedVersion: "0.2.20", latestVersion: "0.2.20" }
@@ -166,11 +166,18 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-GGUF-H3",
   aliases: ["comfyui-gguf-h3"],
   releaseSource: "github-release",
-  installRevision: "3ae2b682c5fdb77609171ceb66cc93f18b976ba1",
+  installRevision: "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
   installRevisionPolicy: "recommended",
   nodeTypes: ["H3UnetLoaderGGUFAdvanced", "H3CLIPLoaderGGUF"],
   runtimeRequirement: "只注册 H3 专用 loader 名称，与通用 ComfyUI-GGUF 并存；Q3_K 扩散模型仍需 CPU/RAM offload。",
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-10",
+    sourceUrl: "https://github.com/molbal/ComfyUI-GGUF/releases/tag/v26-12-09",
+    commit: "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
+    note: "新增 Ideogram 4.6、修复 Z-Image 的部分量化转换；H3 专用别名输入保持原样，新增 model_name 输出位于 MODEL/CLIP 之后。现有 Q3 图继续使用输出槽 0。",
+    workflowIds: ["minimax_h3_i2v_gguf_q3_api", "minimax_h3_t2va_gguf_q3_api"],
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-11-17",
     sourceUrl: "https://github.com/molbal/ComfyUI-GGUF/tree/3ae2b682c5fdb77609171ceb66cc93f18b976ba1",
     commit: "3ae2b682c5fdb77609171ceb66cc93f18b976ba1",
@@ -433,7 +440,7 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-H3-Motion-Context",
   aliases: ["comfyui-h3-motion-context"],
   releaseSource: "github-release",
-  installRevision: "a2bc9596aa5f1783c8cb0a3b856fb941261aff89",
+  installRevision: "96cc4d768499cec1228a932e88690c6b155ba4f7",
   installRevisionPolicy: "recommended",
   nodeTypes: [
     "MiniMaxH3MotionContext",
@@ -444,8 +451,15 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   minimumVersion: H3_MOTION_CONTEXT_MINIMUM_VERSION,
   recommendedVersion: H3_MOTION_CONTEXT_RECOMMENDED_VERSION,
   latestVersion: H3_MOTION_CONTEXT_RECOMMENDED_VERSION,
-  runtimeRequirement: "v0.9.2 需要 ComfyUI 0.34.0+、Python 3.10+。旧核心请使用 v0.3.1。更新后重启 ComfyUI。",
+  runtimeRequirement: "v0.9.3 需要 ComfyUI 0.34.0+、Python 3.10+。旧核心请使用 v0.3.1。更新后重启 ComfyUI。",
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-10",
+    sourceUrl: "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.9.3",
+    commit: "96cc4d768499cec1228a932e88690c6b155ba4f7",
+    note: "Chain Upscale 在 Dynamic VRAM 下释放显存并保留 RAM 中的模型。Studio 四个续写节点的源码与 0.9.2 一致，续写仍使用 pinned。",
+    workflowIds: ["minimax_h3_r2v_extend_api"],
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-12-08",
     sourceUrl: "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.9.2",
     note: "上游默认改为 masked。Studio 按在线节点接口显式传入 pinned，延续纯视频和已有 latent 的相同采样接线。旧节点不接收新增字段，显式自定义值优先。",

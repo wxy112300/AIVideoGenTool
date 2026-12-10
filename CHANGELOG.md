@@ -8,6 +8,17 @@
 
 ## Unreleased
 
+## 0.72.1 — 2026-12-10
+
+- H3 节点（patch）推荐 ComfyUI-GGUF H3 `26.12.09` 与 H3 Motion Context `0.9.3`。Q3 图继续使用原 loader 输出槽，Motion Context 续写沿用 `pinned`。
+
+- Qwen4 加速（patch）模型卡加入可选 MTP GGUF 和 DFlash2 pack。提示词设置可选择关闭、DFlash2 或 MTP，默认优先用已找到的 DFlash2，只有 MTP 时自动选用。偏好独立保存，模型重载时复用主 pack。DFlash2 加载时自动传入 Strata 自带的草稿词表。
+
+- Qwen4 思考档位（patch）直接显示关闭、低、高、极高，独立保存选择。升级时保留旧设置实际发送给 Qwen4 的档位。
+
+- 标题栏监测（patch）：Windows 将 CPU/RAM/GPU/VRAM 监测移至窗口按钮左侧，腾出导航区域；全屏自动回到导航区，退出后恢复，沿用原实时采样。外观设置新增“显示性能监控”开关，默认开启，立即生效并保存，关闭不影响队列详细性能信息。
+
+- H3 LoRA 下载（patch）：五个 Civitai 条目提供经 SHA-256 核对的 Hugging Face 副本，启用镜像时通过已有模型下载源打开。
 - llama-cpp-python（patch）：pip 证书验证失败时，使用 Windows 系统证书库重新下载官方 wheel，并从本地安装后执行 CUDA 自检。
 
 ## 0.72.0 — 2026-12-09

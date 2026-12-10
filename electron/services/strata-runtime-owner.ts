@@ -5,6 +5,8 @@ import type { Settings } from "../../src/types.js";
 import { findPreparedStrataRuntime, prepareStrataModelRuntime, preparedStrataMtpMatchesSelection, validatePreparedStrataRuntime, type StrataModelPreparationRuntime, type StrataRuntimePolicy } from "./strata-model-preparation.js";
 import { prepareStrataLaunch, StrataService, type StrataChatRequest, type StrataServiceSnapshot, type StrataChatDiagnostics } from "./strata-service.js";
 import { supportsStrataUncensored, strataUncensoredMode } from "../../src/core/strata-uncensored.js";
+import { prepareQwen4Drafter, qwen4DraftSources } from "./strata-qwen4-drafting.js";
+import { resolvedStrataDirectory } from "./strata-installation.js";
 
 interface StrataRuntimeOwnerDependencies {
   getUiLocale?(): Settings["uiLocale"] | undefined;
@@ -56,8 +58,9 @@ export class StrataRuntimeOwner {
       const mode = strataUncensoredMode(settings);
       const wantsUncensored = mode !== "off" && supportsStrataUncensored(settings.promptModelId);
       options.onLog?.(`uncensored: mode=${mode} requested=${mode !== "off"} supported=${supportsStrataUncensored(settings.promptModelId)}`);
+      const drafterSources = await qwen4DraftSources(settings, options.resolvedModelDirectory);
       const key = JSON.stringify([settings.promptModelId, settings.strataInstallDirectory,
-        options.resolvedModelDirectory ?? settings.modelDirectory, settings.modelDirectories, settings.strataModelDirectory, settings.strataPort, policy]);
+        options.resolvedModelDirectory ?? settings.modelDirectory, settings.modelDirectories, settings.strataModelDirectory, settings.strataPort, policy, drafterSources]);
       if (this.selectionKey === key && this.snapshot().phase === "ready" && this.snapshot().modelLoaded) {
         // Stat/receipt checks catch changed weights/pack without hashing them on every enhancement.
         let valid = false;
@@ -103,7 +106,9 @@ export class StrataRuntimeOwner {
         // Release the tokenizer-only process before measuring the budget for the model.
         await this.service.stop();
         options.onLog?.(this.t(uiKeys.strataPreparation.resourcesCheck));
-        plan = await (this.deps.prepareLaunch ?? prepareStrataLaunch)(settings, configPath, { adaptive: true, signal });
+        const qwen4Drafter = await prepareQwen4Drafter(drafterSources, configPath, resolvedStrataDirectory(settings),
+          settings, this.deps.run, signal, options.onLog);
+        plan = await (this.deps.prepareLaunch ?? prepareStrataLaunch)(settings, configPath, { adaptive: true, signal, qwen4Drafter });
         if (plan.modelId !== settings.promptModelId) throw new Error(this.t(uiKeys.strataPreparation.adaptiveMismatch));
         if (plan.resourcePlan) {
           const resourcePlan = plan.resourcePlan;
@@ -115,10 +120,22 @@ export class StrataRuntimeOwner {
           }
           options.onLog?.(this.t(uiKeys.strataPreparation.fileRelease, { value: plan.env?.STRATA_FILE_RELEASE ?? "unset" }));
         }
-        await this.service.start(plan, signal);
-        options.onStage?.("loading-model");
-        options.onLog?.(this.t(uiKeys.strataPreparation.loading));
-        const state = await this.service.load(signal);
+        let state: StrataServiceSnapshot;
+        try {
+          await this.service.start(plan, signal);
+          options.onStage?.("loading-model");
+          options.onLog?.(this.t(uiKeys.strataPreparation.loading));
+          state = await this.service.load(signal);
+        } catch (error) {
+          signal.throwIfAborted();
+          if (!qwen4Drafter) throw error;
+          options.onLog?.(`Qwen4 · ${qwen4Drafter.kind} startup failed, retrying plain decode · ${error instanceof Error ? error.message : String(error)}`);
+          await this.service.stop();
+          plan = await (this.deps.prepareLaunch ?? prepareStrataLaunch)(settings, configPath, { adaptive: true, signal });
+          await this.service.start(plan, signal);
+          options.onStage?.("loading-model");
+          state = await this.service.load(signal);
+        }
         options.onLog?.(this.t(uiKeys.strataPreparation.loaded, { mode: state.hostMemoryMode ?? "unknown", context: policy.maxContext }));
         options.onLog?.(`uncensored: engineConfirmed=${state.uncensored?.vectorLoaded === true} vector=${state.uncensored?.vectorId ?? "none"}; nextRequest=${wantsUncensored}`);
         this.modelId = settings.promptModelId; this.selectionKey = key; this.configPath = configPath;

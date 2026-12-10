@@ -1,4 +1,5 @@
 import type { AppApi } from "../../types";
+import { syncResourceMonitorPlacement } from "./resource-monitor";
 import { WINDOW_TITLE_BAR_HEIGHT, WINDOW_CHROME_FALLBACK, type WindowChromeColors } from "../../core/window-chrome";
 
 function computedColors(element: HTMLElement): WindowChromeColors {
@@ -18,7 +19,7 @@ function computedColors(element: HTMLElement): WindowChromeColors {
 export function mountWindowChrome(host: Pick<AppApi, "setWindowChrome" | "onWindowFullscreenChanged">, readColors = computedColors): () => void {
   if (!host.setWindowChrome) return () => undefined;
   const html = document.documentElement;
-  const bar = document.createElement("div"); bar.className = "desktop-titlebar"; bar.setAttribute("aria-hidden", "true");
+  const bar = document.createElement("div"); bar.className = "desktop-titlebar";
   html.dataset.windowChrome = "overlay";
   document.body.prepend(bar);
   const fullscreen = window.matchMedia?.("(display-mode: fullscreen)");
@@ -27,6 +28,7 @@ export function mountWindowChrome(host: Pick<AppApi, "setWindowChrome" | "onWind
     const hidden = nativeFullscreen || fullscreen?.matches || Boolean(document.fullscreenElement);
     bar.hidden = hidden;
     html.style.setProperty("--window-titlebar-height", `${hidden ? 0 : WINDOW_TITLE_BAR_HEIGHT}px`);
+    syncResourceMonitorPlacement();
   };
   frame();
   fullscreen?.addEventListener("change", frame);
@@ -47,7 +49,7 @@ export function mountWindowChrome(host: Pick<AppApi, "setWindowChrome" | "onWind
   return () => {
     disposeFullscreen?.();
     fullscreen?.removeEventListener("change", frame); document.removeEventListener("fullscreenchange", frame);
-    observer.disconnect(); bar.remove(); delete html.dataset.windowChrome;
+    observer.disconnect(); bar.hidden = true; syncResourceMonitorPlacement(); bar.remove(); delete html.dataset.windowChrome;
     html.style.removeProperty("--window-titlebar-height");
   };
 }

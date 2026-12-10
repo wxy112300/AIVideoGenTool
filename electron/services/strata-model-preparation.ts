@@ -33,7 +33,7 @@ export interface StrataVerifiedAsset {
   mtimeMs: number;
   ctimeMs: number;
 }
-interface AssetExpectation { bytes: number; sha256: string }
+interface AssetExpectation { bytes: number; sha256: string; magic?: string }
 
 /** Full identity check, not the Settings scanner's header/size readiness. */
 export async function verifyStrataAsset(filename: string, expected: AssetExpectation, signal?: AbortSignal, onBytes?: (bytes: number) => void, t: Translate = createNativeTranslator(undefined).t): Promise<StrataVerifiedAsset> {
@@ -53,7 +53,7 @@ export async function verifyStrataAsset(filename: string, expected: AssetExpecta
   }
   const sha256 = digest.digest("hex");
   const after = await fs.stat(filename);
-  if (header.toString("ascii") !== "GGUF" || sha256 !== expected.sha256 || bytes !== expected.bytes
+  if (header.toString("ascii") !== (expected.magic ?? "GGUF") || sha256 !== expected.sha256 || bytes !== expected.bytes
     || before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs || before.ino !== after.ino) {
     throw new Error(t(uiKeys.strataPreparation.assetChanged, { file: path.basename(filename) }));
   }
@@ -147,7 +147,7 @@ export function strataDerivedDataDirectory(): string {
 
 /** A newly downloaded optional MTP invalidates a retained non-MTP engine on the next request. */
 export async function preparedStrataMtpMatchesSelection(configPath: string, settings: Settings, resolvedModelDirectory?: string): Promise<boolean> {
-  if (isStrataDeepSeek(settings.promptModelId)) return true;
+  if (isStrataDeepSeek(settings.promptModelId) || isStrataQwen4(settings.promptModelId)) return true;
   const receipt = JSON.parse(await fs.readFile(path.join(path.dirname(configPath), "lvs-strata-model.json"), "utf8"));
   const scan = await scanStrataPreparation(settings, undefined, resolvedModelDirectory);
   const mtp = scan.profiles.find((profile) => profile.id === settings.promptModelId)?.components.find((component) => component.optional);
@@ -188,7 +188,7 @@ export async function findPreparedStrataRuntime(
     try { receipt = JSON.parse(await fs.readFile(path.join(data, entry.name, "lvs-strata-model.json"), "utf8"));
       await validatePreparedStrataRuntime(configPath, install, undefined, t);
     } catch { continue; }
-    const mtp = profile.components.find((component) => component.optional && component.found);
+    const mtp = !isStrataQwen4(modelId) && profile.components.find((component) => component.optional && component.found);
     if (mtp && receipt.mtp === false) {
       if (!options.run) return null;
       const run = (args: string[], timeoutMs: number) => options.run!(
@@ -404,7 +404,7 @@ export async function prepareStrataModelRuntime(
       if (current.size !== asset.bytes || current.mtimeMs !== asset.mtimeMs || current.ctimeMs !== asset.ctimeMs) throw new Error(t(uiKeys.strataPreparation.sourceChanged));
     }
     check();
-    const mtpComponent = profile.components.find((component) => component.optional && component.found);
+    const mtpComponent = !qwen4 && profile.components.find((component) => component.optional && component.found);
     const mtp: StrataMtpRecord | false = mtpComponent
       ? await prepareStrataMtp({ installDirectory: install, packDirectory: output, filename: mtpComponent.matches[0],
         verifyAsset: runtime.verifyAsset ?? ((filename, expected, signal, onBytes) => verifyStrataAsset(filename, expected, signal, onBytes, t)), run, signal, onLog }, t)

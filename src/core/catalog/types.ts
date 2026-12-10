@@ -10,6 +10,8 @@ export type CatalogModelRole = "generation" | "guide";
 export interface CatalogInstallGuide {
   sourceLabel: string;
   downloadUrl: string;
+  /** Hugging Face copy with the same file size and SHA-256. */
+  huggingFaceDownloadUrl?: string;
   targetSubdirectory: string;
   recommendedFilename: string;
   downloadFilename?: string;

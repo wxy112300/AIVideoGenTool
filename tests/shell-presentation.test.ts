@@ -257,9 +257,32 @@ describe("appearance and telemetry", () => {
       expect(normalizeAppearance({ historyMasonryColumns: 99, historyAlbumColumns: 2 })).toMatchObject({ historyMasonryColumns: 3, historyAlbumColumns: 5 });
     } finally { dispose(); }
   });
-  it("normalizes older or malformed preferences and restores all four attributes", () => {
+  it("saves the monitor switch immediately and restores visibility when saving fails", async () => {
+    applyAppearance(undefined);
+    document.body.innerHTML = renderAppearanceSettings(undefined, createTranslator("en-US").t);
+    const save = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("disk"));
+    const failed = vi.fn();
+    const dispose = mountAppearanceSettings(document.body, save, failed);
+    try {
+      const toggle = document.querySelector<HTMLInputElement>("#appearance-show-performance-monitor")!;
+      expect(toggle.checked).toBe(true);
+      toggle.click();
+      expect(document.documentElement.dataset.showPerformanceMonitor).toBe("false");
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ showPerformanceMonitor: false }));
+      await vi.waitFor(() => expect(toggle.hasAttribute("aria-disabled")).toBe(false));
+      toggle.click();
+      expect(document.documentElement.dataset.showPerformanceMonitor).toBe("true");
+      await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+      expect(toggle.checked).toBe(false);
+      expect(document.documentElement.dataset.showPerformanceMonitor).toBe("false");
+      expect(normalizeAppearance({ showPerformanceMonitor: "false" }).showPerformanceMonitor).toBe(false);
+      expect(normalizeAppearance({ showPerformanceMonitor: "invalid" }).showPerformanceMonitor).toBe(true);
+    } finally { dispose(); }
+  });
+
+  it("normalizes older or malformed preferences and restores appearance attributes", () => {
     expect(normalizeAppearance({ accent: "invalid", depth: "3", motion: "standard", palette: "sand" })).toEqual({
-      accent: "azure", depth: "1", motion: "standard", palette: "sand", historyMasonryColumns: 3, historyAlbumColumns: 5
+      accent: "azure", depth: "1", motion: "standard", palette: "sand", historyMasonryColumns: 3, historyAlbumColumns: 5, showPerformanceMonitor: true
     });
     applyAppearance({ accent: "red", depth: "0", motion: "reduced", palette: "mauve" });
     expect(document.documentElement.dataset.accent).toBe("red");

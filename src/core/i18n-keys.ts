@@ -2530,6 +2530,7 @@ export const uiKeys = {
   "motion": "appearance.motion",
   "historyMasonryColumns": "appearance.historyMasonryColumns",
   "historyAlbumColumns": "appearance.historyAlbumColumns",
+  "showPerformanceMonitor": "appearance.showPerformanceMonitor",
   "failed": "appearance.failed",
   "immediate": "appearance.immediate",
   "accentHint": "appearance.accentHint",

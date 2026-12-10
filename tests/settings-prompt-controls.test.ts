@@ -60,3 +60,23 @@ it("retains the off reasoning option and updates the persisted select from its s
     expect(draft!.strataReasoningEffort).toBe("off"); expect(root.querySelector('[aria-pressed="true"]')?.textContent).toBe("Off");
   } finally { dispose(); }
 });
+
+it("keeps a Qwen4 file fallback separate from a manual change to the select", () => {
+  document.body.innerHTML = '<main><div class="settings-content"><select id="strata-qwen4-drafting" data-preference="dflash2"><option value="off">Off</option><option value="dflash2" disabled>DFlash2</option><option value="mtp" selected>MTP</option></select></div></main>';
+  const root = document.querySelector("main")!, base = createDefaultSettings();
+  const setSettingsDraft = vi.fn();
+  const formSettings = () => readSettingsFromForm(base, "official-storyboard", "faithful");
+  const dispose = mountSettingsFieldsController({ root } as RendererContext, {
+    formSettings, setSettingsDraft, syncSettingsDirtyUi: vi.fn(), setH3PromptPreset: vi.fn(),
+    setImagePromptPreset: vi.fn(), setSettingsTab: vi.fn(), hasUnsavedChanges: () => true
+  });
+  try {
+    const select = root.querySelector<HTMLSelectElement>("#strata-qwen4-drafting")!;
+    expect(formSettings().strataQwen4Drafting).toBe("dflash2");
+    for (const mode of ["off", "mtp"]) {
+      select.value = mode;
+      select.dispatchEvent(new Event("change"));
+      expect(setSettingsDraft).toHaveBeenLastCalledWith(expect.objectContaining({ strataQwen4Drafting: mode }));
+    }
+  } finally { dispose(); }
+});

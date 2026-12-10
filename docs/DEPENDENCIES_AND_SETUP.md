@@ -14,9 +14,18 @@ Local Video Studio 是 Electron + TypeScript + Vite 桌面应用。它负责素�
 - Qwen3.6 / Qwen3.8 27B Q4（可选）使用 `ComfyUI-MultiModal-Prompt-Nodes` 的 `VisionLLMNode`；它只依赖所选 ComfyUI 的 Python 环境，不需要 LM Studio、llama-server 或第二个服务。Qwen3.8 当前登记的是 JonathanColetti 的非 MTP Uncensored Q4 与配套 vision 投影文件。
 - 旧状态中可能仍有 LM Studio/llama-server 字段用于兼容迁移，但当前 UI 不要求、也不推荐安装独立服务。
 
+Qwen4 加速文件在同一张模型卡手动下载。两个组件都可单独使用，目录相对于 `LLM/Qwen4-35B-A3B-GGUF`。
+
+| 可选项 | 文件 | 使用方式 |
+| --- | --- | --- |
+| DFlash2 | `dflash2/dflash2-q4_0-sel4.pack`，约 223 MB | NVIDIA CUDA。Strata 直接读取单个权重文件，SHA-256 与 Strata 0.2.29 的 RadixArk 压缩选择器 pack 一致。Studio 自动传入 Strata 安装自带的草稿词表。 |
+| MTP | `MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf`，约 2.01 GB | 使用一个 Unsloth GGUF，首次由官方转换器在缓存生成运行文件。 |
+
+提示词设置的「加速方式」默认优先 DFlash2，只有 MTP 时选 MTP，两项均缺失时显示关闭。用户可保存已安装的方式或手动关闭。文件暂缺时界面显示实际可用的方式，原偏好保留，文件补齐后恢复。下一次加载重新校验文件，均不可用时使用普通解码。加速文件独立于主权重与社区向量，变动只触发下一请求重载，已有主 pack 可复用。速度收益需在相同图片、思考档位与上下文下实测。
+
 Qwen4-35B-A3B UD-Q4_K_XL 使用 Strata 0.2.29 的 Windows CUDA 13 独立引擎 0.1.77。模型卡片提供下载指南。两个 GGUF 分片可一同放在共享模型根的 `LLM/Qwen4-35B-A3B-GGUF` 或它的 `UD-Q4_K_XL` 子目录，`mmproj-BF16.gguf` 放在模型根目录。三项共约 37.14 GB，首次启动还需要约 27 GB 派生空间。Studio 校验文件后准备 40 层 trunk、tokenizer 和专家配置，使用第二个分片作为 PLE 表。当前使用 32K、INT8 KV 和 CPU 视觉读取。CUDA 引擎按实际设备显存自动规划专家缓存，并沿用上游的 Windows 预留规则。Qwen4 的新版 MTP 和 DFlash2 推测解码需另作本机对照。
 
-Strata 的「更新」会安装 Qwen4 引擎（约 695 MB）和 cxfcxf 社区向量（约 214 KB），也会在已装 0.2.29 但缺任一组件时显示。模型权重由用户按卡片下载。Qwen4 的社区模式独立保存、默认关闭；关闭／低／中／高分别对应原生 `off`／`low`／`high`／`xhigh`。首次开启会重新加载模型并复用已准备的 pack。RTX 4090 已实测单图、引擎确认向量和实际提示词生成。组件来源见 [Strata 0.2.29](https://github.com/Niko1221/Strata/releases/tag/v0.2.29) 和 [社区向量](https://github.com/cxfcxf/qwen4-35b-cvec/tree/aedc0c2a75b56da66c363766d67cd712c7710cf7)。
+Strata 的「更新」会安装 Qwen4 引擎（约 695 MB）和 cxfcxf 社区向量（约 214 KB），也会在已装 0.2.29 但缺任一组件时显示。模型权重由用户按卡片下载。Qwen4 的社区模式独立保存、默认关闭。首次开启社区模式会重新加载模型并复用已准备的 pack。Qwen4 的思考按钮显示关闭／低／高／极高，直接使用原生 `off`／`low`／`high`／`xhigh`，选择独立保存。旧版的中档／高档首次迁移后显示为高档／极高档，保留原生请求值。RTX 4090 已实测单图、引擎确认向量和实际提示词生成。组件来源见 [Strata 0.2.29](https://github.com/Niko1221/Strata/releases/tag/v0.2.29) 和 [社区向量](https://github.com/cxfcxf/qwen4-35b-cvec/tree/aedc0c2a75b56da66c363766d67cd712c7710cf7)。
 
 Strata 的 DeepSeek V4.1 Flash Uncensored IQ2_XXS 复用原提示词选择器和共享模型根，下载指南指向 `LLM/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-GGUF`。四个主分片、共享 Engram、元数据和视觉投影由用户准备，DSpark Q8_0配套权重在同一卡片中列为可选；缺失不阻塞准备，存在时校验后pack。主应用基础视觉显存预留900MiB并另计其他程序占用；调优只覆盖临时session，不使完整pack失效。DSpark保留Auto，缺件保持off；本机图文实测强开未提速，不把启用当作收益证明。独立Agent仍沿用原预留策略。真实计时见任务记录。扫描仅检查大小/header，首次使用再核对固定 SHA-256、调用官方 DeepSeek pack 工具并生成独立完成记录。Strata安装/更新入口始终安装Qwen和独立 `engine-dsv41`（0.1.59，约423MB），不依赖当前模型选择；校验固定归档/清单、官方签名与全部组件，失败恢复旧软件。完整0.2.12 DeepSeek pack在校验后可复用，后补DSpark触发新pack。应用和独立 Agent 当前使用 32K、完整六专家、官方采样和独立 RAM/提交缓存预算；不使用 Qwen 的 PLE/MTP/控制向量。Qwen 默认、原权重与旧 pack 保留。接入与未验边界见 [当前任务](tasks/2026-11-03-strata-deepseek/TASK.md)；文件就绪不代表真实推理通过。
 
@@ -24,7 +33,7 @@ Strata 是独立运行组件，不是 ComfyUI 节点。Qwen3.8-Flash-Next 可在
 
 提示词页在选择Strata时显示单一uncensored三选一：关闭／自带·ESP／社区·sergqwer。旧布尔true迁移为自带、false或缺省为关闭；新模式优先，不静默启用社区。保存只影响下一次增强，不兼容项禁用并保留偏好，其他后端不应用。自带向量483520bytes、4..44层；社区向量267552bytes、8..33层，固定来源revision/大小/SHA-256，随用户触发的Strata软件安装或更新事务准备，存软件目录的`data/lvs-control-vectors`，不是共享模型或ComfyUI节点，不下载新主权重。首次启用或更换向量重载模型；关闭再开启同一已确认向量可复用模型，逐请求显式发送投影true／false。基准pack／receipt不随模式改变，不重哈希大权重。缺件／坏hash／当次引擎未确认对应作用层时明确失败，不回退别的向量冒充成功。日志含mode、向量id/hash、requested／supported／engineConfirmed与vectorLoaded／applied（未完成为null）；加载和去拒答质量分别验收，不保证无拒答、质量或速度收益。
 
-Strata 输出预算自动使用当前32K上下文的剩余空间：先以官方tokenizer计数完整输入，再扣除图片与安全余量；8K视频／4K图片编辑是基础输出预留，不是硬上限或要求模型必须生成的长度。输入挤占基础预留时仍明确拒绝，不自动缩短原稿。思考使用保存的关闭／低／中／高档位，开启时自动分配而非固定2048上限；DeepSeek显式开启模板思考，低／中／高对应原生low/high/max（50/75/100），预检和推理一致。原生Qwen与DeepSeek加载和推理不设应用固定总时限，会话overlay关闭原生仅凭静默或CPU/I/O空闲判断冻结的探测。推荐版本不作运行最低版本，已审核旧安装/组件可继续准备和复用；更新仍校验本次固定资产。原生缓存预算只是性能选择，缓存不足允许原生文件回读，Qwen取消固定20GiB显存估计准入；DeepSeek不设15GiB空闲显存/8GiB缓存准入，原生会话不以2GiB瞬时GPU余量中止；Windows 上 Strata 0.2.17 的 Qwen 会话由引擎在缓存分配时读取整卡显存余量。旧版本和 DeepSeek 沿用应用的显存占用补偿。原生推理期间监测采样失败仅告警并继续重试，不据此推断后端崩溃；可取消且退出等待采样器清理。用户取消、真实进程退出、明确后端错误和持续系统提交耗尽保护保留。正常stop会提前结束。日志只记实际上限、结束原因、completion tokens及思考／正文字符数，不能从“0词”校验错误推断截断。首次SHA-256以4MiB顺序块读取，DeepSeek逐文件显示百分比，完成记录仍要求完整哈希和文件未变。
+Strata 输出预算自动使用当前32K上下文的剩余空间：先以官方tokenizer计数完整输入，再扣除图片与安全余量；8K视频／4K图片编辑是基础输出预留，不是硬上限或要求模型必须生成的长度。输入挤占基础预留时仍明确拒绝，不自动缩短原稿。FlashNext 与 DeepSeek 使用保存的关闭／低／中／高档位。FlashNext 和 Qwen4 开启思考时由后端自动分配预算。DeepSeek 显式开启模板思考，低／中／高对应原生low/high/max（50/75/100），预检和推理一致。原生Qwen与DeepSeek加载和推理不设应用固定总时限，会话overlay关闭原生仅凭静默或CPU/I/O空闲判断冻结的探测。推荐版本不作运行最低版本，已审核旧安装/组件可继续准备和复用；更新仍校验本次固定资产。原生缓存预算只是性能选择，缓存不足允许原生文件回读，Qwen取消固定20GiB显存估计准入；DeepSeek不设15GiB空闲显存/8GiB缓存准入，原生会话不以2GiB瞬时GPU余量中止；Windows 上 Strata 0.2.17 的 Qwen 会话由引擎在缓存分配时读取整卡显存余量。旧版本和 DeepSeek 沿用应用的显存占用补偿。原生推理期间监测采样失败仅告警并继续重试，不据此推断后端崩溃；可取消且退出等待采样器清理。用户取消、真实进程退出、明确后端错误和持续系统提交耗尽保护保留。正常stop会提前结束。日志只记实际上限、结束原因、completion tokens及思考／正文字符数，不能从“0词”校验错误推断截断。首次SHA-256以4MiB顺序块读取，DeepSeek逐文件显示百分比，完成记录仍要求完整哈希和文件未变。
 
 Strata 服务就绪后自动打开随安装提供的官方 API Monitor，只读显示加载状态、请求、原始输入/输出及耗时与速度。使用同一127.0.0.1端口，不启动第二个服务；默认43127，也支持用户显式配置8080。密钥只由主进程为白名单只读请求注入，不进URL、preload或网页存储。模型开关、取消和队列释放仍由本应用管理，监视页加载/卸载控制隐藏且请求层拒绝。关闭监视窗口不退出模型；主动退出模型或队列交接停止服务后监视窗口关闭，下次启动再打开。原生监视功能仅在内存保留最近100次请求（包含正文/思考与有界截获内容），服务重启清除，不写入作品历史。
 
@@ -68,7 +77,7 @@ Strata 的应用管理安装可在安装按钮右侧三角菜单选择“卸载�
 
 ComfyUI 0.46.0 移除了 Windows `--directml` 启动选项。使用该后端的环境升级前需确认可用的替代后端。CUDA 13 提示由核心根据显卡能力显示。 [上游发布说明](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.46.0)
 
-H3 专用 GGUF 推荐 molbal `26.11.16`（正式标签 `v26-11-16`，固定 `3ae2b682c5fdb77609171ceb66cc93f18b976ba1`）。保留 `ComfyUI-GGUF-H3` 目录及两个 H3 loader 别名，不替换通用 GGUF；现用 Q3 实验档能力不变。依赖声明和节点输入与26.10.30一致，新版 H3 Image / Qwen3.5预转换 / 混合Q4/Q8及HIP能力不自动接入。源码与隔离CPU检查不等同于真实权重加载或GPU生成验收，详见[评估记录](tasks/2026-11-17-h3-gguf-recommendation/TASK.md)。
+H3 专用 GGUF 推荐 molbal `26.12.09`（正式标签 `v26-12-09`，固定 `81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`）。设置页安装到 `ComfyUI-GGUF-H3`，通过两个 H3 专用别名与通用 GGUF 并存。新版 loader 追加 `model_name`，Q3 仍使用第一个 MODEL／CLIP 输出。依赖声明和 H3 loader 输入与 `26.11.16` 一致。Ideogram 4.6 和 Z-Image 量化转换属于上游功能。详见[本轮评估记录](tasks/2026-12-08-comfy-dependency-upgrades/TASK.md#2026-12-10-h3-节点推荐更新)。
 
 排错时必须区分以下状态：
 
@@ -269,7 +278,7 @@ MultiModal Prompt Nodes 1.0.17 上游新增 Qwen4 与分片 GGUF 的识别，关
 - 设置中的 H3 policy 在任务等待时跟随保存后的 dense attention（Sage、Sage-Triton、PyTorch、Comfy Kitchen）、sparse attention（Auto、关闭、Sol-Attention、原生 SLA、未验证即拒绝的 VSA）、`compatibility/native` runtime 和 `auto/disabled` Comfy compiler；任务开始后冻结本次执行。执行时按实时 `/object_info` 核对所选 ComfyUI 节点的精确输入 schema；显存、async offload、compiler 和最终视频 VAE 不会跨工作流或跨正在执行的任务泄漏。
 - 应用生成的 Spectrum H3 图保留第一遍自适应预测，但默认关闭 `offline_smoothing_replay`。该回放会额外保留多 GiB H3 特征并重新装载模型，在 0.35 + RTX 4090 动态显存配置下可能造成共享 GPU/系统内存压力；手工图仍可显式开启，不能把第一遍进度误认为整项任务完成。
 - PDD FL2VA/Ref2VA 是普通 `LoraLoaderModelOnly` LoRA，固定 8 steps、Euler/Simple、video shift `12`、audio shift `3`、CFG `1.0`。当前 catalog 只接受与 `minimax_h3_fl2va_pruned_int8_convrot.safetensors` 或 `minimax_h3_ref2va_pruned_int8_convrot.safetensors` 匹配的 `*_Acc-8Step_pruned_comfy.safetensors`；[固定来源提交](https://huggingface.co/Kijai/MiniMax-H3-experimental/commit/f94b1bcc9442e531b73e0ee819ddfc3656072648) 与[原生 loader/采样参考](https://github.com/Jalen-Brunson/ComfyUI-MiniMax-H3-PDD-Acc/blob/main/README.md)只用于核对文件和 recipe。权重仍由用户管理，本轮不会自动下载，也没有新增最终视频 VAE。
-- Motion Context 是可选的 R2V 续写节点。推荐 `v0.9.2`，要求 ComfyUI `0.34.0+` 和 Python `3.10+`。旧核心可使用 `v0.3.1`。0.9.2 的上游默认值为 `masked`。Studio 提交时按实际节点 schema 显式补齐 `hold=pinned`，覆盖纯视频和已有 latent 两条续写路径。Trim 继续默认校正接缝首帧。Masked Hold、Geiru Drop 和 Chain Upscale 需要各自的工作流接线。
+- Motion Context 是可选的 R2V 续写节点。推荐 `v0.9.3`，要求 ComfyUI `0.34.0+` 和 Python `3.10+`。旧核心可使用 `v0.3.1`。0.9 系列的上游默认值为 `masked`。Studio 提交时按实际节点 schema 显式补齐 `hold=pinned`，覆盖纯视频和已有 latent 两条续写路径。Trim 继续默认校正接缝首帧。Masked Hold、Geiru Drop 和 Chain Upscale 需要各自的工作流接线。
 - Motion Context 工作流保留 `context_length=22`、`audio_context_length=24`、latent Save/Load 和 Trim `match_tail`；上游 v0.7 的音频建议已改为 18，本次推荐升级不改变现有图的显式参数，后续需独立生成对比。Load 默认仍是 `stock_format=false`、`folder=output`；Load 0 是首个 clip 的无 latent context，正数 index 读取精确 slot。应用图固定使用四个基础节点和显式正数 Slot 1，不依赖 Chain，也不需要删除并重新添加节点。上游画布迁移说明只适用于旧 widget 位置。同一 `custom_nodes` 目录只能保留一个 Motion Context 副本，重命名 fork 也可能产生 patch 冲突。
 - LightX2V Turbo、Cinema、Better Human Motion、Camera Motion、Realism People 和 AfterMidnight 是 LoRA，不是独立视频模型；兼容模式、顺序、强度和冲突由 LoRA catalog 管理。当前 Create 提供 FL2VA 四步 v1.3／八步 v1.2 与 Ref2VA 四步 v1.0／八步 v1.1，Spectrum `v0.2.6+` 仍需按任务做同 Seed 对照。
 - 普通 H3 原生音视频采样的最低 ComfyUI 版本为 `v0.31.0`，当前推荐 `v0.47.3`；推荐版本是更新提示，不是离线入队的硬性阻挡。FastH3 Omni 的完整 PDD checkpoint 独立要求 `v0.42.0+`；官方 v0.42.0 已支持 `pdd_steps` 的检测和完整输出 head bank 加载，不再误用 0.42.1 阻塞 0.42.0。权重放入所选 ComfyUI 的 `models/loras`。Cinematic V2 无触发词，旧任务保留原配方。图生视频可先试 Realism Slider V2 的 Base H3 版。旧 ckpt850 EMA、v0.1 FL2VA、旧 v1.0 768p 和 PinkFluffyBunny 已从新任务目录移除；历史只保留名称快照，编辑历史时不会带入创作页；AfterMidnight v1.2 仅用于 Ref2VA，不可移植到 FL2VA。

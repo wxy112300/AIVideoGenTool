@@ -6,7 +6,7 @@ import type {
 import type { EnvironmentRefreshReason } from "../../environment-refresh-coordinator";
 import type { SettingsInstallGuideSelection } from "./fragments";
 import type { RendererCleanup, RendererContext } from "../../contracts";
-import { MODEL_DOWNLOAD_INVALID, rewriteHuggingFaceDownloadUrl } from "../../../core/download-url";
+import { MODEL_DOWNLOAD_INVALID, modelInstallDownloadUrl } from "../../../core/download-url";
 import { uiKeys } from "../../../core/i18n-keys";
 import { localizeModelScanProfile } from "../../shared/model-profile-labels";
 import { outputDirectoryWithinRoot } from "./helpers";
@@ -154,12 +154,8 @@ export function mountSettingsPageController(
   root.querySelector("#open-install-download")?.addEventListener("click", async () => {
     const selected = options.getInstallGuide();
     if (!selected) return;
-    const guide = selected.component.installGuide;
-    if (!guide) return;
-    const url = rewriteHuggingFaceDownloadUrl(
-      guide.downloadUrl,
-      options.formSettings()
-    );
+    if (!selected.component.installGuide) return;
+    const url = modelInstallDownloadUrl(selected.component, options.formSettings());
     const opened = await options.context.hostCapabilities.openExternal(url);
     if (!opened) options.context.notify(options.context.t(uiKeys.settings.actions.downloadPageFailed), { kind: "error" });
   }, { signal });

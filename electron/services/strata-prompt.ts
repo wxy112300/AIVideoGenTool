@@ -32,7 +32,7 @@ import type { StrataRuntimePolicy } from "./strata-model-preparation.js";
 import type { StrataRuntimeOwner } from "./strata-runtime-owner.js";
 import { withStrataReferenceMedia } from "./strata-reference-media.js";
 import { supportsStrataUncensored, strataUncensoredMode } from "../../src/core/strata-uncensored.js";
-import { normalizeStrataReasoningEffort } from "../../src/core/strata-reasoning.js";
+import { selectedStrataReasoningEffort } from "../../src/core/strata-reasoning.js";
 import { isQwenImage21TargetModel } from "../../src/core/image-prompt.js";
 import { strataQwenImage21InstructionParts, STRATA_QWEN_IMAGE21_PROFILE } from "../../src/core/prompts/qwen-image-2-1/strata.js";
 
@@ -150,7 +150,7 @@ export async function buildStrataPromptRequest(
     && request.promptStrategy !== "targeted-revision"
     ? { layout: "structured" as const } : undefined);
   const policy = strataPromptPolicy(settings);
-  const effort = normalizeStrataReasoningEffort(settings.strataReasoningEffort);
+  const effort = selectedStrataReasoningEffort(settings);
   // Upstream 0 means automatic thinking with answer_room, NOT disabled thinking.
   const reasoning = evaluation?.reasoning ?? (effort === "off" ? undefined : { effort, budgetTokens: 0 });
   const imageParts = usesQwenImage21Profile(request)

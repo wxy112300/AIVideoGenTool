@@ -8,6 +8,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { writeStrataPreparedFixture } from "./helpers/strata-pack-fixture.js";
+import { STRATA_QWEN4_MODEL_ID } from "../src/core/catalog/models/strata-qwen4.js";
+import * as qwen4Drafting from "../electron/services/strata-qwen4-drafting.js";
+import type { prepareStrataLaunch } from "../electron/services/strata-service.js";
 
 const settings = createDefaultSettings();
 function fixture(getUiLocale?: () => "zh-CN" | "en-US" | "zh-TW") {
@@ -107,6 +110,29 @@ describe("application Strata ownership", () => {
     expect(stages).toEqual(["checking", "preparing"]);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("此阶段尚未启动 Strata 服务"));
     expect(launch).not.toHaveBeenCalled(); expect(owner.snapshot().pid).toBeNull();
+  });
+  it("reuses the Qwen4 base pack for one plain-decode retry after the optional drafter fails to load", async () => {
+    const f = fixture(), drafter = { kind: "dflash2", filename: "fixture.pack", vocabulary: "draft_vocab.bin" } as const;
+    vi.spyOn(qwen4Drafting, "prepareQwen4Drafter").mockResolvedValue(drafter);
+    const load = vi.spyOn(f.service, "load")
+      .mockRejectedValueOnce(new Error("draft startup failed"))
+      .mockImplementationOnce(async () => ({ ...f.service.snapshot(), modelLoaded: true }));
+    const prepareLaunch = vi.fn<typeof prepareStrataLaunch>(async () => ({
+      executable: "fixture", args: [], cwd: "fixture", apiKey: "secret", port: 43127, modelId: STRATA_QWEN4_MODEL_ID
+    }));
+    const findPrepared = vi.fn(async () => "runtime.json");
+    const owner = new StrataRuntimeOwner({ service: f.service, run: vi.fn(), prepare: f.prepare,
+      findPrepared, prepareLaunch, isResourcesBusy: () => false });
+    try {
+      const selected = { ...settings, promptModelId: STRATA_QWEN4_MODEL_ID };
+      const log = vi.fn();
+      await expect(owner.ensurePromptReady(selected, strataFixturePolicy, { onLog: log })).resolves.toMatchObject({ modelLoaded: true });
+      expect(prepareLaunch.mock.calls.map(call => call[2]?.qwen4Drafter)).toEqual([undefined, drafter, undefined]);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining("retrying plain decode"));
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(findPrepared).toHaveBeenCalledOnce();
+      expect(f.prepare).not.toHaveBeenCalled();
+    } finally { await owner.stop(); vi.restoreAllMocks(); }
   });
   it("rejects an over-budget request before GPU handoff/load, cleaning the lazy service", async () => {
     const f = fixture(), handoff = vi.fn(async () => undefined);

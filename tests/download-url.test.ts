@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { modelDownloadOrigin, modelDownloadSource, rewriteHuggingFaceDownloadUrl } from "../src/core/download-url";
+import { VIDEO_LORA_DEFINITIONS } from "../src/core/catalog/loras/definitions";
+import { modelDownloadOrigin, modelDownloadSource, modelInstallDownloadUrl, rewriteHuggingFaceDownloadUrl } from "../src/core/download-url";
 
 describe("model download URL mirror", () => {
   it("preserves legacy preferences and lets the explicit official source override an old enabled flag", () => {
@@ -34,5 +35,27 @@ describe("model download URL mirror", () => {
     expect(rewriteHuggingFaceDownloadUrl(huggingFaceUrl, false)).toBe(huggingFaceUrl);
     expect(rewriteHuggingFaceDownloadUrl(githubUrl, true)).toBe(githubUrl);
     expect(rewriteHuggingFaceDownloadUrl("not a URL", true)).toBe("not a URL");
+  });
+
+  it.each([
+    "H3_VBVR_Pro-V2.safetensors",
+    "H3_speed_slider_1.1.safetensors",
+    "MMH3-MPOV.safetensors",
+    "kissing_together_v1.safetensors",
+    "Minimax_H3_Unlocked_V3.safetensors"
+  ])("uses the same pinned %s for mirrored downloads and preserves its publisher link", filename => {
+    const installGuide = VIDEO_LORA_DEFINITIONS.find(lora => lora.filename === filename)?.scan.components[0]?.installGuide;
+    if (!installGuide?.huggingFaceDownloadUrl) throw new Error(`Missing mirror for ${filename}`);
+    const original = new URL(installGuide.downloadUrl);
+    const alternate = new URL(installGuide.huggingFaceDownloadUrl);
+    const component = { found: false, installGuide };
+    expect(original.hostname).toBe("civitai.com");
+    expect(alternate.hostname).toBe("huggingface.co");
+    expect(alternate.pathname).toMatch(/\/resolve\/[a-f0-9]{40}\//);
+    expect(alternate.pathname.split("/").at(-1)).toBe(filename);
+    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: true })).toBe(`https://hf-mirror.com${alternate.pathname}${alternate.search}`);
+    expect(modelInstallDownloadUrl(component, { modelDownloadSource: "gitee", hfMirrorEnabled: true })).toBe(`https://hf-api.gitee.com${alternate.pathname}${alternate.search}`);
+    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: false })).toBe(original.href);
+    expect(modelInstallDownloadUrl({ ...component, found: true }, { hfMirrorEnabled: true })).toBe(original.href);
   });
 });

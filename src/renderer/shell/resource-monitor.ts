@@ -74,3 +74,19 @@ export function patchResourceMonitor(metrics: PerformanceMetrics): void {
   root.querySelector<HTMLElement>(".topbar-resource-vram")
     ?.setAttribute("data-resource-pressure", value.vramPressure);
 }
+
+/** Reuse the monitor and its polling source across native/fullscreen shells. */
+export function syncResourceMonitorPlacement(): void {
+  const bar = document.querySelector<HTMLElement>(".desktop-titlebar");
+  const tools = document.querySelector<HTMLElement>(".topbar-tools");
+  if (!bar || !tools) return;
+  const incoming = tools.querySelector<HTMLElement>(".topbar-resource-monitor");
+  const hosted = bar.querySelector<HTMLElement>(".topbar-resource-monitor");
+  if (bar.hidden) {
+    if (incoming) hosted?.remove();
+    else if (hosted) tools.prepend(hosted);
+  } else if (incoming) {
+    hosted?.remove();
+    bar.append(incoming);
+  }
+}

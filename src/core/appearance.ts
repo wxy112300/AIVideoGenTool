@@ -9,6 +9,7 @@ export interface UiAppearance {
   motion: "system" | "standard" | "reduced";
   historyMasonryColumns?: number;
   historyAlbumColumns?: number;
+  showPerformanceMonitor?: boolean;
 }
 
 /** Old settings and individual invalid fields safely use the approved defaults. */
@@ -24,6 +25,7 @@ export function normalizeAppearance(value: unknown): Required<UiAppearance> {
     depth: input.depth === "0" || input.depth === "2" ? input.depth : "1",
     motion: input.motion === "standard" || input.motion === "reduced" ? input.motion : "system",
     historyMasonryColumns: columns(input.historyMasonryColumns, historyMasonryColumnChoices, 3),
-    historyAlbumColumns: columns(input.historyAlbumColumns, historyAlbumColumnChoices, 5)
+    historyAlbumColumns: columns(input.historyAlbumColumns, historyAlbumColumnChoices, 5),
+    showPerformanceMonitor: input.showPerformanceMonitor !== false && input.showPerformanceMonitor !== "false"
   };
 }

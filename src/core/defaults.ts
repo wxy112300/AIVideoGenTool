@@ -1,5 +1,6 @@
 import type { AppState, Draft, Settings } from "../types.js";
 import { STRATA_DEFAULT_PORT } from "./catalog/dependencies/strata.js";
+import { DEFAULT_QWEN4_DRAFTING } from "./catalog/models/strata-qwen4.js";
 import { LAN_BROWSER_DEFAULT_PORT } from "./lan-browser.js";
 import {
   createDefaultH3PromptPresets,
@@ -103,7 +104,9 @@ export function createDefaultSettings(): Settings {
     strataUncensored: false,
     strataUncensoredMode: "off",
     strataQwen4Community: false,
+    strataQwen4Drafting: DEFAULT_QWEN4_DRAFTING,
     strataReasoningEffort: "medium",
+    strataQwen4ReasoningEffort: "high",
     promptLlamaServerPath: "",
     promptLlamaPort: 8091,
     h3PromptPresets: createDefaultH3PromptPresets(),
@@ -140,7 +143,7 @@ export function createDefaultSettings(): Settings {
     queueIsolationMode: "lora",
     keepComfyUiRunningAfterQueue: false,
     uiLocale: "zh-CN",
-    appearance: { accent: "azure", palette: "graphite", depth: "1", motion: "system", historyMasonryColumns: 3, historyAlbumColumns: 5 },
+    appearance: { accent: "azure", palette: "graphite", depth: "1", motion: "system", historyMasonryColumns: 3, historyAlbumColumns: 5, showPerformanceMonitor: true },
     promptLanguage: "auto",
     promptCreativity: 0.7,
     defaultUpscaleModel: "seedvr2",

@@ -73,6 +73,8 @@ export function mountSettingsFieldsController(
     ".settings-content input, .settings-content textarea, .settings-content select"
   ).forEach((input) => {
     const update = () => {
+      // The displayed Qwen4 mode may be a file-availability fallback.
+      if (input.id === "strata-qwen4-drafting") input.dataset.preference = input.value;
       options.setSettingsDraft(options.formSettings());
       options.syncSettingsDirtyUi();
     };
@@ -119,7 +121,7 @@ export function mountSettingsFieldsController(
     if (isManagedPromptModel(modelId)) {
       context.notify(context.t(uiKeys.settings.promptWriterRuntime));
     }
-    // Show the Strata-specific switch without inventing a second preference.
+    // The selected model determines which prompt controls to show.
     context.requestRender();
   }, { signal });
 

@@ -13,7 +13,8 @@ import { validStrataPort } from "../../src/core/strata-preparation.js";
 import { STRATA_Q4_MODEL_ID } from "../../src/core/catalog/models/strata.js";
 import { isStrataDeepSeek } from "../../src/core/catalog/models/strata-deepseek.js";
 import { isStrataQwen4 } from "../../src/core/catalog/models/strata-qwen4.js";
-import { strataReasoningEffortForModel } from "../../src/core/strata-reasoning.js";
+import { qwen4DraftConfig, type Qwen4Drafter } from "./strata-qwen4-drafting.js";
+import { strataReasoningEffortForModel, strataReasoningEffortsForModel, type StrataRequestReasoningEffort } from "../../src/core/strata-reasoning.js";
 import { strataCompatibilityEnvironment } from "../../src/core/catalog/dependencies/strata.js";
 import { resolvedStrataDirectory, strataInstalledRelease, strataManagedReceipt, strataSourceDirectory } from "./strata-installation.js";
 import { isLocalPortInUse } from "./local-service-process.js";
@@ -67,7 +68,7 @@ export interface StrataChatRequest {
   uncensored?: boolean;
   uncensoredMode?: StrataUncensoredMode;
   /** Per-request thinking; budget 0 delegates to upstream answer_room, not a persisted setting. */
-  reasoning?: { effort: "low" | "medium" | "high"; budgetTokens: number };
+  reasoning?: { effort: StrataRequestReasoningEffort; budgetTokens: number };
 }
 
 function inferenceFailureDetail(upstream: unknown, request: StrataChatRequest, apiKey: string): string {
@@ -96,7 +97,7 @@ function validateChatRequest(request: StrataChatRequest, t: Translate = createNa
     || (request.presencePenalty !== undefined && (!Number.isFinite(request.presencePenalty) || request.presencePenalty < 0 || request.presencePenalty > 2))
     || !request.messages.length || request.messages.some((message) =>
       !["system", "user", "assistant"].includes(message.role) || !validContent(message.content))
-    || (request.reasoning && (!["low", "medium", "high"].includes(request.reasoning.effort)
+    || (request.reasoning && (!strataReasoningEffortsForModel(request.modelId).slice(1).includes(request.reasoning.effort)
       || !Number.isSafeInteger(request.reasoning.budgetTokens) || request.reasoning.budgetTokens < 0
       || request.reasoning.budgetTokens > request.maxTokens - 1024))) {
     throw new Error(t(uiKeys.strataService.invalidRequest));
@@ -136,7 +137,7 @@ export interface StrataLaunchPlan {
 export async function prepareStrataLaunch(
   settings: Pick<Settings, "strataInstallDirectory" | "strataPort"> & Partial<Pick<Settings, "strataUncensored" | "strataUncensoredMode" | "strataQwen4Community" | "uiLocale">>,
   configPath: string,
-  options: { adaptive?: boolean; readResources?: typeof readStrataResources; signal?: AbortSignal } = {}
+  options: { adaptive?: boolean; readResources?: typeof readStrataResources; signal?: AbortSignal; qwen4Drafter?: Qwen4Drafter } = {}
 ): Promise<StrataLaunchPlan> {
   const t = createNativeTranslator(settings.uiLocale).t;
   if (!validStrataPort(settings.strataPort)) throw new Error(t(uiKeys.strataService.invalidPort));
@@ -155,6 +156,8 @@ export async function prepareStrataLaunch(
       throw new Error(t(uiKeys.strataService.launchFileMissing, { file: path.join(serverDirectory, relative) }));
   }
   const runtimeConfig = JSON.parse(await fs.readFile(config, "utf8"));
+  const qwen4Drafter = qwen4 ? options.qwen4Drafter : undefined;
+  if (qwen4Drafter) Object.assign(runtimeConfig, qwen4DraftConfig(qwen4Drafter, runtimeConfig.args));
   if (isStrataDeepSeek(modelId)) {
     // Match upstream's vision reserve; keep launch tuning out of verified packs.
     runtimeConfig.args[runtimeConfig.args.indexOf("--reserve-mib") + 1] = "900";
@@ -239,7 +242,7 @@ export async function prepareStrataLaunch(
   // A long silent DeepSeek prefill while streaming experts is not a crash.
   // Use a session overlay; preserve the verified base pack and cancellation.
   if (isStrataDeepSeek(modelId)) runtimeConfig.engine_silence_s = 0;
-  if ((options.adaptive && !qwen4) || controlVector || isStrataDeepSeek(modelId)) {
+  if ((options.adaptive && !qwen4) || controlVector || isStrataDeepSeek(modelId) || qwen4Drafter) {
     launchConfig = path.join(path.dirname(config), `runtime-session-${randomUUID()}.json`);
     await fs.writeFile(launchConfig, JSON.stringify(runtimeConfig, null, 2), { flag: "wx" });
   }

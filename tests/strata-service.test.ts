@@ -18,25 +18,28 @@ const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true }))); });
 
 it.each([
-  ["strata/qwen3.8-flash-next-iq3_xxs", { off: undefined, low: "low", medium: "medium", high: "high" }, true],
-  ["strata/deepseek-v4.1-flash-1017-uncensored-iq2_xxs", { off: "none", low: "low", medium: "high", high: "max" }, false],
-  [STRATA_QWEN4_MODEL_ID, { off: "off", low: "low", medium: "high", high: "xhigh" }, true]
-] as const)("changes saved thinking effort on the final HTTP wire while retaining %s", async (modelId, nativeEfforts, budgets) => {
+  ["strata/qwen3.8-flash-next-iq3_xxs", [["off", undefined], ["low", "low"], ["medium", "medium"], ["high", "high"]], true],
+  ["strata/deepseek-v4.1-flash-1017-uncensored-iq2_xxs", [["off", "none"], ["low", "low"], ["medium", "high"], ["high", "max"]], false],
+  [STRATA_QWEN4_MODEL_ID, [["off", "off"], ["low", "low"], ["high", "high"], ["xhigh", "xhigh"]], true]
+] as const)("changes saved thinking effort on the final HTTP wire while retaining %s", async (modelId, effortPairs, budgets) => {
   const f = fixture(); await f.service.start(plan()); f.load();
   try {
-    for (const effort of ["off", "low", "medium", "high"] as const) {
+    for (const [effort, nativeEffort] of effortPairs) {
+      const preference = modelId === STRATA_QWEN4_MODEL_ID && effort !== "medium"
+        ? { strataQwen4ReasoningEffort: effort, strataReasoningEffort: "off" as const }
+        : { strataReasoningEffort: effort === "xhigh" ? "high" as const : effort };
       const chat = await buildStrataPromptRequest({ mode: "h3-vision", modelId: "minimax_h3_fl2va", prompt: "A red balloon rises." },
-        { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: effort }, new AbortController().signal);
+        { ...createDefaultState().settings, promptModelId: modelId, ...preference }, new AbortController().signal);
       f.fetchMock.mockImplementationOnce(async (_url, options) => {
         const b = JSON.parse(options!.body as string);
         expect(b.thinking.type).toBe(effort === "off" ? "disabled" : "enabled");
-        expect(b.output_config?.effort).toBe(effort === "off" ? undefined : nativeEfforts[effort]);
+        expect(b.output_config?.effort).toBe(effort === "off" ? undefined : nativeEffort);
         return new Response('{"input_tokens":1000}');
       });
       f.fetchMock.mockImplementationOnce(async (_url, options) => {
         const b = JSON.parse(options!.body as string);
         expect(b.chat_template_kwargs.enable_thinking).toBe(effort !== "off");
-        expect(b.reasoning_effort).toBe(nativeEfforts[effort]);
+        expect(b.reasoning_effort).toBe(nativeEffort);
         expect(b.reasoning_budget_tokens).toBe(effort !== "off" && budgets ? 0 : undefined);
         return new Response('data: {"choices":[{"index":0,"delta":{"content":"complete"},"finish_reason":null}]}\n\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', { headers: { "Content-Type": "text/event-stream" } });
       });

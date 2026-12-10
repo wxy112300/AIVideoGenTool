@@ -133,6 +133,7 @@ flowchart TD
 - Extend 的 `extensionSource` 含视频与裁剪边界，服务负责提取视觉上下文。Continuum 不伪造 R2V reference 标签，还带 previous chunk 信息。
 - Prompt 模型选择与生成模型选择独立。`promptModelId` 选择本地后端：现有模型路由 ComfyUI，Strata catalog ID 路由应用管理的独立服务；旧 LM Studio/runtime 字段不参与路由。27B 的显存确认/CPU 单次回退按原契约，Strata 不自动回退 CPU。首次 Strata 准备/加载也复用原方形停止按钮；扫描文件完整只开放选择，不写成运行验证通过。
 - Strata UD-Q4_K_XL：模型卡四分片→共享模型命名目录→原版projector/MTP原地复用→固定hash与`--compat-bf16`离线pack/独立receipt→按Q4专家体量选择完整或显式预算驻留→原提示词按钮/独立Agent启动。缺片阻塞、补齐恢复、切换模型重新发现pack；H3仍32K，Agent长context计host KV。关闭/自带ESP/社区sergqwer三模式均可选，仍验证当次引擎作用层与逐请求应用，不把控制向量加载当去拒答效果。无权重阶段只验卡片/配置/合成按钮链，真实图文、Agent、性能与峰值留待实测。
+- Qwen4 加速：现有模型卡提供可选 DFlash2 pack 和 MTP GGUF。提示词设置显示扫描可用的方式，默认 DFlash2 优先，两项均缺失时显示关闭，手动关闭独立保存。校验文件后启动会话，DFlash2 直接读取，MTP 首次生成独立缓存。变更方式或文件使下一请求重新选择，继续复用主 pack。文件扫描、会话参数和实测速率分别验收。
 - 异步回写使用请求的 `origin`；切换到图片编辑或 Extend 后，旧请求只能更新原草稿。失败不破坏原 prompt，取消不是错误成功。
 - Strata已加载后的请求取消：原增强取消按钮 → 断开当次HTTP流 → 官方客户端断连取消 → 后台in_flight归零且健康/loaded确认 → 原稿不保存部分输出、模型/PID保留 → 修改后下一次增强复用。未知状态或尚在计算结束中保持取消等待；显式模型停止/队列交接/退出仍终止服务，准备/加载尚未完成的取消仍清理。协议脚本引擎通过不能当神经计算取消延迟已验。
 - Strata完整H3增强统一调用一个编译器，不再按模式分流旧平铺模板：T2VA/I2VA/FL2VA/L2VA/R2V及三条Extend共用契约/控制/自动预算；仅参考角色、首尾对齐、续接时间轴有差异。批注仍为局部替换，图片编辑仍用自己的Pack。最终HTTP回归同时检查FL2VA双图顺序和所有路径思考/预算，不能用“参数写得一样”代替入口复用。

@@ -6,8 +6,46 @@ import { windowChromeOptions, syncWindowChrome, bindWindowChrome } from "../elec
 import { mountWindowChrome } from "../src/renderer/shell/window-chrome";
 import { mountShellGeometry } from "../src/renderer/shell/presentation";
 import { positionFloating } from "../src/renderer/shared/ui/floating";
+import { renderResourceMonitor, patchResourceMonitor } from "../src/renderer/shell/resource-monitor";
+import type { PerformanceMetrics } from "../src/types";
 
 afterEach(() => { document.body.replaceChildren(); document.documentElement.removeAttribute("style"); delete document.documentElement.dataset.windowChrome; delete document.documentElement.dataset.palette; vi.restoreAllMocks(); });
+
+it("moves one live monitor into the caption, refreshes it on navigation and restores it in fullscreen", () => {
+  const shell = () => `<div class="topbar"><div class="topbar-tools">${renderResourceMonitor(null, "性能监测")}<nav></nav></div></div>`;
+  document.body.innerHTML = `<div id="app">${shell()}</div>`;
+  let fullscreen = (_value: boolean) => {};
+  const dispose = mountWindowChrome({ setWindowChrome: vi.fn(async () => {}),
+    onWindowFullscreenChanged: listener => { fullscreen = listener; return () => {}; }
+  }, () => ({ background: "#111111", foreground: "#b4b4b4" }));
+  const bar = document.querySelector(".desktop-titlebar")!;
+  const monitor = bar.querySelector(".topbar-resource-monitor")!;
+  expect(monitor).not.toBeNull();
+  expect(bar.hasAttribute("aria-hidden")).toBe(false);
+  expect(document.querySelectorAll(".topbar-resource-monitor")).toHaveLength(1);
+  patchResourceMonitor({ cpuPercent: 73 } as PerformanceMetrics);
+  expect(monitor.querySelector('[data-resource-metric="cpu"]')?.textContent).toBe("73%");
+  fullscreen(true);
+  expect(document.querySelector(".topbar-tools > .topbar-resource-monitor")).toBe(monitor);
+  fullscreen(false);
+  expect(bar.firstElementChild).toBe(monitor);
+  document.querySelector("#app")!.innerHTML = shell();
+  const disposeGeometry = mountShellGeometry();
+  expect(monitor.isConnected).toBe(false);
+  expect(document.querySelectorAll(".topbar-resource-monitor")).toHaveLength(1);
+  expect(bar.firstElementChild).not.toBeNull();
+  disposeGeometry(); dispose();
+  expect(document.querySelector(".topbar-tools > .topbar-resource-monitor")).not.toBeNull();
+});
+
+it("keeps resource monitoring in the navigation shell without native caption support", () => {
+  document.body.innerHTML = `<div class="topbar"><div class="topbar-tools">${renderResourceMonitor(null, "性能监测")}</div></div>`;
+  const disposeChrome = mountWindowChrome({});
+  const disposeGeometry = mountShellGeometry();
+  expect(document.querySelector(".desktop-titlebar")).toBeNull();
+  expect(document.querySelector(".topbar-tools > .topbar-resource-monitor")).not.toBeNull();
+  disposeGeometry(); disposeChrome();
+});
 
 it.each([32, 0])("keeps tall floating menus below a %ipx title area", (titlebarHeight) => {
   document.documentElement.style.setProperty("--window-titlebar-height", `${titlebarHeight}px`);

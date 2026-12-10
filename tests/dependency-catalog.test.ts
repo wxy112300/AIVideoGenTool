@@ -150,18 +150,18 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("comfyui-gguf-h3")).toMatchObject({
       repositoryUrl: "https://github.com/molbal/ComfyUI-GGUF.git",
       directoryName: "ComfyUI-GGUF-H3",
-      recommendedVersion: "26.11.16",
-      latestVersion: "26.11.16",
-      installRevision: "3ae2b682c5fdb77609171ceb66cc93f18b976ba1",
+      recommendedVersion: "26.12.09",
+      latestVersion: "26.12.09",
+      installRevision: "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c",
       installRevisionPolicy: "recommended",
       nodeTypes: ["H3UnetLoaderGGUFAdvanced", "H3CLIPLoaderGGUF"],
       required: false
     });
     expect(customNodeDefinition("h3-motion-context")).toMatchObject({
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.9.2",
-      latestVersion: "0.9.2",
-      installRevision: "a2bc9596aa5f1783c8cb0a3b856fb941261aff89",
+      recommendedVersion: "0.9.3",
+      latestVersion: "0.9.3",
+      installRevision: "96cc4d768499cec1228a932e88690c6b155ba4f7",
       installRevisionPolicy: "recommended",
       runtimeRequirement: expect.stringContaining("ComfyUI 0.34.0+"),
       compatibilityEvidence: expect.arrayContaining([expect.objectContaining({

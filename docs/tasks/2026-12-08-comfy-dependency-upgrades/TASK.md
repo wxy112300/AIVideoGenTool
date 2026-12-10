@@ -2,6 +2,7 @@
 
 ## Resume
 
+- 2026-12-10 已复查并固定 ComfyUI-GGUF H3 `26.12.09` 和 H3 Motion Context `0.9.3` 的推荐安装提交。实际更新由用户在设置页触发。
 - 本轮五项推荐版本已更新。日常 ComfyUI 已升级 JamePeng llama-cpp-python、MultiModal Prompt Nodes、H3 Motion Context 和 ComfyUI-piFlow。核心 v0.47.3 在隔离环境验收，日常 Desktop 核心仍使用现场分支。各工作流沿用原有最低兼容版本、模型权重和队列快照合同。
 - 目标源码为官方 `e99239bf30d448c613b640a05e352dfe41d3834f`。现场 Desktop 核心报告 `0.47.0`，实际提交 `237920dcce5b5c100e91789f9058c486ceeb60cc`，工作区干净。它与目标共享 `v0.47.0` 祖先，正式 tag 独有 19 个提交，现场独有 43 个，涉及模型装载、预取、状态管理及采样。保留现有 Desktop 实例并在独立源码副本验收正式版。现场 Python 3.12.11、Torch `2.10.0+cu130`、Kitchen `0.2.42`、Aimdo `0.6.2`、PyAV `18.0.0`。候选进程从测试目录加载官方固定的 Aimdo `0.6.0` 和 frontend `1.59.15`。
 - 检查通过到源码、依赖、AppApi 启动和在线 schema。157 项定向测试通过。首次并行运行全量单测时有三个用例失败，单独复查均通过。GPU 测试清理后重新执行 `npm.cmd run verify`，全量测试、干净构建、typecheck 与 440 项对比度检查通过。真实应用验证了提示词缺失拦截、补齐后的按钮入队和草稿修改不影响排队快照。
@@ -48,6 +49,12 @@
 - 官方 1.5 示例改用新 adapter，并将两档采样参数统一为 `max_raw_t=1.0`、`final_step_size_scale=0.5`。Studio 原生 DWD、边界续写和 Continuum 仍采用各自的 1.0 adapter 及原配方。内置工作流的官方来源链接更新到 `workflows/legacy/pi-H3-1.0`。本机只有 1.0 的 2 步 DWD 权重，本轮依据文档和源码接入，按用户要求跳过测试和样片。
 - Studio 安装器已将日常 piFlow 更新到固定提交，实际工作区干净，`sol_h3.py`、`__init__.py` 和 `pyproject.toml` 与候选一致。旧版已备份。Electron 安装器编译通过，日常服务下次启动时加载新版。
 - [官方 1.4.3 变更记录](https://github.com/Lakonik/ComfyUI-piFlow/blob/f259c78d494b16536626617104383ec0d88c0960/README.md#changelog) · [pi-H3 官方配方](https://github.com/Lakonik/ComfyUI-piFlow/blob/f259c78d494b16536626617104383ec0d88c0960/docs/piH3.md)
+
+## 2026-12-10 H3 节点推荐更新
+
+- **ComfyUI-GGUF H3** 从实际安装 `26.11.16`（`3ae2b68`）推荐到 `26.12.09`（`81f36548bbe866dbf30053ff8fac6f8a49ccaa2c`）。上游加入 Ideogram 4.6，修复 Z-Image 的 Q4_CR_L／Q8_CR 转换，loader 追加 `model_name`。只读确认本机已有 Studio 别名补丁；CPU 导入候选并执行同一补丁，两个专用别名均可注册，现用 Q3 图持续连接 MODEL／CLIP 的输出槽 0，Python 依赖未变。[官方变更](https://github.com/molbal/ComfyUI-GGUF/releases/tag/v26-12-09)
+- **H3 Motion Context** 从实际安装 `0.9.2`（`a2bc959`）推荐到 `0.9.3`（`96cc4d768499cec1228a932e88690c6b155ba4f7`）。Chain Upscale 在 Dynamic VRAM 下将模型的 RAM 副本保留到下一段，并可复用已带同组 LoRA 的 Nexus 模型。Studio 所用四个节点源码及依赖与 `0.9.2` 一致。上游 CPU 基础续写和 Chain Upscale 测试通过。后者第一次受 Windows 临时目录短路径影响，切换到隔离长路径后通过。[官方变更](https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/releases/tag/v0.9.3)
+- 两个候选只放在独立临时目录。日常节点等待用户点击更新，未运行真实权重加载或 GPU 生成。
 
 ## 来源
 

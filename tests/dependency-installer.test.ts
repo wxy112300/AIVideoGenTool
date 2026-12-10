@@ -1772,7 +1772,7 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
         if (args.includes("get-url")) return "https://github.com/molbal/ComfyUI-GGUF.git";
         if (args.includes("status")) return " M __init__.py\n";
         if (args.includes("rev-parse") && args.at(-1) === "HEAD") {
-          return "3ae2b682c5fdb77609171ceb66cc93f18b976ba1";
+          return "81f36548bbe866dbf30053ff8fac6f8a49ccaa2c";
         }
         return "";
       }

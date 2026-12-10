@@ -76,6 +76,17 @@
 @media (max-width: 480px) {
   .topbar-resource-monitor { position: static; justify-content: flex-end; }
 }
+.desktop-titlebar > .topbar-resource-monitor {
+  position: absolute; top: 0; bottom: 0;
+  right: max(148px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)) + 12px));
+  max-width: calc(100% - 200px); align-items: center; gap: 12px; overflow: hidden; pointer-events: none;
+}
+.desktop-titlebar > .topbar-resource-monitor > .topbar-resource-item { display: inline-flex; }
+html[data-show-performance-monitor="false"] .topbar-resource-monitor { display: none; }
+@media (max-width: 760px) {
+  .desktop-titlebar > .topbar-resource-monitor { gap: 8px; }
+  .desktop-titlebar .topbar-resource-item small { display: none; }
+}
 .appearance-settings { display: grid; gap: 12px; font: var(--fw-regular) var(--fs-13)/var(--lh-body) var(--font-sans); letter-spacing: normal; }
 .appearance-heading { display: flex; align-items: center; gap: 10px; min-height: 32px; }
 .appearance-heading h2 { margin: 0; font: var(--fw-semibold) var(--fs-16)/var(--lh-tight) var(--font-sans); letter-spacing: normal; }
