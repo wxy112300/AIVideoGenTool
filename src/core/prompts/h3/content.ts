@@ -23,9 +23,9 @@ export const h3CorePromptPresetOrder: readonly H3PromptPreset[] = [
  */
 export const defaultH3PromptPresets: Record<H3PromptPreset, string> = {
   "detailed-cinematic": [
-    "Expand every user-specified subject, action, order, camera path, timing, and sound into rich, full-bodied cinematic execution.",
-    "Devote roughly 70% of the timeline to concrete body mechanics and reactions (anticipation, weight transfer, footwork, grip, gaze, micro-expressions, skin/cloth/surface response) and 30% to smooth motivated camera travel and causally synced sound.",
-    "Treat attached reference images as Frame-0 identity and staging anchors: identify each distinct subject briefly, then put >=80% of the prose into active motion and observable change rather than recapping static outfits or room decor."
+    "Expand every user-specified subject, action, order, camera path, timing, and sound into rich, full-bodied cinematic execution without inventing extra subplots, dialogue, or props.",
+    "Spend detail depth across five safe high-yield H3 channels: (1) continuous physical progression of the requested actions (anticipation, natural momentum, contact, deceleration, settling—never robotic bone-angle micromanagement), (2) tactile material and contact-shadow response on real in-focus surfaces, (3) distance-appropriate natural expressions, gaze, and breathing rhythm, (4) layered causally synchronized foley and spatial acoustics, and (5) smooth optical camera parallax and existing light interaction.",
+    "Treat attached reference images as Frame-0 identity and staging anchors: identify each distinct subject briefly, omit passive unmentioned props, and put >=80% of the prose into evolving motion, interaction, reaction, and sound."
   ].join("\n"),
   "official-storyboard": [
     "Write a crisp, faithful H3 production timeline with a clear opening shot size, chronological beat progression, concrete physical action (not stiff summaries like 'turns and smiles'), ONE clean motivated camera trajectory, and causally synchronized diegetic sound.",

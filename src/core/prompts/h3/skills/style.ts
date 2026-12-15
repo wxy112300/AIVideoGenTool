@@ -50,15 +50,13 @@ export const visualRealismSkill: H3PromptSkill = {
   guidance: (ctx) => {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const lines: string[] = [
-      "- Camera-distance & focal-plane gating (WRONG → RIGHT): WRONG: lens is at a foot/sole/sock/floor/thigh/hand while the giant's face sits far away in upper background -> putting 'peach fuzz', 'cheek subsurface scattering', 'skin pores', 'bright eyes', 'lip lines', 'iris detail', or 'warm breath' on that distant face (forces H3 to fold the giant's head down next to her foot!). | RIGHT: route ALL macro micro-texture strictly onto the huge foreground surfaces inches from the lens (floor grain, shoe leather, sock knit, close giant limb/skin); keep any distant upper-frame face brief, soft-focus, and expression/gaze only with zero close-up facial micro-detail."
+      "- Camera-distance & focal-plane gating: route all macro micro-texture strictly onto huge foreground surfaces inches from the lens (floor grain, shoe leather, sock knit, or genuinely close exposed skin); keep any distant upper-background face brief and soft-focus (overall expression/gaze only, zero close-up facial micro-texture).",
+      "- Real light & anti-flicker exposure: use steady physical light sources (window daylight, fixed lamp) with consistent exposure, gradual highlight roll-off, bounce fill, and grounded contact shadows."
     ];
-    lines.push(
-      "- Real light & anti-flicker exposure: replace slogans ('8K, masterpiece, flawless skin') or vague 'dramatic shifting light' with a steady physical light source (window daylight, fixed lamp), consistent exposure, gradual specular roll-off, bounce fill, and grounded contact shadows."
-    );
 
     if (ctx.inspectAll || macroSkinCuePattern.test(text)) {
       lines.push(
-        "- Unretouched skin micro-topography & subsurface scattering (ONLY on full-scale or close-up EXPOSED GIANT skin inches from the lens—NEVER on a scaled-down tiny subject's miniature limbs, and NEVER on a sock/stocking-covered foot): match ONLY truly exposed close skin (creases/ridges on bare soles/palms, fine pores on exposed close limbs); if the foot/leg wears socks or stockings in `<Picture 1>`, route macro texture strictly to the intact knit/nylon weave so H3 never melts the garment into bare skin."
+        "- Unretouched skin micro-topography & subsurface scattering (ONLY on full-scale or close-up EXPOSED giant skin inches from the lens—never on miniature limbs or sock/stocking-covered feet): match truly exposed close skin; when feet/legs wear socks or stockings in `<Picture 1>`, route macro detail strictly to intact knit/nylon weave."
       );
     }
     if (ctx.inspectAll || macroLipsCuePattern.test(text) || (macroEyesCuePattern.test(text) && !oralInteriorSuppressionPattern.test(text))) {

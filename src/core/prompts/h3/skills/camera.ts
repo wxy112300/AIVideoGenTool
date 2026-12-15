@@ -61,7 +61,7 @@ export const cameraPrecisionSkill: H3PromptSkill = {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const intent = extractH3CameraIntent(ctx.sourcePrompt, ctx.supplementalContext);
     const lines: string[] = [
-      "- Single-trajectory discipline & anti-treadmill rule (H3 uses natural prose, NEVER legacy bracket tags like '[Push in]'): express framing evolution strictly through ONE continuous physical camera movement rather than switching shot-size labels ('wide shot' → 'close-up') or stacking push-in + pan + crane + lateral push (which triggers unintended cuts or jittery mush). Always describe BOTH subject motion across real landmarks AND physical camera travel separately so H3 never freezes the subject on a sliding background treadmill."
+      "- Single-trajectory discipline & anti-treadmill rule (natural prose, no bracket camera tags): express framing evolution through ONE continuous physical camera movement rather than switching shot-size labels or stacking multiple camera moves; describe BOTH subject travel across real landmarks AND physical camera motion separately."
     ];
 
     if (ctx.inspectAll || intent.rotationDegrees.length > 0 || orbitArcPattern.test(text)) {

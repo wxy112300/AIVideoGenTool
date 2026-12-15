@@ -51,7 +51,11 @@ const intimateMouthActivityPattern = /(?:\b(?:kiss(?:es|ing|ed)?|make\s+out|maki
 
 const activeMouthExpressionPattern = /(?:\b(?:laugh(?:s|ing|ed)?|giggl(?:e|es|ing)|chuckl(?:e|es|ing)|grin(?:s|ning)?|yawn(?:s|ing)?|chew(?:s|ing)?|cry(?:ing)?|sob(?:s|bing)?|gasp(?:s|ing)?|cheer(?:s|ing)?)\b|大笑|笑声|笑着|哈哈|咯咯笑|张嘴|打哈欠|哭|啜泣|欢呼)/iu;
 
-const locomotionTurnPattern = /(?:\b(?:walk(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|sprint(?:s|ing)?|jog(?:s|ging)?|crawl(?:s|ing)?|climb(?:s|ing)?|turn(?:s|ing)?|pivot(?:s|ing)?|away|behind|toward(?:s)?|enter(?:s|ing)?|cross(?:es|ing)?|mov(?:e|es|ing)|stroll(?:s|ing)?|strid(?:e|es|ing)|retreat(?:s|ing)?|head(?:s|ing)?)\b|走|跑|步|爬|转身|回头|背向|迈|进|过|移)/iu;
+const nonStandingPosturePattern = /(?:\b(?:lying|lie(?:s)?\s+(?:down|flat|on|prone|supine)|prone|face[- ]?down|on\s+(?:her|his|their)\s+(?:stomach|belly|back|side)|seated|sitting|sit(?:s)?\s+on|kneeling|crouching)\b|趴着|趴在|俯卧|躺着|躺在|仰卧|侧卧|卧着|坐着|坐在|跪着|跪在)/iu;
+
+const standingRisePattern = /(?:\b(?:stand(?:s|ing)?\s+up|get(?:s|ting)?\s+up|ris(?:e|es|ing)\s+(?:up|to\s+(?:her|his|their)\s+feet))\b|站起来|起身|站起|起立)/iu;
+
+const locomotionTurnPattern = /(?:\b(?:walk(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|sprint(?:s|ing)?|jog(?:s|ging)?|stroll(?:s|ing)?|strid(?:e|es|ing)|retreat(?:s|ing)?|turn(?:s|ing)?\s+around\s+(?:and\s+)?(?:walk|step|leave|head))\b|转身离开|转身走|转过身走|背向走|走路|行走|迈步|跑|步)/iu;
 
 export const physicalActionContinuitySkill: H3PromptSkill = {
   id: "physical-action-continuity",
@@ -65,12 +69,13 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     const hasDialogue = extractH3DialogueLocks(ctx.sourcePrompt).length > 0
       || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|whispers?|shouts?|sings?)\b|说|开口|对白|对话|喊|唱)/iu.test(text);
     const lines = [
-      `- Grounded physics, cloth weight & paced sequential beats: real weight transfer, reachable joints, solid contact, distinct draped cloth over skin, period-separated beats. Preserve exact actor, target, verb meaning, direction, and repetition; deepen the continuous physical unfolding of core actions rather than inventing extra sub-events or time-skip jump words ('then', 'afterwards', 'suddenly') that pressure H3 into cutting.`,
+      `- Human biomechanics & posture-locked kinematics: respect Frame-0 base posture (prone/lying/seated/standing) and real joint limits—neck turns <=75° over one shoulder (NEVER write '180°' on head/neck/waist/spine; prone look-back = slight forearm prop + shoulder roll + over-shoulder glance, or roll whole hips+torso together if turning fully; natural elbow/knee/wrist hinges, never robotic bone-angle micromanagement). Preserve exact actor, target, verb meaning, direction, and repetition with paced physical unfolding (no extra sub-events or jump words like 'then'/'suddenly').`,
       `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): clear barriers physically at believable pace; align continuous physical camera travel with subject direction.`
     ];
-    if (ctx.inspectAll || locomotionTurnPattern.test(text)) {
+    const isNonStandingWithoutRise = nonStandingPosturePattern.test(text) && !standingRisePattern.test(text);
+    if (ctx.inspectAll || (locomotionTurnPattern.test(text) && !isNonStandingWithoutRise)) {
       lines.push(
-        "- Facing-to-travel pivot turn (beats front-to-back flip): IF Frame-0 facing opposes travel, BEFORE stepping away: (1) pivot on one planted foot, (2) swing head/shoulders through a clean 90° side-profile silhouette (shoulder briefly occluding face), (3) finish facing away with coherent back hair/cloth, THEN step forward."
+        "- Facing-to-travel pivot turn (STANDING walking turn-around ONLY—NEVER apply to prone/lying/seated poses or over-the-shoulder look-backs): IF a standing subject's Frame-0 facing opposes walking travel, BEFORE stepping away: (1) pivot on one planted foot, (2) swing head/shoulders through a clean 90° side-profile silhouette (shoulder briefly occluding face), (3) finish facing away with coherent back hair/cloth, THEN step forward."
       );
     }
     if (ctx.inspectAll || postureTransitionPattern.test(text)) {
@@ -95,7 +100,7 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     }
     if (ctx.inspectAll || spatialTightTurnPattern.test(text)) {
       lines.push(
-        "- Screen-space 'between', chirality & 3D inward-profile deconstruction: name flanking sides by verified viewer side ('screen-left' vs 'screen-right' matching `<Picture 1>`), lock single-limb ownership, and break inward turns into Start → Axis rotation → strict side-profile."
+        "- Screen-space 'between', chirality & 3D inward-profile deconstruction: name flanking sides by verified viewer side ('screen-left' vs 'screen-right' matching `<Picture 1>`), lock single-limb ownership, and keep turns anatomically natural within real joint limits without twisting neck or spine."
       );
     }
     return lines.join("\n");

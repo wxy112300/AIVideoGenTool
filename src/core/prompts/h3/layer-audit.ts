@@ -577,9 +577,13 @@ export function auditH3Layer2Output(
     }
   }
   const sockedContextPattern = /(?:\b(?:socks?|socked|stockings?|tights|pantyhose|knee[- ]?highs?|thigh[- ]?highs?)\b|袜子?|棉袜|白袜|黑袜|丝袜|裤袜)/iu;
+  const heldSockOrShoePattern = /\b(?:hold(?:s|ing)?|grip(?:s|ping)?|clutch(?:es|ing)?|carry(?:ing)?|dangling|wav(?:e|es|ing))\s+(?:a|an|the|her|his)?\s*(?:[a-z'-]+\s+){0,2}(?:socks?|stockings?|shoes?|loafers?|sneakers?)\b/iu;
+  const wornSockInOutputPattern = /(?:\b(?:wear(?:s|ing)?|clad\s+in|in)\s+(?:[a-z0-9'-]+\s+){0,3}(?:socks?|stockings?|tights|pantyhose)\b|\bsocked\s+(?:foot|feet|sole|heel|arch|toes?)\b|\b(?:sock|stocking)\s+(?:knit|weave|seam|toe[- ]?cap|heel|arch)\b)/iu;
   const sockRemovalOrBareBriefPattern = /(?:\b(?:barefoot|bare\s+(?:foot|feet|sole|soles|toes?)|(?:take|taking|takes|pull|pulling|pulls|peel|peeling|peels|slip|slipping|slips|strip|stripping|remove|removing|removes)\s+(?:off\s+)?(?:her|his|their|the\s+)?(?:socks?|stockings?|tights|pantyhose)|(?:socks?|stockings?|tights|pantyhose)\s+(?:off|removed|pulled\s+off|peeled\s+off))\b|赤脚|光脚|裸足|(?:脱|脱下|脱掉|褪下|拉下|扯下)[^。！？；;\n]{0,8}(?:袜子?|丝袜|裤袜|棉袜))/iu;
-  const sockActive = (Boolean(options.sourcePrompt) && sockedContextPattern.test(options.sourcePrompt!))
-    || sockedContextPattern.test(mainText);
+  const sourceHasWornSock = Boolean(options.sourcePrompt)
+    && sockedContextPattern.test(options.sourcePrompt!)
+    && !heldSockOrShoePattern.test(options.sourcePrompt!);
+  const sockActive = sourceHasWornSock || wornSockInOutputPattern.test(mainText);
   const sockRemovalRequested = Boolean(options.sourcePrompt && sockRemovalOrBareBriefPattern.test(options.sourcePrompt))
     || /\b(?:pull(?:s|ing)?|peel(?:s|ing)?|slip(?:s|ping)?|strip(?:s|ping)?|tak(?:e|es|ing)|remov(?:e|es|ing))\s+(?:off\s+)?(?:her|his|their|the\s+)?(?:socks?|stockings?|tights|pantyhose)\b/iu.test(mainText);
   if (sockActive && !sockRemovalRequested) {
@@ -592,6 +596,44 @@ export function auditH3Layer2Output(
         message: `Bare-foot/exposed-skin token ('${bareFootLeakMatch[0]}') appeared in a socked/stockinged foot scene without any sock removal requested—this causes MiniMax H3 to erase/dissolve the socks mid-clip. Replace with intact sock/stocking fabric wording ('socked foot', 'taut ribbed knit', 'toes flexing gently inside the fabric toe-cap').`
       });
     }
+  }
+  if ((mode === "I2VA" || mode === "FL2VA") && options.sourcePrompt) {
+    const briefMentionsFoot = /(?:\b(?:foot|feet|toes?|sole|heel|arch)\b|脚|趾|足)/iu.test(options.sourcePrompt);
+    const briefMentionsFootwear = /(?:\b(?:socks?|stockings?|tights|pantyhose|shoes?|loafers?|sneakers?|boots?|sandals?)\b|袜|丝袜|裤袜|鞋|靴)/iu.test(options.sourcePrompt);
+    if (briefMentionsFoot && !briefMentionsFootwear) {
+      const heldFootwearBleedMatch = heldSockOrShoePattern.exec(mainText);
+      if (heldFootwearBleedMatch && /\b(?:foot|feet|toes?|sole|barefoot)\b/iu.test(mainText)) {
+        issues.push({
+          layer: "layer2-h3",
+          code: "l2-unmentioned-prop-bleed",
+          scope: mainField,
+          message: `Unmentioned held garment ('${heldFootwearBleedMatch[0]}') from <Picture 1> was recapped alongside feet even though the brief never mentioned it—in MiniMax H3 this causes the sock/shoe token to bleed and morph onto bare feet. Omit passive unmentioned props from <Picture 1>.`
+        });
+      }
+    }
+  }
+  const impossibleBodyTwistMatch = /(?:\b(?:turn(?:s|ing)?|twist(?:s|ing)?|rotat(?:e|es|ing)|swivel(?:s|ing)?|spin(?:s|ning)?)\s+(?:her|his|their|the)?\s*(?:(?:body\s+and\s+)?head|head\s+and\s+(?:body|torso|shoulders)|neck|torso|waist|spine|upper\s+body|shoulders)\s+(?:by\s+|through\s+|a\s+full\s+)?(?:180|360)\s*(?:°|[- ]?degrees?)|\b(?:180|360)[- ]?(?:°|degree)\s+(?:head|neck|torso|waist|spine|upper[- ]?body)\s+(?:turn|twist|rotation|spin)|\b(?:head|neck)\s+(?:twists?|spins?|rotates?|swivels?)\s+(?:completely\s+|all\s+the\s+way\s+)?(?:180\s*(?:°|degrees?)|backward\s+over|around\s+to\s+face\s+(?:directly\s+)?backward))\b/iu.exec(mainText);
+  const nonStandingBriefOrOutput = /(?:\b(?:lying|prone|face[- ]?down|on\s+(?:her|his|their)\s+(?:stomach|belly|back|side)|seated|sitting|kneeling)\b|趴着|趴在|俯卧|躺着|躺在|仰卧|侧卧|坐着|坐在|跪着)/iu.test(`${options.sourcePrompt ?? ""}\n${mainText}`);
+  const risesToStand = /(?:\b(?:stands?\s+up|gets?\s+up|rises?\s+(?:up|to\s+(?:her|his|their)\s+feet)|standing\s+upright)\b|站起来|起身|站起)/iu.test(`${options.sourcePrompt ?? ""}\n${mainText}`);
+  const lyingFootPivotMatch = nonStandingBriefOrOutput && !risesToStand
+    ? /\b(?:pivots?\s+on\s+one\s+(?:planted\s+)?foot|foot[- ]pivot)\b/iu.exec(mainText)
+    : null;
+  if (impossibleBodyTwistMatch || lyingFootPivotMatch) {
+    issues.push({
+      layer: "layer2-h3",
+      code: "l2-impossible-anatomy-twist",
+      scope: mainField,
+      message: `Anatomically impossible human twist or posture-mismatched standing pivot ('${(impossibleBodyTwistMatch ?? lyingFootPivotMatch)![0]}') found in MiniMax H3 prompt. Respect Frame-0 base posture and real human joint limits (neck turns <=75° over one shoulder; lying prone look-back uses slight forearm support + shoulder roll + over-the-shoulder glance, or rolls whole hips and torso together onto one side).`
+    });
+  }
+  const phantomBodyOrMonsterTongueMatch = /(?:\ba\s+(?:colossal|giant|massive|huge|towering)\s+(?:open\s+)?(?:mouth|tongue|face|lips?)\s+(?:appears?|opens?|emerges?|grows?|sprouts?|forms?|rises?)\s+(?:on|from|out\s+of)\s+(?:the\s+)?(?:floor|ground|plank|wood|surface|bed|tatami|carpet|table|desk)|\b(?:mouth|tongue|lips?)\s+(?:opens?|emerges?|grows?|sprouts?|appears?)\s+(?:directly\s+)?(?:from|out\s+of|in)\s+(?:the\s+)?(?:floor|ground|plank|surface|wood|carpet|tatami|bed|table|desk)|\b(?:detached|disembodied|floating|severed)\s+(?:giant\s+|colossal\s+|massive\s+)?(?:mouth|tongue|lips?|hand|foot|face|head)|\btongue\s+(?:detaches?|separates?|leaves?|exits?|comes?\s+(?:all\s+the\s+way\s+|completely\s+)?out\s+of\s+(?:her|his|the)\s+mouth|stretches?\s+(?:all\s+the\s+way\s+)?(?:down\s+to\s+the\s+(?:floor|ground)|across\s+the\s+(?:room|floor|ground|table|bed)|like\s+a\s+(?:snake|tentacle|rope|bridge)))|\b(?:snake[- ]like|tentacle[- ]like|serpentine|unnaturally\s+long)\s+tongue)\b/iu.exec(mainText);
+  if (phantomBodyOrMonsterTongueMatch) {
+    issues.push({
+      layer: "layer2-h3",
+      code: "l2-phantom-body-spawn-or-monster-tongue",
+      scope: mainField,
+      message: `Phantom disembodied body-part spawn or anatomically impossible stretched/detached tongue ('${phantomBodyOrMonsterTongueMatch[0]}') found in MiniMax H3 prompt. Bind mouth/tongue strictly to the ONE existing giant woman's real head from <Picture 1>, move her actual face/chin close (or lift the shrunk adult to her lips), and keep any stuck-out tongue naturally human-short and rooted inside her open mouth.`
+    });
   }
 
   // 4. Section hygiene
@@ -761,6 +803,9 @@ const severeH3Layer2RepairCodes = new Set<string>([
   "l2-giant-face-foot-contortion",
   "l2-invented-unrequested-dialogue",
   "l2-sock-erasure-bare-foot-leak",
+  "l2-unmentioned-prop-bleed",
+  "l2-impossible-anatomy-twist",
+  "l2-phantom-body-spawn-or-monster-tongue",
   "l2-enclosed-offscreen-eyes",
   "l2-main-missing-shot1-start",
   "l2-unexpected-multi-shot",

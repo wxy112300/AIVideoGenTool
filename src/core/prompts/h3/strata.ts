@@ -88,7 +88,7 @@ function strataModeContract(
   const baseModeNote = mode === "FL2VA"
     ? "FL2VA keyframe bridge: H3 sees <Picture 1> (0.00s) and <Picture 2> (end). Keep the alignment line first. Pair each person across Picture 1 and Picture 2 by stable visual traits and motion continuity—NEVER by screen side or pixel size. Resolve Picture 1-only objects cleanly, keep both anchors in-shot (no early morph/cut), and converge onto Picture 2 only in the final frames."
     : mode === "I2VA"
-      ? "I2VA first-frame motion: H3 sees <Picture 1> as Frame 0. Keep the alignment line first. Open from <Picture 1>'s real framing and pose (never teleport at 0.00s; resolve any held object before hands take another action), use <=15 words to anchor distinct subjects, and spend >=80% on evolving motion, interaction, camera travel, and sound."
+      ? "I2VA first-frame motion: H3 sees <Picture 1> as Frame 0. Keep the alignment line first. Open from <Picture 1>'s real framing and pose (never teleport at 0.00s; omit passive unmentioned held/background props so they never bleed onto bodies), use <=15 words to anchor distinct subjects, and spend >=80% on evolving motion, interaction, camera travel, and sound."
       : mode === "L2VA"
         ? "L2VA end-frame convergence: keep the alignment line for Picture 1 (end), infer one natural starting state, and converge smoothly onto Picture 1 only in the final frames."
         : "T2VA text-to-video: start directly with integrated_multimodal_description: (no alignment line).";
@@ -140,12 +140,12 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
   const explicitNoCut = shotPolicy !== "allow-multiple" && hasExplicitH3NoCutRequest(`${source}\n${context}`);
   const wordRange = strataH3WordGuidance(mode, duration, preset, source);
   const detailedExpansionRule = preset === "detailed-cinematic"
-    ? " Develop EVERY user-requested beat into rich, full-bodied cinematic execution—anticipation, balance and weight transfer, limb/footwork mechanics, surface/skin/fabric response, subtle reaction, smooth continuous physical camera travel, and causally synced sound—NEVER compress into a short summary. Spend word budget deepening the continuous physical process of the user's core actions (linking beats smoothly with 'as'/'while' instead of jump words like 'then'/'suddenly') rather than cramming extra invented sub-events that overload the pace or leave dead air."
+    ? " Develop EVERY user-requested beat into rich cinematic execution—deepening the continuous physical process (action flow, tactile surface response, natural expression/reaction, layered synced foley/acoustics, and smooth optical camera parallax) linked smoothly with 'as'/'while'—NEVER compress into a short summary and NEVER pad length with invented subplots, dialogue, or robotic bone angles."
     : "";
   const timestampGuidance = preset === "detailed-cinematic" || duration >= 7
     ? explicitNoCut
-      ? ` Mark chronological phase progression clearly with explicit increasing inline timestamps spanning 0.00s through key action transitions to ${duration.toFixed(2)}s inside ONE unbroken [Shot 1] paragraph (e.g. 'from 0.00–2.50s ... as at 2.50–6.00s ... settling by ${duration.toFixed(2)}s')—never split [Shot 1] into separate newline paragraphs at timestamps.`
-      : ` Mark chronological phase progression clearly with explicit increasing timestamps spanning 0.00s through key action transitions to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (e.g. 0.00–2.50s / 2.50–6.00s / 6.00–${duration.toFixed(2)}s or 'At 2.5s ...'), while keeping motion continuous.`
+      ? ` Mark chronological phase progression clearly across 2–3 major phases with explicit increasing inline timestamps spanning 0.00s to ${duration.toFixed(2)}s inside ONE unbroken [Shot 1] paragraph (e.g. 'from 0.00–4.00s ... as by ${duration.toFixed(2)}s')—never split [Shot 1] into separate newline paragraphs at timestamps.`
+      : ` Mark chronological phase progression clearly across 2–3 major phases with explicit increasing timestamps spanning 0.00s to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (avoiding tiny chopped segments), while keeping motion continuous.`
     : "";
   const densityLine = language === "en"
     ? `TARGET LENGTH & TIMELINE PROGRESSION (must follow): write ~${wordRange.min}–${wordRange.max} rich grounded English words in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance} Spend >=80% on active motion, contact, camera, and sound.`
@@ -157,17 +157,17 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     "ROLE (TWO LAYERS): You (Qwen) compile the user's brief and reference image(s) into ONE audiovisual prompt consumed directly by MiniMax H3 (24fps video + 32kHz stereo audio, no negative-prompt channel). All rules/skills are private compiler instructions—output ONLY concrete visual, physical, camera, and audio prose that H3 can render.",
     [
       "H3 PITFALLS — WRONG vs RIGHT:",
-      "1. Identity & age bleed — WRONG: brief says 'tiny girl (age 18)' -> 'a giant 18-year-old woman'. | RIGHT: separate individuals; keep traits ONLY on the intended person (e.g. 'the slender adult woman' vs 'the giant woman'), omit unknown age/details, never guess unseen traits.",
-      "2. Static image recap (I2VA/FL2VA) — WRONG: writing a 50–120 word intro listing room decor, futons, curtains, cushions, outfits, or guessed screen corners ('at the bottom-left corner') before 0.00s, OR freezing the subject for 2s during a solo camera dive (rips subjects off the floor and floats them!). | RIGHT: 1 short identifying tag (<=15 words) trusting <Picture 1>'s placement, then start the requested action IMMEDIATELY at 0.00s alongside any camera push-in.",
-      "3. Negative / meta / toy leaks (H3 has NO negative channel—writing 'no X' still renders X!) — WRONG: 'NOT a figure, no teeth, no lips, no eyes, no talking, no music, no jitter'. | RIGHT: omit absent items completely and describe ONLY visible positive state ('curved wet pink walls', 'slender adult woman with 7.5-to-8-head tall proportions', 'lips stay softly closed') and `non_diegetic_music: N/A`.",
-      "4. Frame-0 teleport & hard cuts — WRONG: <Picture 1> is wide yet 0.00s starts in macro, or jumping 'wide shot' -> 'close-up'/'overhead'. | RIGHT: open at <Picture 1>'s real framing and glide along ONE smooth track.",
-      "5. Audio section mixing — WRONG: dialogue, voice quality, shot labels, timestamps, or 'no music' inside `overall_soundscape:`. | RIGHT: dialogue (`the young woman (S1) says: <d>[English] ...</d>`) + synced SFX in main timeline; ONLY ambient/foley (1–4 sentences, ZERO speech/voice/music) in `overall_soundscape:`; score or `N/A` in `non_diegetic_music:`.",
-      "6. Blocked A→B shortcuts & casual brief wording — WRONG: 'crawls into waistband/pocket' -> clipping closed cloth/door, teleporting across height gaps, or rushing a long climb. | RIGHT: decode physical intent, stage real clearing steps (open gap, climb rim, step around) at believable pace."
+      "1. Identity & age bleed: separate individuals cleanly, keep traits ONLY on the intended person, omit unknown age/details, never guess unseen traits.",
+      "2. Static image recap (I2VA/FL2VA): skip room-decor/wardrobe recaps and guessed screen corners; use 1 short tag (<=15 words) trusting <Picture 1>, and start the requested action immediately at 0.00s alongside any camera push-in.",
+      "3. Positive-only H3 channel (writing 'no X' renders X): omit absent items completely and describe ONLY visible positive state + `non_diegetic_music: N/A`.",
+      "4. Frame-0 continuity & cuts: open at <Picture 1>'s real framing and glide along ONE smooth physical camera track (never jump framing scales).",
+      "5. Audio section mixing: put dialogue (`the young woman (S1) says: <d>[English] ...</d>`) + synced SFX in main timeline; ONLY ambient/foley (1–4 sentences, zero speech/timestamps) in `overall_soundscape:`; score or `N/A` in `non_diegetic_music:`.",
+      "6. Blocked A→B shortcuts & casual brief wording: use ONLY existing subjects/props from <Picture 1>, stage real physical bridging steps (open gap, climb rim, lower real head/lift subject) at believable pace, and never spawn phantom organs or props out of empty surfaces."
     ].join("\n"),
     [
       "CORE H3 RULES:",
       "- Casual intent & action semantics: preserve every requested subject, actor→action→target, verb meaning, repetition, timing, and late camera trajectory (e.g. entry + orbit). Silently fix draft typos/slips ('dogging'→'dodging', 'setting'→'sitting', inverted role slips) and merge repeated camera starts. Never generalize named body parts, weaken repeated motion into one hold, cover bare skin with invented clothes, or replace subject travel with camera-only motion.",
-      "- Framing & physical camera continuity: keep every framing evolution in continuous physical camera movement along ONE primary trajectory (never stack 3–4 switching camera verbs or jump between conflicting shot-size labels like 'wide shot' → 'close-up'); write lowercase natural prose (motion + amplitude + speed, e.g. 'the camera pushes in slowly', 'glides in a smooth 180-degree horizontal arc shot', 'tracks steadily alongside', 'tilts gently upward')."
+      "- Framing & physical camera continuity: express every framing evolution through continuous physical camera movement along ONE primary trajectory (never stack switching camera verbs or jump conflicting shot-size labels); use lowercase natural prose (motion + amplitude + speed)."
     ].join("\n")
   ].join("\n\n");
 
@@ -214,13 +214,13 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
         "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—NEVER print in the final answer):",
         "1. INTENT: subjects, verbs, camera path, dialogue/sound, ending.",
         "2. IMAGE GROUND TRUTH & 3D PHYSICAL SUPPORT GRAPH: framing, style & chirality (facing camera: anatomical RIGHT = screen-left, LEFT = screen-right; check big-toe inner edge; prefer 'on screen-left/right'); map WHO rests on WHAT and exact garment/footwear coverage (Subject A exact Frame-0 lying/seated/standing pose, 2-leg/2-arm map, and bare vs socked/stockinged vs shod state—if wearing socks/stockings in `<Picture 1>`, keep that fabric explicitly attached to every foot/toe beat with zero bare-foot/dermal-ridge tokens; Subject B: use any starting location/landmark stated in the brief as your #1 visual search anchor, `ZOOM_CROP` there if tiny, lock grounded contact at 0.00s + exact physical height ratio vs nearest small landmark; route trailing macro-texture snippets strictly to huge exposed foreground surfaces, never tiny limbs or covered socks).",
-        `3. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): if facing opposes travel, foot-pivot → 90° profile → 180° turn BEFORE stepping; clear barriers physically; pace Beat 1 → Beat 2 → Beat 3.`,
+        `3. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): obey Frame-0 posture & human joint limits (neck <=75° over one shoulder, NEVER 180° head/neck/spine twists; prone/lying look-back = shoulder roll + glance, or roll whole hips+torso together; standing foot-pivot ONLY if standing & walking away); clear barriers physically; pace Beat 1 → Beat 2 → Beat 3.`,
         "4. CHECKLIST: 1 `[Shot 1]`? 1 definite handle/person (zero clones)? grounded Frame 0? enclosed cavities viewport-only (zero off-screen eyes/looks/face or post-entry teeth/second opening)? zero negative/toy/'figure'/meta leaks? pure ambient `overall_soundscape:`?"
       ].join("\n")
     : [
         "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—NEVER print in the final answer):",
         "1. INTENT & SUBJECT LEDGER: verbs, camera path, dialogue/sound, separate definite handles (zero age/trait bleed).",
-        `2. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): if facing opposes travel, pivot through 90° profile first; clear barriers physically; keep camera vector consistent with subject travel across Beat 1 → Beat 2 → Beat 3.`,
+        `2. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): obey base posture & human joint limits (neck <=75° over one shoulder, NEVER 180° head/neck/spine twists; prone/lying look-back = shoulder roll + glance, or roll whole hips+torso together); clear barriers physically; keep camera vector consistent across Beat 1 → Beat 2 → Beat 3.`,
         "3. CHECKLIST: 1 `[Shot 1]`? passable route? enclosed cavities viewport-only (zero off-screen eyes/looks/face or post-entry teeth)? zero toy/'figure'/negative/meta leaks? pure ambient `overall_soundscape:`?"
       ].join("\n");
 

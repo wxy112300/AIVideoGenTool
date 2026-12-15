@@ -1034,7 +1034,8 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       h3DurationSeconds: 10,
       imagePaths: ["socked.png"]
     }, settings, "", "en");
-    expect(implicitParts.contract).toContain("IF the feet wear socks/stockings/tights in `<Picture 1>`");
+    expect(implicitParts.contract).toContain("IF her feet are WORN inside socks/stockings/tights in `<Picture 1>`");
+    expect(implicitParts.contract).toContain("NEVER mention an unrequested sock/shoe merely held in her hand");
     expect(implicitParts.task).toContain("bare vs socked/stockinged vs shod");
 
     // Layer-2 catches bare-foot/skin drift EVEN when brief never wrote 'sock' (only <Picture 1> -> prompt mentioned white ribbed socks first)
@@ -1063,6 +1064,23 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     ].join("\n");
     const removalAudit = auditH3Layer2Output(removalOutput, { mode: "T2VA", sourcePrompt: removalBrief });
     expect(removalAudit.issues.map((i) => i.code)).not.toContain("l2-sock-erasure-bare-foot-leak");
+
+    // Held sock in hand while barefoot (unmentioned in brief): must flag l2-unmentioned-prop-bleed
+    // and must NOT falsely trigger l2-sock-erasure-bare-foot-leak (which would force socks onto bare feet!)
+    const heldSockOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Opening from <Picture 1>, the giant woman sits holding a white sock in her hand while her bare foot rests beside the scaled-down adult woman.",
+      "overall_soundscape:",
+      "Quiet wooden room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const heldSockAudit = auditH3Layer2Output(heldSockOutput, { mode: "I2VA", sourcePrompt: implicitSockBrief });
+    expect(heldSockAudit.passed).toBe(false);
+    const heldCodes = filterSevereH3Layer2RepairIssues(heldSockAudit.issues).map((i) => i.code);
+    expect(heldCodes).toContain("l2-unmentioned-prop-bleed");
+    expect(heldCodes).not.toContain("l2-sock-erasure-bare-foot-leak");
   });
 
   it("activates the single-take anti-cut lock only on explicit anti-cut requests while keeping timestamps, physical camera motion, and paced action rules", async () => {
@@ -1140,5 +1158,131 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     const hiddenAudit = auditH3Layer2Output(hiddenCutOutput, { mode: "T2VA", sourcePrompt: lockedBrief });
     expect(hiddenAudit.passed).toBe(false);
     expect(filterSevereH3Layer2RepairIssues(hiddenAudit.issues).map((i) => i.code)).toContain("l2-anti-cut-midbody-trigger");
+  });
+
+  it("prevents standing 180-degree foot-pivot leakage on prone/lying look-back prompts and audits impossible anatomy twists", async () => {
+    const {
+      auditH3Layer2Output,
+      filterSevereH3Layer2RepairIssues
+    } = await import("../src/core/prompts/h3/layer-audit.js");
+    const settings = createDefaultState().settings;
+
+    const proneBrief = "角色趴在床上，轻轻回头看向身后的方向。";
+    const proneParts = strataH3InstructionParts({
+      prompt: proneBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["prone.png"]
+    }, settings, "", "en");
+
+    // Layer 1: prone look-back must NOT receive the standing foot-pivot 90°/180° walk-away formula
+    expect(proneParts.contract).not.toContain("Facing-to-travel pivot turn");
+    expect(proneParts.contract).toContain("Human biomechanics & posture-locked kinematics");
+    expect(proneParts.contract).toContain("neck turns <=75° over one shoulder");
+    expect(proneParts.task).toContain("NEVER 180° head/neck/spine twists");
+
+    // Layer 2: catches exorcist 180° head/body twists and lying foot-pivot
+    const exorcistOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Lying face-down on the bed, she turns her body and head 180 degrees to face backward directly toward the camera.",
+      "overall_soundscape:",
+      "Soft fabric rustle.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const exorcistAudit = auditH3Layer2Output(exorcistOutput, { mode: "I2VA", sourcePrompt: proneBrief });
+    expect(exorcistAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(exorcistAudit.issues).map((i) => i.code)).toContain("l2-impossible-anatomy-twist");
+
+    const lyingPivotOutput = [
+      "integrated_multimodal_description:",
+      "[Shot 1] Lying prone on the blanket, she pivots on one planted foot to turn around.",
+      "overall_soundscape:",
+      "Quiet room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    expect(auditH3Layer2Output(lyingPivotOutput, { mode: "I2VA", sourcePrompt: proneBrief }).issues.map((i) => i.code))
+      .toContain("l2-impossible-anatomy-twist");
+
+    // Clean prone over-the-shoulder glance + camera 180° orbit must NOT false-positive
+    const naturalProneOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken shot, lying comfortably on her stomach on the bed, she props slightly on her forearms, lifts her chin, rolls her right shoulder gently back, and glances comfortably over her shoulder while her hips and legs remain resting naturally on the blanket as the camera glides in a smooth 180-degree horizontal arc shot.",
+      "overall_soundscape:",
+      "Soft cotton sheet rustle and quiet room ambience.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const naturalAudit = auditH3Layer2Output(naturalProneOutput, { mode: "I2VA", sourcePrompt: proneBrief });
+    expect(naturalAudit.issues).toEqual([]);
+    expect(naturalAudit.passed).toBe(true);
+  });
+
+  it("prevents phantom mouth spawning out of surfaces and impossibly stretched/detached tongues on stick-out briefs", async () => {
+    const {
+      auditH3Layer2Output,
+      filterSevereH3Layer2RepairIssues
+    } = await import("../src/core/prompts/h3/layer-audit.js");
+    const settings = createDefaultState().settings;
+
+    const mouthBrief = "The giant girl leans down toward the tiny woman on the floor, opens her mouth, and sticks out her tongue so the tiny woman can interact with her mouth.";
+    const parts = strataH3InstructionParts({
+      prompt: mouthBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["room.png"]
+    }, settings, "", "en");
+
+    expect(parts.contract).toContain("Bind EVERY giant body part");
+    expect(parts.contract).toContain("Oral & tongue anatomy lock (anti-phantom-mouth & anti-monster-tongue)");
+    expect(parts.contract).toContain("naturally human-proportioned and short");
+    expect(parts.contract).toContain("thickly rooted inside her open mouth and lower jaw");
+
+    const phantomFloorMouth = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Beside the scaled-down adult woman, a colossal open mouth opens on the floor as a detached tongue emerges from the wooden plank.",
+      "overall_soundscape:",
+      "Quiet wooden room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const phantomAudit = auditH3Layer2Output(phantomFloorMouth, { mode: "I2VA", sourcePrompt: mouthBrief });
+    expect(phantomAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(phantomAudit.issues).map((i) => i.code)).toContain("l2-phantom-body-spawn-or-monster-tongue");
+
+    const monsterTongue = [
+      "integrated_multimodal_description:",
+      "[Shot 1] The giant woman opens her mouth high above and her tongue stretches all the way down to the floor beside the scaled-down adult woman.",
+      "overall_soundscape:",
+      "Quiet room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const monsterAudit = auditH3Layer2Output(monsterTongue, { mode: "I2VA", sourcePrompt: mouthBrief });
+    expect(monsterAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(monsterAudit.issues).map((i) => i.code)).toContain("l2-phantom-body-spawn-or-monster-tongue");
+
+    const groundedOral = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken shot, the giant woman from <Picture 1> lowers her actual head and chin down to rest near the sunlit wooden floor beside the scaled-down adult woman (7.5-to-8-head tall adult proportions, grounded contact shadows). She parts her lips and sticks out her naturally short wet pink tongue a few centimeters past her lower teeth while remaining thickly rooted inside her open mouth.",
+      "overall_soundscape:",
+      "Soft wooden floor creaks and gentle warm breathing.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const groundedAudit = auditH3Layer2Output(groundedOral, { mode: "I2VA", sourcePrompt: mouthBrief });
+    expect(groundedAudit.issues).toEqual([]);
+    expect(groundedAudit.passed).toBe(true);
   });
 });
