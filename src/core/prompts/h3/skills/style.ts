@@ -45,12 +45,15 @@ export const visualRealismSkill: H3PromptSkill = {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     if (stylizedOverridePattern.test(text) || ctx.preset === "narrative-animation") return false;
     if (/(?:\bnot\s+photorealistic\b|不要写实|非写实)/iu.test(text)) return false;
-    return realismCuePattern.test(text) || (ctx.preset === "detailed-cinematic" && ctx.hasReferenceMedia);
+    const isImageAnchored = ctx.mode === "I2VA" || ctx.mode === "FL2VA" || ctx.mode === "L2VA";
+    // In I2VA/FL2VA/L2VA, <Picture 1> already establishes the photographic look; activate visual-realism
+    // only when the user explicitly requests realism/macro/texture cues so we don't inject unsolicited micro-texture spam.
+    return realismCuePattern.test(text) || (!isImageAnchored && ctx.preset === "detailed-cinematic" && ctx.hasReferenceMedia);
   },
   guidance: (ctx) => {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const lines: string[] = [
-      "- Camera-distance & focal-plane gating: route all macro micro-texture strictly onto huge foreground surfaces inches from the lens (floor grain, shoe leather, sock knit, or genuinely close exposed skin); keep any distant upper-background face brief and soft-focus (overall expression/gaze only, zero close-up facial micro-texture).",
+      "- Camera-distance & focal-plane gating: deduplicate repeated user macro/texture snippets and mention tactile micro-texture concisely ONCE strictly on huge foreground surfaces inches from the lens (floor grain, shoe leather, sock knit, or genuinely close exposed skin); keep any distant upper-background face brief and soft-focus (overall expression/gaze only, zero close-up facial micro-texture).",
       "- Real light & anti-flicker exposure: use steady physical light sources (window daylight, fixed lamp) with consistent exposure, gradual highlight roll-off, bounce fill, and grounded contact shadows."
     ];
 

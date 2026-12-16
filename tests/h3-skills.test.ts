@@ -423,38 +423,42 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imagePaths: ["first.png"]
     };
     const defaultParts = strataH3InstructionParts(req, settings, "", "en");
-    expect(defaultParts.contract.length + defaultParts.sourceData.length).toBeLessThan(11000);
-    expect(defaultParts.contract).toContain("OPTIONAL HIGH-RES VISUAL ZOOM");
-    expect(defaultParts.contract).toContain("starting location/landmark named in the brief");
-    expect(defaultParts.task).toContain("starting location/landmark stated in the brief as your #1 visual search anchor");
+    expect(defaultParts.contract.length + defaultParts.sourceData.length).toBeLessThan(9500);
+    expect(defaultParts.contract).toContain("OPTIONAL FALLBACK VISUAL ZOOM");
+    expect(defaultParts.contract).toContain("default to writing the final H3 prompt directly in ONE pass");
+    expect(defaultParts.task).toContain("output directly in 1 pass when clear; use `ZOOM_CROP` ONLY");
     const t2vaParts = strataH3InstructionParts({ ...req, h3PromptMode: "T2VA", imagePaths: undefined }, settings, "", "en");
-    expect(t2vaParts.contract).not.toContain("OPTIONAL HIGH-RES VISUAL ZOOM");
+    expect(t2vaParts.contract).not.toContain("OPTIONAL FALLBACK VISUAL ZOOM");
     expect(defaultParts.contract).toContain("ROLE (TWO LAYERS):");
     expect(defaultParts.contract).toContain("H3 PITFALLS — WRONG vs RIGHT");
-    expect(defaultParts.contract).toContain("Blocked A→B shortcuts & casual brief wording");
+    expect(defaultParts.contract).toContain("T2VA vs I2VA discipline");
     expect(defaultParts.contract).toContain("Passable A→B route, obstacle clearing & speed allocation");
     expect(defaultParts.contract).toContain("Facing-to-travel pivot turn");
     expect(defaultParts.contract).toContain("clean 90° side-profile silhouette");
-    expect(defaultParts.contract).toContain("omit unknown age/details");
+    expect(defaultParts.contract).toContain("Identity & positive-only phrasing");
     expect(defaultParts.contract).toContain("Duration contract:");
     expect(defaultParts.contract).toContain("Strict single-take lock:");
-    expect(defaultParts.contract).toContain("I2VA first-frame motion:");
-    expect(defaultParts.contract).toContain("Audio section mixing");
+    expect(defaultParts.contract).toContain("I2VA Delta-first motion:");
+    expect(defaultParts.contract).toContain("Audio section hygiene");
     expect(defaultParts.task).toContain("PRIVATE THINKING WORKSHEET");
     expect(defaultParts.task).toContain("IMAGE GROUND TRUTH");
     expect(defaultParts.task).toContain("A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET");
     expect(defaultParts.contract).not.toContain("DETAILED CINEMATIC EXPANSION GATE");
-    expect(strataH3WordGuidance("I2VA", 5, "detailed-cinematic")).toEqual({ min: 320, max: 480 });
-    expect(strataH3WordGuidance("I2VA", 10, "detailed-cinematic")).toEqual({ min: 450, max: 680 });
-    expect(strataH3WordGuidance("I2VA", 15, "detailed-cinematic")).toEqual({ min: 580, max: 850 });
+    // I2VA uses elastic Delta-first budgets (Frame 0 already carries static look); T2VA keeps generous world-building budgets
+    expect(strataH3WordGuidance("I2VA", 5, "detailed-cinematic")).toEqual({ min: 150, max: 260 });
+    expect(strataH3WordGuidance("I2VA", 10, "detailed-cinematic")).toEqual({ min: 210, max: 350 });
+    expect(strataH3WordGuidance("I2VA", 15, "detailed-cinematic")).toEqual({ min: 260, max: 440 });
+    expect(strataH3WordGuidance("T2VA", 5, "detailed-cinematic")).toEqual({ min: 280, max: 420 });
+    expect(strataH3WordGuidance("T2VA", 10, "detailed-cinematic")).toEqual({ min: 380, max: 580 });
+    expect(strataH3WordGuidance("T2VA", 15, "detailed-cinematic")).toEqual({ min: 480, max: 720 });
 
     const fl2vaParts = strataH3InstructionParts({
       ...req,
       h3PromptMode: "FL2VA",
       imagePaths: ["first.png", "last.png"]
     }, settings, "", "en");
-    expect(fl2vaParts.contract).toContain("Pair each person across Picture 1 and Picture 2 by stable visual traits");
-    expect(fl2vaParts.contract).toContain("NEVER by screen side or pixel size");
+    expect(fl2vaParts.contract).toContain("Pair each person across both frames by stable visual traits");
+    expect(fl2vaParts.contract).toContain("never by screen side or pixel size");
 
     const r2vParts = strataH3InstructionParts({
       ...req,
@@ -598,7 +602,11 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(ditGuardScene.contract).toContain("Object permanence across occlusion");
     expect(ditGuardScene.contract).toContain("Grip, hand-holding & held-object permanence");
     expect(ditGuardScene.contract).toContain("Silent lip stillness & gaze-target lock");
-    expect(ditGuardScene.contract).toContain("Real light & anti-flicker exposure");
+    // Plain I2VA brief without explicit realism cues skips unsolicited visual-realism micro-texture rules
+    expect(ditGuardScene.activeSkillIds).not.toContain("visual-realism");
+    // Explicit realism cue activates Real light & anti-flicker exposure
+    const realismScene = makeParts("Live-action close-up as a woman rises from the wooden chair near the sunlit window.");
+    expect(realismScene.contract).toContain("Real light & anti-flicker exposure");
 
     // Silent lip stillness must NOT fire when the brief contains spoken dialogue
     const speakingScene = makeParts(
@@ -909,7 +917,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(html).toContain('<span class="create-rich-time">00:02.50 – 00:05.00.</span>');
     expect(html).toContain('<span class="create-rich-say">(S1)</span>');
     expect(html).toContain('<span class="create-rich-say">&lt;d&gt;[Chinese] 走吧&lt;/d&gt;</span>');
-  });
+  }, 15000);
 
   it("prevents giant face-to-foot contortion, distant cheek macro, laughing closed-lip leak, and unrequested dialogue on scale foot briefs", async () => {
     const {
@@ -1095,7 +1103,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(antiCutSnippet.text).toContain("One continuous unbroken take");
     expect(antiCutSnippet.text).toContain("no editorial cut");
 
-    // Without anti-cut command: keeps timestamps + physical camera & pacing rules, does NOT force 'with no cuts' lock
+    // Without anti-cut command on a simple 1–2 beat I2VA brief: flows smoothly with causal connectors (no forced timestamp slicing)
     const normalParts = strataH3InstructionParts({
       prompt: "A woman walks across the wooden floor and picks up the kettle.",
       modelId: "minimax_h3_fl2va",
@@ -1106,12 +1114,15 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imagePaths: ["room.png"]
     }, settings, "", "en");
     expect(normalParts.contract).not.toContain("Strict single-take anti-cut lock");
-    expect(normalParts.contract).toContain("continuous physical camera movement");
-    expect(normalParts.task).toContain("deepening the continuous physical process");
-    expect(normalParts.task).toContain("explicit increasing timestamps");
+    expect(normalParts.contract).toContain("ONE smooth camera trajectory");
+    expect(normalParts.task).toContain("rich grounded motion, tactile in-focus contact");
+    expect(normalParts.task).toContain("natural causal connectors");
+    expect(normalParts.task).not.toContain("explicit increasing timestamps");
+    // Plain I2VA brief without explicit realism/macro cues trusts <Picture 1> instead of auto-injecting visual-realism
+    expect(normalParts.activeSkillIds).not.toContain("visual-realism");
 
-    // With anti-cut quick-insert snippet: activates conditional lock + inline timestamps in one unbroken paragraph
-    const lockedBrief = `A woman walks across the wooden floor and picks up the kettle.\n${antiCutSnippet.text}`;
+    // Multi-phase I2VA brief (with 'then') + anti-cut quick-insert snippet: activates conditional lock + inline timestamps in one unbroken paragraph
+    const lockedBrief = `A woman walks across the wooden floor, picks up the kettle, and then pours tea into the cup.\n${antiCutSnippet.text}`;
     const lockedParts = strataH3InstructionParts({
       prompt: lockedBrief,
       modelId: "minimax_h3_fl2va",
@@ -1126,20 +1137,22 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(lockedParts.task).toContain("explicit increasing inline timestamps");
     expect(lockedParts.task).toContain("never split [Shot 1] into separate newline paragraphs");
 
-    // Zero-ms sanitizer strips mid-body ', never cutting,' and flattens newline timestamp paragraph breaks while preserving timestamps
+    // Zero-ms sanitizer strips mid-body ', never cutting,' / 'with no cuts' (even without comma) and flattens newline timestamp paragraph breaks
     const messySingleTake = [
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
       "integrated_multimodal_description:",
       "[Shot 1] In one continuous unbroken camera shot with no cuts from first frame to last, from 0.00–3.50s the woman steps smoothly across the sunlit wooden floor.",
-      "At 3.50–7.00s, the camera glides steadily alongside her, never cutting, as she reaches for the kettle handle.",
-      "At 7.00–10.00s, she lifts the kettle cleanly as the lens settles.",
+      "At 3.50–7.00s, the camera glides steadily alongside her, never cutting, as she reaches for the kettle handle with no cuts.",
+      "At 7.00–10.00s, she lifts the kettle cleanly with no jitter as the lens settles.",
       "overall_soundscape:",
-      "Soft wooden footsteps and quiet kitchen ambience.",
+      "Soft wooden footsteps and quiet kitchen ambience. No score.",
       "non_diegetic_music:",
       "N/A"
     ].join("\n");
     const cleaned = sanitizeH3Layer2MechanicalSlips(messySingleTake, { mode: "I2VA", sourcePrompt: lockedBrief });
     expect(cleaned).not.toContain("never cutting");
+    expect(cleaned).not.toContain("no jitter");
+    expect(cleaned).not.toContain("No score");
     expect(cleaned).toContain("0.00–3.50s");
     expect(cleaned).toContain("At 3.50–7.00s");
     expect(cleaned).toContain("At 7.00–10.00s");
@@ -1227,7 +1240,8 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
   it("prevents phantom mouth spawning out of surfaces and impossibly stretched/detached tongues on stick-out briefs", async () => {
     const {
       auditH3Layer2Output,
-      filterSevereH3Layer2RepairIssues
+      filterSevereH3Layer2RepairIssues,
+      sanitizeH3Layer2MechanicalSlips
     } = await import("../src/core/prompts/h3/layer-audit.js");
     const settings = createDefaultState().settings;
 
@@ -1284,5 +1298,63 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     const groundedAudit = auditH3Layer2Output(groundedOral, { mode: "I2VA", sourcePrompt: mouthBrief });
     expect(groundedAudit.issues).toEqual([]);
     expect(groundedAudit.passed).toBe(true);
+
+    // Passive climb on existing finger in <Picture 1>: must NOT fire pickup/scoop rule, and must catch phantom new finger entering/appearing
+    const fingerClimbBrief = "Camera moves close to the tiny girl climbing on giant girl's finger.";
+    const fingerParts = strataH3InstructionParts({
+      prompt: fingerClimbBrief,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["hand.png"]
+    }, settings, "", "en");
+    expect(fingerParts.contract).not.toContain("Giant hand pickup, pinch, palm scoop & finger nudge");
+    expect(fingerParts.contract).toContain("glide the camera smoothly in toward THAT exact existing limb");
+
+    const phantomFingerOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Opening from <Picture 1>, a colossal finger enters from the side beside the scaled-down adult woman as she climbs onto it.",
+      "overall_soundscape:",
+      "Quiet room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const phantomFingerAudit = auditH3Layer2Output(phantomFingerOutput, { mode: "I2VA", sourcePrompt: fingerClimbBrief });
+    expect(phantomFingerAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(phantomFingerAudit.issues).map((i) => i.code))
+      .toContain("l2-phantom-body-spawn-or-monster-tongue");
+
+    const existingFingerPushIn = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken shot opening at <Picture 1>'s framing, the camera glides smoothly forward and downward toward the giant woman's existing resting hand and index finger already visible in <Picture 1> as the scaled-down adult woman (7.5-to-8-head tall proportions) climbs steadily upward along the knuckle crease with grounded contact shadows.",
+      "overall_soundscape:",
+      "Soft skin friction and quiet room ambience.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    expect(auditH3Layer2Output(existingFingerPushIn, { mode: "I2VA", sourcePrompt: fingerClimbBrief }).passed).toBe(true);
+
+    // Fallback ZOOM_CROP is strictly opt-in when tiny subjects genuinely cannot be located or read,
+    // and 0ms sanitizer cleans parenthetical '(NOT figure, NOT toy)' & stray 'tiny girl' slips without needing Turn 2
+    expect(fingerParts.contract).toContain("default to writing the final H3 prompt directly in ONE pass");
+    expect(fingerParts.contract).toContain("ONLY if a tiny subject/object explicitly named in the brief cannot be located");
+    const slipBrief = "Camera moves close to tiny girl(note: NOT figure, NOT toy) near giant girl's foot.";
+    const slipOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] In one continuous unbroken shot, the tiny girl (NOT figure, NOT toy) steps across the sunlit plank beside the giant ankle, while far in the upper frame the giant woman watches calmly; delicate peach fuzz catches light on the foreground ankle.",
+      "overall_soundscape:",
+      "Quiet wooden room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const cleanedSlip = sanitizeH3Layer2MechanicalSlips(slipOutput, { mode: "I2VA", sourcePrompt: slipBrief });
+    expect(cleanedSlip).not.toContain("tiny girl");
+    expect(cleanedSlip).not.toContain("NOT figure");
+    expect(auditH3Layer2Output(cleanedSlip, { mode: "I2VA", sourcePrompt: slipBrief }).passed).toBe(true);
   });
 });

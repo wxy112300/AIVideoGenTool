@@ -124,13 +124,13 @@ export function computePaddedCropRect(
   };
 }
 
-/** Compact Layer-1 Qwen instruction enabling optional 1-turn high-res zoom on tiny image details. */
+/** Compact Layer-1 Qwen instruction enabling rare fallback high-res zoom ONLY when a tiny user-named target cannot be located or read clearly. */
 export function formatStrataZoomCropCatalog(imageCount: number): string {
   if (imageCount < 1) return "";
   const multiNote = imageCount > 1 ? " (or `ZOOM_CROP: 2 [x1, y1, x2, y2]` for Attachment 2)" : "";
   return [
-    "OPTIONAL HIGH-RES VISUAL ZOOM (for tiny subjects/details too small to spot or read clearly):",
-    `Output the H3 prompt directly if clear. If a tiny target is unclear or hard to spot—especially at the starting location/landmark named in the brief—prioritize boxing that named region with ONE line (0–1000 [left, top, right, bottom]): \`ZOOM_CROP: [x1, y1, x2, y2]\`${multiNote}.`
+    "OPTIONAL FALLBACK VISUAL ZOOM (rare — default to writing the final H3 prompt directly in ONE pass):",
+    `The attached image is already high resolution. Emit ONE line \`ZOOM_CROP: [x1, y1, x2, y2]\`${multiNote} (0–1000 [left, top, right, bottom]) ONLY if a tiny subject/object explicitly named in the brief cannot be located or its actual pose, clothing, or exact position is genuinely too small/unclear to verify. Never emit ZOOM_CROP when the subject is already readable.`
   ].join("\n");
 }
 
