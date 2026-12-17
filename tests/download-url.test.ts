@@ -38,24 +38,49 @@ describe("model download URL mirror", () => {
   });
 
   it.each([
+    "MMH3-RealismSlider-V1.safetensors",
+    "MysticXXX_MMH3-V5.safetensors",
+    "MysticXXX_MMH3-V5-ref2va.safetensors",
     "H3_VBVR_Pro-V2.safetensors",
     "H3_speed_slider_1.1.safetensors",
     "MMH3-MPOV.safetensors",
     "kissing_together_v1.safetensors",
-    "Minimax_H3_Unlocked_V3.safetensors"
-  ])("uses the same pinned %s for mirrored downloads and preserves its publisher link", filename => {
+    "Minimax_H3_Unlocked_V3.safetensors",
+    "电影感loraV1.0正式版_剪枝与非剪枝通用.safetensors",
+    "HMNSFW-Extreme-Realism.safetensors"
+  ])("hosts %s directly on pinned Hugging Face commits managed by mirror settings", filename => {
     const installGuide = VIDEO_LORA_DEFINITIONS.find(lora => lora.filename === filename)?.scan.components[0]?.installGuide;
-    if (!installGuide?.huggingFaceDownloadUrl) throw new Error(`Missing mirror for ${filename}`);
-    const original = new URL(installGuide.downloadUrl);
-    const alternate = new URL(installGuide.huggingFaceDownloadUrl);
+    if (!installGuide) throw new Error(`Missing installGuide for ${filename}`);
+    expect(installGuide.huggingFaceDownloadUrl).toBeUndefined();
+    const official = new URL(installGuide.downloadUrl);
     const component = { found: false, installGuide };
-    expect(original.hostname).toBe("civitai.com");
-    expect(alternate.hostname).toBe("huggingface.co");
-    expect(alternate.pathname).toMatch(/\/resolve\/[a-f0-9]{40}\//);
-    expect(alternate.pathname.split("/").at(-1)).toBe(filename);
-    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: true })).toBe(`https://hf-mirror.com${alternate.pathname}${alternate.search}`);
-    expect(modelInstallDownloadUrl(component, { modelDownloadSource: "gitee", hfMirrorEnabled: true })).toBe(`https://hf-api.gitee.com${alternate.pathname}${alternate.search}`);
-    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: false })).toBe(original.href);
-    expect(modelInstallDownloadUrl({ ...component, found: true }, { hfMirrorEnabled: true })).toBe(original.href);
+    expect(official.hostname).toBe("huggingface.co");
+    expect(official.pathname).toMatch(/\/resolve\/[a-f0-9]{40}\//);
+    expect(decodeURIComponent(official.pathname.split("/").at(-1) ?? "")).toBe(filename);
+    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: false })).toBe(official.href);
+    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: true })).toBe(`https://hf-mirror.com${official.pathname}${official.search}`);
+    expect(modelInstallDownloadUrl(component, { modelDownloadSource: "hf-mirror-net", hfMirrorEnabled: false })).toBe(`https://hf-mirror.net${official.pathname}${official.search}`);
+    expect(modelInstallDownloadUrl(component, { modelDownloadSource: "gitee", hfMirrorEnabled: true })).toBe(`https://hf-api.gitee.com${official.pathname}${official.search}`);
+    expect(modelInstallDownloadUrl(component, { modelDownloadSource: "custom", modelDownloadCustomUrl: "https://mirror.example:8443", hfMirrorEnabled: true })).toBe(`https://mirror.example:8443${official.pathname}${official.search}`);
+    expect(modelInstallDownloadUrl({ ...component, found: true }, { hfMirrorEnabled: true })).toBe(`https://hf-mirror.com${official.pathname}${official.search}`);
+  });
+
+  it("prefers huggingFaceDownloadUrl fallback only when downloadUrl is non-HF and mirror is enabled", () => {
+    const component = {
+      found: false,
+      installGuide: {
+        sourceLabel: "Publisher",
+        downloadUrl: "https://example.com/model/123",
+        huggingFaceDownloadUrl: "https://huggingface.co/org/repo/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors?download=true",
+        targetSubdirectory: "loras" as const,
+        recommendedFilename: "model.safetensors",
+        notes: ""
+      }
+    };
+    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: false })).toBe(component.installGuide.downloadUrl);
+    expect(modelInstallDownloadUrl(component, { hfMirrorEnabled: true })).toBe(
+      "https://hf-mirror.com/org/repo/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors?download=true"
+    );
+    expect(modelInstallDownloadUrl({ ...component, found: true }, { hfMirrorEnabled: true })).toBe(component.installGuide.downloadUrl);
   });
 });

@@ -8,11 +8,11 @@ import { readNodeVersionSources } from "../electron/services/node-version-source
 import { createDefaultState } from "../src/core/defaults";
 
 describe("Tessera standard versions", () => {
-  it("uses current/recommended/latest presentation and has no commit or minimum-version lock", () => {
+  it("uses current/recommended/latest presentation with a recommended commit and no minimum-version lock", () => {
     const node = customNodeDefinition("tessera")!;
     expect(node).toMatchObject({ versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.0" });
-    expect(node.installRevision).toBeUndefined();
-    expect(node.installRevisionPolicy).toBeUndefined();
+    expect(node.installRevision).toBe("1e35ce7726e79298384f494d32e4ae3902bc0fab");
+    expect(node.installRevisionPolicy).toBe("recommended");
     expect(node.minimumVersion).toBeUndefined();
     expect(node.latestVersion).toBe("1.0.0");
   });

@@ -45,17 +45,12 @@ export const h3LoraPromptLibrary: Readonly<Record<string, H3LoraPromptProfile>> 
   "minimax-h3-cinematic-realism": {
     id: "minimax-h3-cinematic-realism",
     instruction: "Where the brief calls for a cinematic look, describe natural highlight rolloff, tonal separation, and depth of field suited to the shot. Keep requested long takes continuous and preserve the original lighting direction, motion and soundscape.",
-    usage: "V2 has no trigger word. Preserve the existing subject, framing and shot plan. Add grain, flare or a new palette only if requested."
+    usage: "v1.0 has no trigger word. Preserve the existing subject, framing and shot plan. Add grain, flare or a new palette only if requested."
   },
   "minimax-h3-mmh3-realism-slider-v1": {
     id: "minimax-h3-mmh3-realism-slider-v1",
     instruction: "For visible skin, preserve natural pores, freckles, wrinkles and restrained highlights where supported by the brief or reference.",
     usage: "Keep the original subject, age, framing and makeup. Apply skin guidance only where people are visible."
-  },
-  "minimax-h3-mmh3-realism-slider-v2": {
-    id: "minimax-h3-mmh3-realism-slider-v2",
-    instruction: "For visible skin, favor matte skin texture and natural highlight rolloff while preserving reference identity, fine facial features, makeup and light direction.",
-    usage: "Keep the image's composition and any intentional wetness or shine. Avoid adding skin conditions, ageing, gritty texture or a closer shot."
   },
   "minimax-h3-natural-face-speech-v2": {
     id: "minimax-h3-natural-face-speech-v2",
@@ -94,11 +89,6 @@ export const h3LoraPromptLibrary: Readonly<Record<string, H3LoraPromptProfile>> 
     instruction: "For human-centered shots, favor natural skin texture, visible pores, believable translucency, restrained highlights, and lifelike facial expression and hand motion; reduce oily shine and plastic or CG-looking skin without making skin gritty or changing identity. Do not turn a non-human or non-people request into a portrait.",
     usage: "This is a broad people-realism adapter. Keep any close-up emphasis subordinate to the user's requested framing, and do not invent camera motion or content that the user did not request. When combined with Camera Motion, keep optical and handheld cues subtle and let the user's explicit camera direction win."
   },
-  "minimax-h3-after-midnight-ref2va-nsfw": {
-    id: "minimax-h3-after-midnight-ref2va-nsfw",
-    instruction: "This adult Ref2VA content adapter responds best to direct, literal physical mechanics rather than abstract euphemisms: state exact adult body placement, separated limb/hand contact points, soft-tissue compression, steady rhythmic motion, and close-mic breath/friction audio. Keep ONE focused continuous intimate action with a calm stabilized camera (locked-off or slow subtle push-in) and trim irrelevant background clutter so the prompt works with—not against—the adapter weights.",
-    usage: "Ref2VA content adapter only (no extra trigger word needed). Preserve exact reference labels, adult anatomy separation, and user-requested explicitness without self-softening into vague romance prose."
-  },
   "minimax-h3-hmnsfw-extreme-realism-v3": {
     id: "minimax-h3-hmnsfw-extreme-realism-v3",
     instruction: "This adult realism adapter responds best to direct, concrete physical and anatomical motion with unretouched skin topography, viscoelastic tissue yielding under contact, warm subsurface scattering, rhythmic breathing/weight transfer, and synchronized close-range foley. Favor ONE uncluttered continuous action and restrained camera movement instead of competing subplots or frantic camera choreography that fight the adapter.",
@@ -130,17 +120,6 @@ export const h3LoraPromptLibrary: Readonly<Record<string, H3LoraPromptProfile>> 
     id: "minimax-h3-unlocked-v3",
     instruction: "For adult motion requested in the brief, use direct, literal physical mechanics—exact body placement, separated limb and hand contact points, steady rhythmic motion, and synchronized close-range breath or friction audio—rather than vague euphemisms. Keep one continuous focused action with a restrained camera.",
     usage: "FL2VA/Ref2VA adult motion adapter (no trigger word). Preserve explicit user intent and exact reference labels without adding unrequested intimate acts or distracting camera cuts."
-  },
-  "minimax-h3-hmnsfw-aio-v25": {
-    id: "minimax-h3-hmnsfw-aio-v25",
-    triggerWord: "hmmotion",
-    instruction: "For adult scenes requested in the brief, describe concrete anatomical placement, clear body boundaries, viscoelastic soft-tissue yielding, steady rhythmic motion, and matching close-mic audio with one calm, uncluttered camera path.",
-    usage: "The app injects hmmotion separately. Use continuous, specific prose to describe the requested action and preserve exact reference roles."
-  },
-  "minimax-h3-hmbreasts-v2": {
-    id: "minimax-h3-hmbreasts-v2",
-    instruction: "Where the brief includes bare or fitted upper-body movement, describe realistic soft-tissue weight, subtle gravity shift, inertia, and yielding contact deformation aligned with breathing and posture, while keeping proportions and natural skin texture consistent.",
-    usage: "For relevant adult prompts, use the word tits inside the natural description when it matches the brief. Keep the user's requested framing, clothing, and proportions."
   }
 };
 

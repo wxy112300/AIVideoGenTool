@@ -52,9 +52,9 @@ describe("Settings model card layout", () => {
       expect(markup).not.toContain(label);
       expect(markup).toContain("−2");
     }
-    for (const markup of render("minimax-h3-ref2v-turbo-8step-v1.1")) {
+    for (const markup of render("minimax-h3-hmnsfw-extreme-realism-v3")) {
       expect(markup).toContain(label);
-      expect(markup).toMatch(/AfterMidnight[^<]*Beta/);
+      expect(markup).toMatch(/Turbo/);
     }
   });
   it.each(Object.values(PI_H3_CONTINUUM_ADAPTERS))("explains how to rename %s only before installation", (filename) => {

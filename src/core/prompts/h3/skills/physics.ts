@@ -49,7 +49,7 @@ const quietFaceGazePattern = /(?:\b(?:close[- ]?up|portrait|face|eyes?|gaze|gaz(
 
 const intimateMouthActivityPattern = /(?:\b(?:kiss(?:es|ing|ed)?|make\s+out|making\s+out|embrac(?:e|es|ing)|intimat(?:e|ely|acy)|sensual(?:ly)?|passionate(?:ly)?|erotic|nsfw|pant(?:s|ing)|breathless|sigh(?:s|ing)?|moan(?:s|ing)?|lick(?:s|ing|ed)?|suck(?:s|ing|ed)?|oral|tongue)\b|亲吻|接吻|热吻|拥抱|亲密|亲热|喘息|轻喘|娇喘|呻吟|舔|吮|口腔|舌|情色|缠绵)/iu;
 
-const activeMouthExpressionPattern = /(?:\b(?:laugh(?:s|ing|ed)?|giggl(?:e|es|ing)|chuckl(?:e|es|ing)|grin(?:s|ning)?|yawn(?:s|ing)?|chew(?:s|ing)?|cry(?:ing)?|sob(?:s|bing)?|gasp(?:s|ing)?|cheer(?:s|ing)?)\b|大笑|笑声|笑着|哈哈|咯咯笑|张嘴|打哈欠|哭|啜泣|欢呼)/iu;
+const activeMouthExpressionPattern = /(?:\b(?:laugh(?:s|ing|ed)?|giggl(?:e|es|ing)|chuckl(?:e|es|ing)|grin(?:s|ning)?|yawn(?:s|ing)?|chew(?:s|ing)?|cry(?:ing)?|sob(?:s|bing)?|gasp(?:s|ing)?|cheer(?:s|ing)?)\b|tongue|part(?:s|ed|ing)? (?:her |his |their )?lips|舌|张开|微张|浅笑|大笑|笑声|笑着|哈哈|咯咯笑|张嘴|打哈欠|哭|啜泣|欢呼)/iu;
 
 const nonStandingPosturePattern = /(?:\b(?:lying|lie(?:s)?\s+(?:down|flat|on|prone|supine)|prone|face[- ]?down|on\s+(?:her|his|their)\s+(?:stomach|belly|back|side)|seated|sitting|sit(?:s)?\s+on|kneeling|crouching)\b|趴着|趴在|俯卧|躺着|躺在|仰卧|侧卧|卧着|坐着|坐在|跪着|跪在)/iu;
 
@@ -69,13 +69,16 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     const hasDialogue = extractH3DialogueLocks(ctx.sourcePrompt).length > 0
       || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|whispers?|shouts?|sings?)\b|说|开口|对白|对话|喊|唱)/iu.test(text);
     const lines = [
-      `- Human biomechanics & posture-locked kinematics: respect Frame-0 base posture (prone/lying/seated/standing) and real joint limits—explain turns clearly from the actual starting pose without forcing one rigid pose or impossible angles: state what stays anchored (hips/legs), which side the shoulder and head turn toward (neck turns <=75° over one shoulder, NEVER '180°' on head/neck/waist/spine), and describe only the natural side-profile/three-quarter face actually visible from the camera's viewpoint (to face fully backward while lying, clearly roll whole hips and torso together onto one side first). Preserve exact actor, target, verb meaning, direction, and repetition with paced physical unfolding (no extra sub-events or jump words like 'then'/'suddenly').`,
-      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): clear barriers physically at believable pace; align continuous physical camera travel with subject direction.`
+      "- Human biomechanics & posture-locked kinematics: Preserve exact actor, target, verb meaning, direction, and repetition. Track each person's actual support separately. A glance follows the target with eyes and a modest head turn, showing only the visible profile. For a larger turn coordinate shoulders and torso with the base of support.",
+      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): preserve requested order and pace, allow a continuous route and finish in the intended pose. Keep a fixed camera fixed.`
     ];
     const isNonStandingWithoutRise = nonStandingPosturePattern.test(text) && !standingRisePattern.test(text);
-    if (ctx.inspectAll || (locomotionTurnPattern.test(text) && !isNonStandingWithoutRise)) {
+    if (ctx.inspectAll || nonStandingPosturePattern.test(text)) {
+      lines.push("- For a reclining or seated subject, keep resting supports in place through a glance. A prone subject can lift the chin and shift one shoulder slightly on existing supports. Do not force a frontal view or add a roll.");
+    }
+    if (ctx.inspectAll || (locomotionTurnPattern.test(text) && !isNonStandingWithoutRise && /\b(?:turn\w*|pivot\w*|reverse direction)\b|转身|转过身|掉头|转向/iu.test(text))) {
       lines.push(
-        "- Facing-to-travel pivot turn (STANDING walking turn-around ONLY—NEVER apply to prone/lying/seated poses or over-the-shoulder look-backs): IF a standing subject's Frame-0 facing opposes walking travel, BEFORE stepping away: (1) pivot on one planted foot, (2) swing head/shoulders through a clean 90° side-profile silhouette (shoulder briefly occluding face), (3) finish facing away with coherent back hair/cloth, THEN step forward."
+        "- Facing-to-travel pivot turn: only for the person explicitly turning to walk. Transfer weight and let feet, hips and shoulders turn together before stepping in the new direction."
       );
     }
     if (ctx.inspectAll || postureTransitionPattern.test(text)) {
@@ -95,7 +98,7 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     }
     if (ctx.inspectAll || (!hasDialogue && !ctx.hasIntimateContentLora && !intimateMouthActivityPattern.test(text) && !activeMouthExpressionPattern.test(text) && quietFaceGazePattern.test(text))) {
       lines.push(
-        "- Silent lip stillness & gaze-target lock: for non-speaking visible characters, anchor softly closed lips with calm breathing and pin eye-line onto its real target off the lens."
+        "- Silent lip stillness & gaze-target lock: preserve the requested expression and eye-line. Add no speech articulation."
       );
     }
     if (ctx.inspectAll || spatialTightTurnPattern.test(text)) {

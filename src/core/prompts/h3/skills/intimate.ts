@@ -19,7 +19,7 @@ export function hasIntimateContentLora(loras: readonly { id: string; name?: stri
 /**
  * Technical Video-DiT cinematography & physics skill for adult intimate, close-body-contact,
  * soft-tissue compression, and scale-paired tight/enclosed anatomical scenes (also optimizes
- * prompt synergy with adult/content LoRAs like AfterMidnight and HMNSFW without prompt fighting).
+ * prompt synergy with adult/content LoRAs like Unlocked V3 and HMNSFW without prompt fighting).
  */
 export const intimateContactCraftSkill: H3PromptSkill = {
   id: "intimate-contact-craft",

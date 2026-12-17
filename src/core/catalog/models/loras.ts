@@ -5,11 +5,6 @@ import {
 } from "../loras/definitions.js";
 
 const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
-  "minimax-h3-mmh3-realism-slider-v2": {
-    "zh-CN": { name: "MMH3 Realism Slider V2 · Base H3", description: "图生视频优先。减轻参考脸的油光，保留皮肤纹理。" },
-    "zh-TW": { name: "MMH3 Realism Slider V2 · Base H3", description: "圖生影片優先。減輕參考臉部的油光，保留皮膚紋理。" },
-    "en-US": { name: "MMH3 Realism Slider V2 · Base H3", description: "Try this first for I2V. Reduces shiny skin while preserving texture." }
-  },
   "minimax-h3-mmh3-realism-slider-v1": {
     "zh-CN": { name: "MMH3 Realism Slider V1", description: "轻量原版。柔化油亮高光，保留毛孔和雀斑。" },
     "zh-TW": { name: "MMH3 Realism Slider V1", description: "輕量原版。柔化油亮高光，保留毛孔和雀斑。" },
@@ -60,16 +55,6 @@ const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
     "zh-TW": { name: "MiniMax H3 NSFW Unlocked V3", description: "穩定版 V3 通用成人向動作與無審查 LoRA，適用於 FL2VA 與 Ref2VA。" },
     "en-US": { name: "MiniMax H3 NSFW Unlocked V3", description: "Stable V3 general adult motion and uncensored LoRA for FL2VA and Ref2VA." }
   },
-  "minimax-h3-hmnsfw-aio-v25": {
-    "zh-CN": { name: "HMNSFW AIO v2.5", description: "约 82 MB 轻量级成人向综合 LoRA，适用于 FL2VA 与 Ref2VA。" },
-    "zh-TW": { name: "HMNSFW AIO v2.5", description: "約 82 MB 輕量級成人向綜合 LoRA，適用於 FL2VA 與 Ref2VA。" },
-    "en-US": { name: "HMNSFW AIO v2.5", description: "Compact ~82 MB all-in-one adult LoRA for FL2VA and Ref2VA." }
-  },
-  "minimax-h3-hmbreasts-v2": {
-    "zh-CN": { name: "HMBreasts v2 · H3", description: "通过提示词控制胸部的大小和形状。" },
-    "zh-TW": { name: "HMBreasts v2 · H3", description: "透過提示詞控制胸部的大小和形狀。" },
-    "en-US": { name: "HMBreasts v2 · H3", description: "Controls chest size and shape through the prompt." }
-  },
   "minimax-h3-ref2v-turbo-8step-v1.1": {
     "zh-CN": { name: "LightX2V Ref2V Turbo 8-Step v1.1 · 768p", description: "Ref2VA 八步选项，Euler + Simple，音画 shift 6/3。" },
     "zh-TW": { name: "LightX2V Ref2V Turbo 8-Step v1.1 · 768p", description: "Ref2VA 八步選項，Euler + Simple，影音 shift 6/3。" },
@@ -116,9 +101,9 @@ const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
     "en-US": { name: "MiniMax H3 360° Orbit", badge: "H3 only · 360° orbit", description: "Creates a continuous frozen-time 360° camera orbit that returns to the starting frame; use the same image for both FL2VA endpoints at 768×768, 73 frames, 28 steps, and strength 1.0." }
   },
   "minimax-h3-cinematic-realism": {
-    "zh-CN": { name: "MiniMax H3 Cinematic Realism V2", badge: "H3 专属 · 电影质感", description: "强化电影光影、肤质和景深，改善连续运镜与长镜头稳定性。" },
-    "zh-TW": { name: "MiniMax H3 Cinematic Realism V2", badge: "H3 專屬 · 電影質感", description: "強化電影光影、膚質和景深，改善連續運鏡與長鏡頭穩定性。" },
-    "en-US": { name: "MiniMax H3 Cinematic Realism V2", badge: "H3 only · cinematic grade", description: "Enhances cinematic light, skin texture, and depth of field, and targets steadier long takes." }
+    "zh-CN": { name: "MiniMax H3 Cinematic Realism v1.0", badge: "H3 专属 · 电影质感", description: "v1.0 正式版强化电影光影、肤质和景深，剪枝与非剪枝通用，无触发词。" },
+    "zh-TW": { name: "MiniMax H3 Cinematic Realism v1.0", badge: "H3 專屬 · 電影質感", description: "v1.0 正式版強化電影光影、膚質和景深，剪枝與非剪枝通用，無觸發詞。" },
+    "en-US": { name: "MiniMax H3 Cinematic Realism v1.0", badge: "H3 only · cinematic grade", description: "Official v1.0 release enhancing cinematic light, skin texture, and depth of field for pruned and unpruned bases without a trigger word." }
   },
   "minimax-h3-better-human-motion": {
     "zh-CN": { name: "MiniMax H3 Better Human Motion", badge: "H3 专属 · 人体动作", description: "增强更自然、更连贯的人体动作和身体运动；不需要额外触发词。" },
@@ -149,11 +134,6 @@ const catalogLocales: Record<string, CatalogModelEntry["locales"]> = {
     "zh-CN": { name: "LightX2V Ref2V Turbo 4-Step v1.0 · 768p", badge: "H3 R2V 专属 · 性能", description: "官方 Ref2VA v1.0 四步 768p，Euler + Simple，video/audio shift 12/3。" },
     "zh-TW": { name: "LightX2V Ref2V Turbo 4-Step v1.0 · 768p", badge: "H3 R2V 專屬 · 效能", description: "官方 Ref2VA v1.0 四步 768p，Euler + Simple，video/audio shift 12/3。" },
     "en-US": { name: "LightX2V Ref2V Turbo 4-Step v1.0 · 768p", badge: "H3 R2V only · performance", description: "Official Ref2VA v1.0 four-step 768p, Euler + Simple, video/audio shifts 12/3." }
-  },
-  "minimax-h3-after-midnight-ref2va-nsfw": {
-    "zh-CN": { name: "AfterMidnight NSFW · Ref2VA v1.2", badge: "H3 R2V 专属 · NSFW", description: "当前确认的 AfterMidnight v1.2 内容 LoRA，仅适用于 MiniMax H3 Ref2VA。" },
-    "zh-TW": { name: "AfterMidnight NSFW · Ref2VA v1.2", badge: "H3 R2V 專屬 · NSFW", description: "目前確認的 AfterMidnight v1.2 內容 LoRA，僅適用於 MiniMax H3 Ref2VA。" },
-    "en-US": { name: "AfterMidnight NSFW · Ref2VA v1.2", badge: "H3 R2V only · NSFW", description: "The currently confirmed AfterMidnight v1.2 content LoRA for MiniMax H3 Ref2VA only." }
   },
   "minimax-h3-realism-people": {
     "zh-CN": { name: "MiniMax H3 Realism People", badge: "H3 专属 · 皮肤/人物写实", description: "增强自然皮肤纹理、毛孔、透光感和人物表演，缓解油光与塑料感；同时改善手部活动、电影灯光和轻微纪录片式镜头感。" },

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { journeys } from "../scripts/harness/journeys.mjs";
-import { inspectAppInRenderer, loopbackWebSocket, parseAppHarnessArgs, runAppAction, taskEvidence } from "../scripts/app-harness.mjs";
+import { journeyGuide, journeys } from "../scripts/harness/journeys.mjs";
+import { formatAppReport, inspectAppInRenderer, loopbackWebSocket, parseAppHarnessArgs, runAppAction, taskEvidence } from "../scripts/app-harness.mjs";
 
 afterEach(() => { document.body.innerHTML = ""; vi.unstubAllGlobals(); });
 
@@ -16,6 +16,45 @@ function appFixture(disabled = false) {
   const options = { action: "enqueue-ui", timeout: 30 };
   return { state, button, client, options };
 }
+
+describe("app harness brief stdout", () => {
+  it("retains the executable command and all checks for each route", () => {
+    expect(parseAppHarnessArgs(["guide", "prompt", "--brief"])).toMatchObject({ journey: "prompt", brief: true });
+    expect(JSON.parse(formatAppReport({ ok: true, action: "list", result: journeys }, true)).ids)
+      .toEqual(journeys.map(j => j.id));
+    for (const { id } of journeys) {
+      const result = journeyGuide(id);
+      const report = { ok: true, action: "guide", result };
+      const full = JSON.stringify(report, null, 2);
+      const brief = formatAppReport(report, true);
+      expect(brief.length).toBeLessThan(full.length);
+      expect(JSON.parse(brief).result).toMatchObject({ paths: result.paths, checks: result.checks,
+        focused: result.focused, map: result.map, acceptance: result.acceptance });
+      expect(formatAppReport(report)).toBe(full);
+    }
+  });
+
+  it("keeps missing scan evidence distinct from a failed check", () => {
+    const models = [{ id: "a", available: true }, { id: "b", available: true, runtimeReady: false },
+      { id: "c", available: true }];
+    const nodes = [{ id: "d", installed: true, loaded: false }];
+    const report = { ok: true, action: "scan", result: { models, nodes, runtime: { state: "offline" } } };
+    expect(JSON.parse(formatAppReport(report, true)).result).toEqual({
+      runtime: report.result.runtime,
+      modelGroups: [{ available: true, ids: ["a", "c"] }, { available: true, runtimeReady: false, ids: ["b"] }],
+      nodeGroups: [{ installed: true, loaded: false, ids: ["d"] }]
+    });
+  });
+
+  it("keeps errors, gate reasons, task identity and evidence limits", () => {
+    for (const report of [
+      { ok: false, action: "guide", error: "Unknown journey" },
+      { ok: false, action: "audit-node-upgrade", result: { failures: ["revision mismatch"] } },
+      { ok: true, action: "inspect", result: { controls: [{ disabled: true, reason: "缺少输入" }] } },
+      { ok: true, action: "enqueue-ui", result: { task: { id: "task-3" }, generationVerified: false } }
+    ]) expect(JSON.parse(formatAppReport(report, true))).toEqual(report);
+  });
+});
 
 describe("app harness preserves the user-facing gate", () => {
   it("inspects the active prompt branch instead of treating old prompt versions as current input", async () => {
@@ -62,6 +101,23 @@ describe("app harness preserves the user-facing gate", () => {
 });
 
 describe("agent navigation and connection boundaries", () => {
+  it("audits the old installed node independently of whether the update button is offered", async () => {
+    const { client } = appFixture();
+    const node = { id: "comfyui-gguf", installed: true, loaded: true, runtimeVerified: true,
+      compatibilityState: "warning", loadError: "", updateAvailable: true, version: "2.0.0",
+      detectedRevision: "373048b8", recommendedVersion: "2.0.0", installRevision: "ff8d4866",
+      latestVersion: "2.0.0", latestVersionSource: "pyproject.toml · HEAD" };
+    const scanEnvironment = vi.fn(async () => ({ customNodes: [node] }));
+    Object.assign(window.studio, { scanEnvironment });
+    const options = parseAppHarnessArgs(["audit-node-upgrade", "--node", node.id]);
+    const clean = await runAppAction(client, options);
+    expect(clean).toMatchObject({ failures: [], nodes: [{ upstreamSource: "pyproject.toml · HEAD", loaded: true }] });
+    expect(scanEnvironment).toHaveBeenCalledWith(undefined, "dependencies");
+    node.loaded = false;
+    node.loadError = "revision mismatch";
+    expect((await runAppAction(client, options)).failures).toEqual(["comfyui-gguf: existing installation is blocked (revision mismatch)"]);
+    expect(() => parseAppHarnessArgs(["audit-node-upgrade"])).toThrow("--node");
+  });
   it("keeps every suggested editing and test path executable", () => {
     for (const journey of journeys) for (const filename of [...journey.paths, ...journey.tests]) expect(existsSync(filename), `${journey.id}: ${filename}`).toBe(true);
   });

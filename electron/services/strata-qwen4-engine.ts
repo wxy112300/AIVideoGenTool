@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
-import { STRATA_QWEN4_ENGINE, STRATA_QWEN4_ENGINE_VERSION, STRATA_QWEN4_ENGINE_MANIFEST_SHA256 } from "../../src/core/catalog/dependencies/strata-qwen4.js";
+import { STRATA_QWEN4_ENGINE, STRATA_QWEN4_ENGINE_VERSION, STRATA_QWEN4_ENGINE_MANIFEST_SHA256, STRATA_QWEN4_PREVIOUS_MANIFESTS } from "../../src/core/catalog/dependencies/strata-qwen4.js";
 import type { Translate } from "../../src/core/i18n.js";
 import type { Settings } from "../../src/types.js";
 import { checkInstallationCancelled } from "./installation-cancellation.js";
@@ -10,15 +10,20 @@ import { prepareStrataDownloadCache } from "./strata-download-cache.js";
 
 export const qwen4EngineDirectory = (install: string) => path.join(install, "engine-qwen4");
 
-export async function qwen4EngineFiles(install: string): Promise<string[] | null> {
+export async function qwen4EngineFiles(install: string, currentOnly = false): Promise<string[] | null> {
   if (!install) return null;
   const root = qwen4EngineDirectory(install);
   try {
     if (!(await fs.lstat(root)).isDirectory()) return null;
-    const raw = await fs.readFile(path.join(root, "engine-component.json"));
-    if (createHash("sha256").update(raw).digest("hex") !== STRATA_QWEN4_ENGINE_MANIFEST_SHA256) return null;
+    const filename = path.join(root, "engine-component.json");
+    const stat = await fs.lstat(filename);
+    if (!stat.isFile() || stat.size > 65536) return null;
+    const raw = await fs.readFile(filename);
     const manifest = JSON.parse(raw.toString("utf8"));
-    if (manifest.id !== "strata-q4-lite" || manifest.shape !== "q4_lite" || manifest.version !== STRATA_QWEN4_ENGINE_VERSION
+    const expectedHash = manifest.version === STRATA_QWEN4_ENGINE_VERSION ? STRATA_QWEN4_ENGINE_MANIFEST_SHA256
+      : currentOnly ? undefined : STRATA_QWEN4_PREVIOUS_MANIFESTS[manifest.version];
+    if (createHash("sha256").update(raw).digest("hex") !== expectedHash) return null;
+    if (manifest.id !== "strata-q4-lite" || manifest.shape !== "q4_lite"
       || manifest.platform !== "windows-x86_64" || manifest.backend !== "cuda" || manifest.variant !== "cuda13") return null;
     const files: { path: string; bytes: number }[] = manifest.files;
     if (!["strata.exe", "strata-vision.exe"].every(name => files.some(file => file.path === name))) return null;
@@ -46,12 +51,12 @@ export async function installQwen4Engine(install: string, source: string, settin
   const root = qwen4EngineDirectory(install);
   const python = path.join(install, ".venv", "Scripts", "python.exe");
   const verify = async () => {
-    if (!await hasQwen4Engine(install)) throw new Error("Qwen4 engine: incomplete package / manifest mismatch");
+    if (!await qwen4EngineFiles(install, true)) throw new Error("Qwen4 engine: incomplete package / manifest mismatch");
     await runtime.run(python, ["-B", "-c",
       "import sys; from pathlib import Path; from strata_control import engine_component as ec,signing; signing.install_component_verifier(signing.load_trusted_keys()); c=ec.read_manifest(Path(sys.argv[1]),'strata-q4-lite'); ec.verify_signature(c,{ec.ENV_REQUIRE_SIGNED:'1'}); ec.verify(c,full=True)", root],
     source, 120_000);
   };
-  const reusable = reuseFrom ? await qwen4EngineFiles(reuseFrom) : null;
+  const reusable = reuseFrom ? await qwen4EngineFiles(reuseFrom, true) : null;
   if (reuseFrom && reusable) {
     try {
       for (const relative of reusable) {

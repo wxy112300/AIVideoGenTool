@@ -85,7 +85,7 @@ describe("Attention installation messages", () => {
         else baseline = commands;
       }
       const installed = await vi.mocked(inspectAttentionPython)();
-      vi.mocked(inspectAttentionPython).mockResolvedValue({ ...installed, comfyKitchenVersion: "0.2.42" });
+      vi.mocked(inspectAttentionPython).mockResolvedValue({ ...installed, comfyKitchenVersion: H3_COMFY_KITCHEN_VERSION });
       vi.mocked(spawn).mockClear();
       expect((await installAttentionAcceleration({
         ...createDefaultSettings(), uiLocale: "en-US", comfyPythonPath: process.execPath

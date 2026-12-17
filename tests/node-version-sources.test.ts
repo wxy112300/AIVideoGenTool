@@ -41,6 +41,8 @@ describe("node upstream version sources", () => {
     expect(registryVersion({ ...node, repository: "https://github.com/fork/package" }, repository, "package")).toBe("");
     expect(registryVersion({ ...node, id: "another-package" }, repository, "package")).toBe("");
     expect(registryVersion({ ...node, latest_version: { version: "99.0", deprecated: true } }, repository, "package")).toBe("");
+    expect(registryVersion({ ...node, latest_version: { ...node.latest_version, status: "NodeVersionStatusFlagged" } }, repository, "package")).toBe("");
+    expect(registryVersion({ ...node, latest_version: { ...node.latest_version, status: "NodeVersionStatusActive" } }, repository, "package")).toBe("1.9.0");
   });
   it("gets registry-only publications and prefers newer published versions over old GitHub releases", async () => {
     const read = vi.fn(async (url: string) => url.includes("raw.githubusercontent") ? project
@@ -49,6 +51,13 @@ describe("node upstream version sources", () => {
     expect(await readNodeVersionSources(repository, read)).toEqual({ tag_name: "1.9.0", version_source: "Comfy Registry" });
     read.mockImplementation(async url => url.includes("raw.githubusercontent") ? project : url.includes("api.comfy.org") ? JSON.stringify(node) : "https://github.com/owner/package/releases");
     expect(await readNodeVersionSources(repository, read)).toEqual({ tag_name: "1.9.0", version_source: "Comfy Registry", cacheable: false });
+  });
+  it("reads a source-only package version through GitHub when the raw host is unavailable", async () => {
+    const read = async (url: string) => url.endsWith("/contents/pyproject.toml")
+      ? JSON.stringify({ encoding: "base64", content: Buffer.from(project).toString("base64") })
+      : "";
+    expect(await readNodeVersionSources(repository, read))
+      .toEqual({ tag_name: "2.0.0", version_source: "pyproject.toml · HEAD", cacheable: false });
   });
   it("keeps a newer official release and tolerates unavailable registry/source endpoints", async () => {
     expect(await readNodeVersionSources(repository, async (url) => {

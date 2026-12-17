@@ -17,10 +17,11 @@ export function upstreamProject(text: string): { name: string; version: string }
 
 export function registryVersion(payload: unknown, repository: string, name: string): string {
   const node = payload as { id?: unknown; repository?: unknown; latest_version?: {
-    version?: unknown; node_id?: unknown; deprecated?: boolean
+    version?: unknown; node_id?: unknown; deprecated?: boolean; status?: string
   } } | null;
   if (!node || node.id !== name || repositoryKey(node.repository) !== repositoryKey(repository) ||
-    node.latest_version?.deprecated || (node.latest_version?.node_id && node.latest_version.node_id !== name)) return "";
+    node.latest_version?.deprecated || (node.latest_version?.status && node.latest_version.status !== "NodeVersionStatusActive") ||
+    (node.latest_version?.node_id && node.latest_version.node_id !== name)) return "";
   return version(node.latest_version?.version);
 }
 
@@ -66,7 +67,15 @@ export async function readNodeVersionSources(repository: string,
   const [projectText, release] = await Promise.all([
     safeRead(`https://raw.githubusercontent.com/${repository}/HEAD/pyproject.toml`), readRelease()
   ]);
-  const project = upstreamProject(projectText);
+  let project = upstreamProject(projectText);
+  if (!project.version && !release) {
+    try {
+      const metadata = JSON.parse(await safeRead(`https://api.github.com/repos/${repository}/contents/pyproject.toml`));
+      if (metadata.encoding === "base64" && typeof metadata.content === "string") {
+        project = upstreamProject(Buffer.from(metadata.content, "base64").toString("utf8"));
+      }
+    } catch { /* Keep the upstream version unknown if both sources are unavailable. */ }
+  }
   let published = "";
   if (project.name) {
     try { published = registryVersion(JSON.parse(await safeRead(`https://api.comfy.org/nodes/${encodeURIComponent(project.name)}`)), repository, project.name); }

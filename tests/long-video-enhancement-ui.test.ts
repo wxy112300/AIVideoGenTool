@@ -23,7 +23,7 @@ const response = (r: EnhanceRequest) => JSON.stringify({ schemaVersion: 1, scrip
 it("routes the text-only long-video editor to T2VA enhancement", async () => {
   const h = await fixture();
   h.state().draft.startImagePath = "";
-  const realism = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-mmh3-realism-slider-v2")!;
+  const realism = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-mmh3-realism-slider-v1")!;
   h.state().draft.videoLoras = [videoLoraSelection(realism)];
   h.enhancePrompt.mockImplementation(async request => response(request));
   h.render();

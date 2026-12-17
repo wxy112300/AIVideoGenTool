@@ -45,9 +45,9 @@ describe("dependency catalog", () => {
       }
     }
     expect(customNodeDefinition("ltx-video")).toMatchObject({
-      versionMode: "rolling",
-      recommendedVersion: "",
-      latestVersion: ""
+      versionMode: "release",
+      recommendedVersion: "1.1.1",
+      latestVersion: "1.1.1"
     });
     expect(customNodeDefinition("comfyui-dlss-frame-interpolation")).toMatchObject({
       versionMode: "pinned",
@@ -118,11 +118,12 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("minimax-h3-prompt-writer")).toMatchObject({
       runtimeEndpoint: "/h3studio/status",
       minimumVersion: "0.3.1",
-      recommendedVersion: "0.4.9",
-      compatibilityEvidence: [{
-        commit: "be692a495ac347634fef9334502477c93f2ba86e",
+      recommendedVersion: "0.5.1",
+      installRevision: "13ecd9bc393668363935d3e243806230f6539884",
+      compatibilityEvidence: expect.arrayContaining([expect.objectContaining({
+        commit: "13ecd9bc393668363935d3e243806230f6539884",
         checks: ["static"]
-      }],
+      })]),
       required: false
     });
     expect(customNodeDefinition("comfyui-multimodal-prompt-nodes")).toMatchObject({
@@ -141,7 +142,7 @@ describe("dependency catalog", () => {
     });
     expect(customNodeDefinition("comfyui-gguf")).toMatchObject({
       repositoryUrl: "https://github.com/leejet/ComfyUI-GGUF.git",
-      installRevision: "373048b8403a7820620065210a691263d4da0a61",
+      installRevision: "ff8d48666758866bcc9e93b22e1e07cb636e084f",
       directoryName: "ComfyUI-GGUF",
       releaseSource: "github-release",
       nodeTypes: ["UnetLoaderGGUF", "UnetLoaderGGUFAdvanced", "CLIPLoaderGGUF"],
@@ -182,12 +183,12 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("plaguekind-h3-sla")).toMatchObject({
       nodeTypes: ["H3SLAAttention"],
       minimumVersion: "1.3.8",
-      recommendedVersion: "1.6.10",
-      installRevision: "f30339eb697c5d82ff227eac209bda0538122520",
+      recommendedVersion: "1.7.4",
+      installRevision: "6f143cb7b87cb3e93f4c6006134272cdbbdd5c4a",
       compatibilityEvidence: expect.arrayContaining([
         expect.objectContaining({
-          commit: "f30339eb697c5d82ff227eac209bda0538122520",
-          sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/f30339eb697c5d82ff227eac209bda0538122520"
+          commit: "6f143cb7b87cb3e93f4c6006134272cdbbdd5c4a",
+          sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/6f143cb7b87cb3e93f4c6006134272cdbbdd5c4a"
         })
       ]),
       required: false
@@ -195,7 +196,27 @@ describe("dependency catalog", () => {
     expect(customNodeDefinition("kjnodes")).toMatchObject({
       recommendedVersion: "1.5.6",
       latestVersion: "1.5.6",
+      installRevision: "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
       nodeTypes: ["VRAM_Debug", "PathchSageAttentionKJ"]
+    });
+    expect(customNodeDefinition("ltx-video")).toMatchObject({
+      versionMode: "release",
+      recommendedVersion: "1.1.1",
+      latestVersion: "1.1.1",
+      installRevision: "ced6bad92b82f90028e1e1fd5a37527302550fc5"
+    });
+    expect(customNodeDefinition("inpaint-nodes")).toMatchObject({
+      recommendedVersion: "1.5.0",
+      latestVersion: "1.5.0",
+      installRevision: "c0801942cf3c1ccdd5d56cf338d8b2b479572999"
+    });
+    expect(customNodeDefinition("frame-interpolation")).toMatchObject({
+      recommendedVersion: "1.0.11",
+      installRevision: "1dc610da0a3785753c8746eea1ffda77db1b2665"
+    });
+    expect(customNodeDefinition("tessera")).toMatchObject({
+      recommendedVersion: "1.0.0",
+      installRevision: "1e35ce7726e79298384f494d32e4ae3902bc0fab"
     });
     expect(customNodeDefinition("inpaint-cropandstitch")).toMatchObject({
       directoryName: "ComfyUI-Inpaint-CropAndStitch",
@@ -205,8 +226,10 @@ describe("dependency catalog", () => {
       required: false
     });
     expect(customNodeDefinition("video-helper-suite")).toMatchObject({
-      recommendedVersion: "1.7.10",
-      latestVersion: "1.7.10"
+      recommendedVersion: "1.7.11",
+      latestVersion: "1.7.11",
+      installRevision: "079c7abc852394afeec2f516696b13372e23fb35",
+      installRevisionPolicy: "recommended"
     });
     expect(customNodeDefinition("video-helper-suite")?.nodeTypes).toEqual(expect.arrayContaining([
       "VHS_LoadVideoFFmpeg",
@@ -293,10 +316,10 @@ describe("dependency catalog", () => {
       ],
       bulkInstall: false,
       appInstallable: true,
-      compatibilityEvidence: [{
+      compatibilityEvidence: expect.arrayContaining([expect.objectContaining({
         commit: H3_ULTIMATE_UPSCALE_REVISION,
-        checks: ["static", "object-info", "minimal-run"]
-      }],
+        checks: ["static"]
+      })]),
       required: false
     });
     expect(customNodeDefinition("local-video-studio-h3-av")).toMatchObject({

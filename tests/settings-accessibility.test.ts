@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mountSettingsNodeDependencyController } from "../src/renderer/pages/settings/node-dependency-controller";
 import type { RendererContext } from "../src/renderer/contracts";
 import { createDefaultState } from "../src/core/defaults";
+import { H3_ULTIMATE_UPSCALE_REVISION } from "../src/core/catalog/dependencies/nodes";
 import { modelCatalog } from "../src/core/catalog";
 import { createTranslator, loadUiLocale } from "../src/core/i18n";
 import { imageModelCapabilityFor } from "../src/core/image-workflow";
@@ -907,7 +908,7 @@ describe("Settings accessibility markup", () => {
         versionMode: "pinned",
         recommendedVersion: "",
         latestVersion: "",
-        detectedRevision: "d91be5ac41797a3789b4765cdb6eb6d9129a4a4d",
+        detectedRevision: H3_ULTIMATE_UPSCALE_REVISION,
         updateAvailable: false,
         appInstallable: true,
         bulkInstall: false,
@@ -933,8 +934,8 @@ describe("Settings accessibility markup", () => {
     expect(markup).not.toContain("验证依据");
     expect(markup).not.toContain("扫描来源");
     expect(markup).not.toContain("检查级别");
-    expect(root.textContent).not.toContain("d91be5ac41797a3789b4765cdb6eb6d9129a4a4d");
-    expect(root.textContent).toContain("d91be5ac");
+    expect(root.textContent).not.toContain(H3_ULTIMATE_UPSCALE_REVISION);
+    expect(root.textContent).toContain(H3_ULTIMATE_UPSCALE_REVISION.slice(0, 8));
     expect(markup).not.toContain("1274.815 seconds");
   });
 

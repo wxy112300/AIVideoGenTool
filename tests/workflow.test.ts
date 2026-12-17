@@ -4,7 +4,6 @@ import type { ExtensionQueueTask, QueueTask } from "../src/types";
 import {
   H3_CAMERA_MOTION_LORA,
   H3_ORBIT_360_LORA,
-  H3_AFTER_MIDNIGHT_LORA,
   H3_EQUI360_LORA,
   H3_VR180_SBS_LORA,
   H3_REALISM_PEOPLE_LORA,
@@ -715,30 +714,6 @@ describe("renderWorkflow", () => {
       modelId: "minimax_h3_ref2va",
       videoLoras: []
     })).toBe(false);
-  });
-
-  it("applies AfterMidnight's Euler and Beta sampling contract without adding Turbo shift", () => {
-    const source = JSON.parse(
-      readFileSync(
-        new URL("../workflows/minimax_h3_r2v_api.json", import.meta.url),
-        "utf8"
-      )
-    ) as unknown;
-    const rendered = renderWorkflow(source, {
-      ...task,
-      modelId: "minimax_h3_ref2va",
-      videoLoras: [H3_AFTER_MIDNIGHT_LORA],
-      steps: 20,
-      duration: 5,
-      fps: 24,
-      frameInterpolation: "off"
-    }, { inputImage: "reference.png" }) as Record<string, { class_type: string; inputs: Record<string, unknown> }>;
-
-    expect(rendered["15"]?.inputs.sampler_name).toBe("euler");
-    expect(rendered["17"]?.inputs.scheduler).toBe("beta");
-    expect(Object.values(rendered).some((node) =>
-      node.class_type === "MiniMaxH3SigmaShift" || node.class_type === "ModelSamplingMiniMaxH3"
-    )).toBe(false);
   });
 
   it("preserves custom workflow LoRAs and appends selected LoRAs after them", () => {

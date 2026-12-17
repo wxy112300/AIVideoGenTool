@@ -36,6 +36,18 @@ describe("dependency action menus", () => {
     expect(root.querySelectorAll(".node-version-label")[2].textContent).toBe("Registry");
     expect(root.querySelectorAll(".node-version-value")[2].textContent).toBe("v3.10.0");
   });
+  it.each([
+    ["0.4.9", "0.5.1", "0.5.0", "GitHub Release", "GitHub Release", "v0.5.0"],
+    ["2.0.0", "2.0.0", "2.0.0", "pyproject.toml · HEAD", "上游源码", "v2.0.0"],
+    ["26.12.09", "26.12.09", "26-12-09", "GitHub Release", "最新", "v26.12.09"]
+  ])("renders %s with the correct upstream version and source", (current, recommended, latest, latestSource, caption, value) => {
+    const root = document.createElement("div");
+    root.innerHTML = renderDependencyVersions("zh-CN", escapeHtml, {
+      current, recommended, latest, latestSource, currentFallback: "—", fallback: "—"
+    });
+    expect(root.querySelectorAll(".node-version-label")[2]?.textContent).toBe(caption);
+    expect(root.querySelectorAll(".node-version-value")[2]?.textContent).toBe(value);
+  });
   it("patches Git progress in place and restores waiting animation for the next stage", () => {
     vi.stubGlobal("CSS", { escape: (value: string) => value });
     const root = document.createElement("div"); document.body.append(root);

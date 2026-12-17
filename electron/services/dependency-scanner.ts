@@ -674,7 +674,8 @@ export async function scanCustomNodes(
     if (directory && definition.installRevision &&
         detectedRevision.toLowerCase() !== definition.installRevision.toLowerCase()) {
       const detectedLabel = detectedRevision || t(uiKeys.nodeScan.unread);
-      if (definition.installRevisionPolicy === "recommended") {
+      if (definition.installRevisionPolicy === "recommended" ||
+          definition.compatibleInstalledRevisions?.includes(detectedRevision.toLowerCase())) {
         optionalUpdateRecommended = true;
         if (!belowRecommendedVersion) {
           const shortRevision = (value: string) => /^[a-f0-9]{40}$/i.test(value) ? value.slice(0, 8) : value;

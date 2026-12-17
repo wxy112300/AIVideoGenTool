@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { modelCatalog } from "../src/core/catalog";
-import { H3_REF2V_TURBO_8STEP_LORA_ID, LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME, LEGACY_H3_TURBO_8STEP_V11_FILENAME } from "../src/core/catalog/loras/definitions";
+import { H3_REF2V_TURBO_8STEP_LORA_ID, LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME, LEGACY_H3_CINEMATIC_REALISM_V2_FILENAME, LEGACY_H3_TURBO_8STEP_V11_FILENAME } from "../src/core/catalog/loras/definitions";
 import {
   BUILTIN_VIDEO_LORAS,
   H3_CAMERA_MOTION_LORA,
@@ -9,7 +9,6 @@ import {
   H3_BETTER_HUMAN_MOTION_LORA,
   H3_EQUI360_LORA,
   H3_VR180_SBS_LORA,
-  H3_AFTER_MIDNIGHT_LORA,
   H3_FACIAL_REALISM_CLOSEUP_LORA,
   H3_REALISM_PEOPLE_LORA,
   H3_PDD_FL2VA_LORA,
@@ -42,7 +41,6 @@ describe("video LoRA catalog", () => {
       "minimax-h3-lightx2v-turbo-8step-v1",
       H3_REF2V_TURBO_8STEP_LORA_ID,
       "minimax-h3-ref2v-turbo-4step-v01",
-      "minimax-h3-mmh3-realism-slider-v2",
       "minimax-h3-mmh3-realism-slider-v1",
       H3_ORBIT_360_LORA.id,
       H3_CINEMATIC_REALISM_LORA.id,
@@ -52,7 +50,6 @@ describe("video LoRA catalog", () => {
       H3_EQUI360_LORA.id,
       "minimax-h3-hmnsfw-extreme-realism-v3",
       H3_VR180_SBS_LORA.id,
-      H3_AFTER_MIDNIGHT_LORA.id,
       H3_FACIAL_REALISM_CLOSEUP_LORA.id,
       H3_REALISM_PEOPLE_LORA.id,
       "minimax-h3-natural-face-speech-v2",
@@ -63,9 +60,7 @@ describe("video LoRA catalog", () => {
       "minimax-h3-speed-slider-v1",
       "minimax-h3-mpov-v1",
       "minimax-h3-kissing-together-v1",
-      "minimax-h3-unlocked-v3",
-      "minimax-h3-hmnsfw-aio-v25",
-      "minimax-h3-hmbreasts-v2"
+      "minimax-h3-unlocked-v3"
     ]);
     expect(H3_SLA_TURBO_LORA).toMatchObject({
       strength: 1,
@@ -149,12 +144,6 @@ describe("video LoRA catalog", () => {
       compatibleModelIds: ["minimax_h3_fl2va"],
       compatibleInputModes: ["image"]
     });
-    expect(H3_AFTER_MIDNIGHT_LORA).toMatchObject({
-      strength: 1,
-      purpose: "content",
-      compatibleModelIds: ["minimax_h3_ref2va"],
-      compatibleInputModes: ["image"]
-    });
     for (const lora of BUILTIN_VIDEO_LORAS) {
       expect(lora.guide.summary).not.toBe("");
       expect(lora.guide.recommendedStrength).toContain(String(lora.strength));
@@ -208,11 +197,26 @@ describe("video LoRA catalog", () => {
   it("normalizes both built-ins without merging their strengths", () => {
     expect(normalizeVideoLoras([
       { ...H3_TURBO_LORA, strength: 0.7 },
-      { ...H3_AFTER_MIDNIGHT_LORA, strength: 0.85 }
+      { ...H3_REALISM_PEOPLE_LORA, strength: 0.85 }
     ])).toMatchObject([
       { id: H3_TURBO_LORA.id, strength: 0.7 },
-      { id: H3_AFTER_MIDNIGHT_LORA.id, strength: 0.85 }
+      { id: H3_REALISM_PEOPLE_LORA.id, strength: 0.85 }
     ]);
+  });
+
+  it("drops deleted LoRAs from creation drafts while retaining history-only snapshots", () => {
+    const removed = [
+      "minimax-h3-mmh3-realism-slider-v2",
+      "minimax-h3-after-midnight-ref2va-nsfw",
+      "minimax-h3-hmnsfw-aio-v25",
+      "minimax-h3-hmbreasts-v2"
+    ].map(id => ({ id, name: id, filename: `${id}.safetensors`, strength: 0.8 }));
+    expect(normalizeVideoLoras(removed)).toEqual([]);
+    expect(videoLorasForCreation(removed)).toEqual([]);
+    const historical = normalizeHistoryVideoLoras(removed);
+    expect(historical.map(item => ({ id: item.id, historyOnly: item.historyOnly }))).toEqual(
+      removed.map(item => ({ id: item.id, historyOnly: true }))
+    );
   });
 
   it("upgrades persisted LightX2V and Equi360 selections to the current upstream weights", () => {
@@ -239,10 +243,10 @@ describe("video LoRA catalog", () => {
 
   it("preserves the detected ComfyUI-relative filename for built-in LoRAs", () => {
     expect(normalizeVideoLoras([{
-      ...H3_AFTER_MIDNIGHT_LORA,
-      filename: "MiniMax-H3/AfterMidnight_ref2va_h3_sexytime_rank64-v1.2.safetensors"
+      ...H3_REALISM_PEOPLE_LORA,
+      filename: "MiniMax-H3/h3-realism-people-t2v-i2v-r2v.safetensors"
     }])[0]?.filename).toBe(
-      "MiniMax-H3/AfterMidnight_ref2va_h3_sexytime_rank64-v1.2.safetensors"
+      "MiniMax-H3/h3-realism-people-t2v-i2v-r2v.safetensors"
     );
   });
 
@@ -299,9 +303,11 @@ describe("video LoRA catalog", () => {
     ]));
   });
 
-  it("keeps the historical Cinema trigger while new Cinema tasks use trigger-free V2", () => {
+  it("keeps historical Cinema V0.1/V2.0 snapshots while new Cinema tasks use trigger-free v1.0", () => {
     const oldCinema = videoLoraSelection(H3_CINEMATIC_REALISM_LORA, 0.5, LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME);
+    const oldCinemaV2 = videoLoraSelection(H3_CINEMATIC_REALISM_LORA, 0.85, LEGACY_H3_CINEMATIC_REALISM_V2_FILENAME);
     const oldEightStep = videoLoraSelection(H3_TURBO_8STEP_V1_LORA, 1, LEGACY_H3_TURBO_8STEP_V11_FILENAME);
+    expect(H3_CINEMATIC_REALISM_LORA.filename).toBe("电影感loraV1.0正式版_剪枝与非剪枝通用.safetensors");
     expect(videoPromptForLoras(
       "a woman walks through a softly lit hallway",
       [H3_CINEMATIC_REALISM_LORA, H3_BETTER_HUMAN_MOTION_LORA]
@@ -315,6 +321,9 @@ describe("video LoRA catalog", () => {
     expect(videoLorasForCreation(historical)).toEqual([
       videoLoraSelection(H3_CINEMATIC_REALISM_LORA),
       videoLoraSelection(H3_TURBO_8STEP_V1_LORA)
+    ]);
+    expect(videoLorasForCreation([oldCinemaV2])).toEqual([
+      videoLoraSelection(H3_CINEMATIC_REALISM_LORA)
     ]);
   });
 
@@ -654,37 +663,18 @@ describe("video LoRA catalog", () => {
       inputMode: "image",
       spectrumMode: "off",
       attentionMode: "sage",
-      videoLoras: [H3_AFTER_MIDNIGHT_LORA, H3_REF2V_TURBO_LORA]
+      videoLoras: [H3_REALISM_PEOPLE_LORA, H3_REF2V_TURBO_LORA]
     });
 
     expect(issues.some((issue) => issue.code.startsWith("order:"))).toBe(true);
   });
 
-  it.each([H3_REF2V_TURBO_LORA.id, H3_REF2V_TURBO_8STEP_LORA_ID, H3_PDD_REF2VA_LORA.id])(
-    "rejects new AfterMidnight stacks using the Simple recipe from %s", id => {
-      const turbo = BUILTIN_VIDEO_LORAS.find(lora => lora.id === id)!;
-      const context = { modelId: "minimax_h3_ref2va", inputMode: "image" as const, spectrumMode: "off",
-        attentionMode: "sage", videoLoras: [turbo, H3_AFTER_MIDNIGHT_LORA] };
-      expect(videoLoraConfigurationIssues(context)).toContainEqual(expect.objectContaining({
-        code: `sampling:${H3_AFTER_MIDNIGHT_LORA.id}:${id}`, severity: "error", message: expect.stringContaining("固定 Simple")
-      }));
-      expect(videoLoraConfigurationIssues({ ...context, preserveFrozenSampling: true })
-        .some(issue => issue.severity === "error")).toBe(false);
-      if (id === H3_REF2V_TURBO_LORA.id) {
-        const legacy = videoLoraSelection(turbo, turbo.strength, "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors");
-        expect(videoLoraConfigurationIssues({ ...context, videoLoras: [legacy, H3_AFTER_MIDNIGHT_LORA] }))
-          .toContainEqual(expect.objectContaining({ code: expect.stringMatching(/^sampling:/), severity: "warning" }));
-      }
-    }
-  );
-
   it.each([
-    ["minimax_h3_fl2va", "minimax-h3-mmh3-realism-slider-v1", "minimax-h3-mmh3-realism-slider-v2"],
     ["minimax_h3_fl2va", "minimax-h3-mystic-xxx-v5-fl2va", "minimax-h3-hmnsfw-extreme-realism-v3"],
-    ["minimax_h3_ref2va", "minimax-h3-mystic-xxx-v5-ref2va", H3_AFTER_MIDNIGHT_LORA.id],
+    ["minimax_h3_ref2va", "minimax-h3-mystic-xxx-v5-ref2va", "minimax-h3-hmnsfw-extreme-realism-v3"],
     ["minimax_h3_fl2va", "minimax-h3-unlocked-v3", "minimax-h3-hmnsfw-extreme-realism-v3"],
-    ["minimax_h3_fl2va", "minimax-h3-unlocked-v3", "minimax-h3-hmnsfw-aio-v25"],
-    ["minimax_h3_ref2va", "minimax-h3-hmnsfw-aio-v25", H3_AFTER_MIDNIGHT_LORA.id]
+    ["minimax_h3_fl2va", "minimax-h3-unlocked-v3", "minimax-h3-mystic-xxx-v5-fl2va"],
+    ["minimax_h3_ref2va", "minimax-h3-unlocked-v3", "minimax-h3-mystic-xxx-v5-ref2va"]
   ])("warns about overlapping content on %s without preventing a comparison", (modelId, first, second) => {
     const videoLoras = [second, first].map(id => BUILTIN_VIDEO_LORAS.find(lora => lora.id === id)!);
     const issues = videoLoraConfigurationIssues({ modelId, inputMode: "image", spectrumMode: "off", attentionMode: "sage", videoLoras });
@@ -692,24 +682,6 @@ describe("video LoRA catalog", () => {
       code: `combination:${[first, second].sort().join(":")}`, severity: "warning"
     }));
     expect(issues.some(issue => issue.severity === "error")).toBe(false);
-  });
-
-  it("offers the replacement NSFW LoRA only to R2V image drafts", () => {
-    expect(videoLoraCompatibleWithDraft(
-      H3_AFTER_MIDNIGHT_LORA,
-      "minimax_h3_ref2va",
-      "image"
-    )).toBe(true);
-    expect(videoLoraCompatibleWithDraft(
-      H3_AFTER_MIDNIGHT_LORA,
-      "minimax_h3_fl2va",
-      "image"
-    )).toBe(false);
-    expect(videoLoraCompatibleWithDraft(
-      H3_AFTER_MIDNIGHT_LORA,
-      "minimax_h3_ref2va",
-      "video"
-    )).toBe(false);
   });
 
   it("offers Realism People across the corresponding H3 video model variants", () => {
@@ -723,7 +695,6 @@ describe("video LoRA catalog", () => {
 
   it.each([
     ["minimax-h3-mmh3-realism-slider-v1", true, true],
-    ["minimax-h3-mmh3-realism-slider-v2", true, true],
     ["minimax-h3-natural-face-speech-v2", true, false],
     ["minimax-h3-detail-slider-v1", true, true],
     ["minimax-h3-mystic-xxx-v5-fl2va", true, false],
@@ -732,9 +703,7 @@ describe("video LoRA catalog", () => {
     ["minimax-h3-speed-slider-v1", true, true],
     ["minimax-h3-mpov-v1", true, true],
     ["minimax-h3-kissing-together-v1", true, true],
-    ["minimax-h3-unlocked-v3", true, true],
-    ["minimax-h3-hmnsfw-aio-v25", true, true],
-    ["minimax-h3-hmbreasts-v2", true, true]
+    ["minimax-h3-unlocked-v3", true, true]
   ])("makes %s selectable only for its matching H3 families", (id, fl2va, ref2va) => {
     const lora = BUILTIN_VIDEO_LORAS.find(candidate => candidate.id === id)!;
     for (const model of ["minimax_h3_fl2va", "minimax_h3_fl2va_int4", "minimax_h3_fl2va_q3_gguf", "minimax_h3_pi"]) {
@@ -757,7 +726,6 @@ describe("video LoRA catalog", () => {
 
   it.each([
     ["minimax-h3-mmh3-realism-slider-v1", "natural pores"],
-    ["minimax-h3-mmh3-realism-slider-v2", "matte skin texture"],
     ["minimax-h3-natural-face-speech-v2", "exact wording, language and speaker"],
     ["minimax-h3-detail-slider-v1", "negative strength"],
     ["minimax-h3-cinematic-realism", "long takes continuous"],
@@ -765,8 +733,7 @@ describe("video LoRA catalog", () => {
     ["minimax-h3-mystic-xxx-v5-ref2va", "exact reference labels"],
     ["minimax-h3-vbvr-pro-v2", "visual reasoning adapter"],
     ["minimax-h3-speed-slider-v1", "(-8 to +8)"],
-    ["minimax-h3-unlocked-v3", "direct, literal physical mechanics"],
-    ["minimax-h3-hmbreasts-v2", "soft-tissue weight"]
+    ["minimax-h3-unlocked-v3", "direct, literal physical mechanics"]
   ])("gives %s prompt guidance without inventing a trigger", (id, expected) => {
     const lora = videoLoraSelection(BUILTIN_VIDEO_LORAS.find(candidate => candidate.id === id)!);
     expect(h3LoraPromptInstruction([lora])).toContain(expected);
@@ -776,7 +743,6 @@ describe("video LoRA catalog", () => {
 
   it.each([
     ["minimax-h3-mpov-v1", "mpov, first-person perspective pov video", "first-person camera perspective"],
-    ["minimax-h3-hmnsfw-aio-v25", "hmmotion", "viscoelastic soft-tissue yielding"],
     ["minimax-h3-kissing-together-v1", "kiss_tg", "opposing head tilt for nose clearance"]
   ])("injects canonical trigger and prompt guidance for %s", (id, trigger, expectedGuidance) => {
     const lora = videoLoraSelection(BUILTIN_VIDEO_LORAS.find(candidate => candidate.id === id)!);
@@ -789,16 +755,16 @@ describe("video LoRA catalog", () => {
   });
 
   it("reorders LoRAs immutably and keeps boundary moves stable", () => {
-    const original = [H3_REF2V_TURBO_LORA, H3_AFTER_MIDNIGHT_LORA].map((lora) => ({ ...lora }));
-    const reordered = reorderVideoLoras(original, H3_AFTER_MIDNIGHT_LORA.id, -1);
+    const original = [H3_REF2V_TURBO_LORA, H3_REALISM_PEOPLE_LORA].map((lora) => ({ ...lora }));
+    const reordered = reorderVideoLoras(original, H3_REALISM_PEOPLE_LORA.id, -1);
 
     expect(reordered.map((lora) => lora.id)).toEqual([
-      H3_AFTER_MIDNIGHT_LORA.id,
+      H3_REALISM_PEOPLE_LORA.id,
       H3_REF2V_TURBO_LORA.id
     ]);
     expect(original.map((lora) => lora.id)).toEqual([
       H3_REF2V_TURBO_LORA.id,
-      H3_AFTER_MIDNIGHT_LORA.id
+      H3_REALISM_PEOPLE_LORA.id
     ]);
     expect(reorderVideoLoras(original, H3_REF2V_TURBO_LORA.id, -1)).toEqual(original);
   });

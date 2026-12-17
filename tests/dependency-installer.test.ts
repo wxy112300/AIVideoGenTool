@@ -23,6 +23,7 @@ import {
   patchKonohamaruPathsSource,
   patchH3PromptWriterOutputBudget,
   patchDlss5DepthAnythingSource,
+  patchLtxAudioVaeCompatibility,
   patchMultimodalPromptAdaptiveGeneration,
   patchMultimodalPromptContextSize,
   patchMultimodalPromptProjectorDiscovery,
@@ -38,7 +39,7 @@ import {
   prepareMultimodalPromptNodes,
   multimodalPromptSupportsAdaptiveGeneration
 } from "../src/infrastructure/dependency-node-adapters";
-import { MINIMAX_H3_PROMPT_WRITER_REVISION } from "../src/core/catalog/dependencies/nodes";
+import { COMFYUI_GGUF_REVISION, MINIMAX_H3_PROMPT_WRITER_REVISION } from "../src/core/catalog/dependencies/nodes";
 import { createDefaultState } from "../src/core/defaults";
 import { createNativeTranslator } from "../electron/ui-translator";
 import {
@@ -292,6 +293,26 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
     expect(patched).toContain('comfy.utils.ProgressBar(len(bounds) * pieces_per_chunk)');
     expect(patched).toContain('progress_state["piece"] + piece_progress');
     expect(patched).toContain("progress_state=progress_state");
+    expect(patchMmh3UltimateUpscaleSource(patched)).toBe(patched);
+  });
+
+  it("supports MMH3 0.1.0 shot-cut boundary anchoring while keeping 0.0.5 backward compatibility", () => {
+    const v010Source = pinnedSource.replace(
+      "            # 3. pin frame-0 keyframe to the previous chunk's re-sampled frame\n            if i > 0 and acc_v is not None:\n                cond_i = anchor_conditioning(cond_i, acc_v, f0, anchor_strength)",
+      [
+        "            # 3. pin frame-0 keyframe to the previous chunk's re-sampled frame.",
+        "            #    A seam on a detected SHOT CUT is exempt: the two sides are",
+        "            #    different shots, so there is nothing to keep, and pinning the new",
+        "            #    shot's first frame to the old shot's last one would drag the old",
+        "            #    picture into the new one.",
+        "            if i > 0 and acc_v is not None and k0 not in cut_seams:",
+        "                cond_i = anchor_conditioning(cond_i, acc_v, f0, anchor_strength)"
+      ].join("\n")
+    );
+    const patched = patchMmh3UltimateUpscaleSource(v010Source.replace(/\n/gu, "\r\n"));
+
+    expect(patched).toContain("cond_i = anchor_conditioning(cond_i, chunk_v, f0, anchor_strength)");
+    expect(patched).toContain("elif acc_v is not None and k0 not in cut_seams:");
     expect(patchMmh3UltimateUpscaleSource(patched)).toBe(patched);
   });
 
@@ -1032,7 +1053,7 @@ describe("dependency installer", () => {
     const onLog = vi.fn();
 
     const result = await installCustomNodePackage(
-      "kjnodes",
+      "flashvsr",
       createDefaultState().settings,
       runtime,
       onLog
@@ -1042,7 +1063,7 @@ describe("dependency installer", () => {
     expect(processCalls).toEqual([
       expect.arrayContaining(["clone", "--depth", "1"])
     ]);
-    expect(await exists(path.join(comfyRoot, "custom_nodes", "ComfyUI-KJNodes")))
+    expect(await exists(path.join(comfyRoot, "custom_nodes", "ComfyUI-FlashVSR")))
       .toBe(true);
     expect(onLog).toHaveBeenCalledWith("clone progress");
     if (process.platform === "win32") {
@@ -1819,7 +1840,7 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
       runLoggedProcess: async (_executable, args) => {
         processCalls.push(args);
         if (args.includes("remote")) return `https://github.com/${owner}/ComfyUI-GGUF.git`;
-        if (args.includes("rev-parse")) return "373048b8403a7820620065210a691263d4da0a61";
+        if (args.includes("rev-parse")) return COMFYUI_GGUF_REVISION;
         if (args[0] === "clone") await fs.mkdir(args.at(-1)!, { recursive: true });
         return "";
       }
@@ -1836,11 +1857,73 @@ def spatial_process(chunk_v, chunk_a, cond, sp, model, noise, sampler, sigmas, n
       args[0] === "clone" && args.includes("https://github.com/leejet/ComfyUI-GGUF.git")
     )).toBe(true);
     expect(processCalls.some((args) => args.includes("checkout") &&
-      args.includes("373048b8403a7820620065210a691263d4da0a61"))).toBe(true);
+      args.includes(COMFYUI_GGUF_REVISION))).toBe(true);
     expect(processCalls.some((args) => args.includes("pull"))).toBe(false);
     expect(await exists(path.join(targetDirectory, "old-molbal.txt"))).toBe(false);
     expect((await fs.readdir(path.join(comfyRoot, "node-backups"))).some((name) =>
       name.startsWith("ComfyUI-GGUF-")
     )).toBe(false);
+  });
+
+  it("recognizes app-patched LTXVideo checkouts and upgrades cleanly to the recommended release", async () => {
+    const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), "aivideo-ltx-upgrade-"));
+    temporaryDirectories.push(comfyRoot);
+    const targetDirectory = path.join(comfyRoot, "custom_nodes", "ComfyUI-LTXVideo");
+    const baseline = [
+      "from comfy.ldm.lightricks.vae.audio_vae import AudioVAE",
+      "class LowVRAMAudioVAELoader:",
+      "    def load_audio_vae_sequentially(self, sd, metadata):",
+      "        audio_vae = AudioVAE(sd, metadata)",
+      "        return (audio_vae,)"
+    ].join("\n");
+    await fs.mkdir(path.join(targetDirectory, ".git"), { recursive: true });
+    await fs.writeFile(
+      path.join(targetDirectory, "low_vram_loaders.py"),
+      patchLtxAudioVaeCompatibility(baseline),
+      "utf8"
+    );
+    const ltxTargetRevision = customNodeDefinition("ltx-video")!.installRevision!;
+    const processCalls: string[][] = [];
+    const runtime: DependencyInstallerRuntime = {
+      downloadEnvironment: () => ({ ...process.env }),
+      proxyLogLabel: () => "",
+      findComfyRoot: async () => comfyRoot,
+      findExecutable: async () => "git.exe",
+      findComfyPython: async () => "python.exe",
+      exists,
+      retryableRenameError: () => false,
+      renameWithRetry: async (source, target) => fs.rename(source, target),
+      runLoggedProcess: async (_executable, args) => {
+        processCalls.push(args);
+        if (args.includes("remote")) return "https://github.com/Lightricks/ComfyUI-LTXVideo.git";
+        if (args.includes("rev-parse")) {
+          return args.some((arg) => arg.includes(".update-"))
+            ? ltxTargetRevision
+            : "ac4d99839020b983e956a8ab67ec38aec1b6e65a";
+        }
+        if (args.includes("status")) return " M low_vram_loaders.py\n";
+        if (args.includes("show")) return baseline;
+        if (args[0] === "clone") {
+          const dest = args.at(-1)!;
+          await fs.mkdir(dest, { recursive: true });
+          await fs.writeFile(path.join(dest, "low_vram_loaders.py"), baseline, "utf8");
+        }
+        return "";
+      }
+    };
+
+    const result = await installCustomNodePackage(
+      "ltx-video",
+      createDefaultState().settings,
+      runtime
+    );
+
+    expect(result.ok, `${result.message}\n${result.log ?? ""}`).toBe(true);
+    expect(processCalls.some((args) =>
+      args.includes("checkout") && args.includes(ltxTargetRevision)
+    )).toBe(true);
+    const updatedLoader = await fs.readFile(path.join(targetDirectory, "low_vram_loaders.py"), "utf8");
+    expect(updatedLoader).toContain("from comfy.sd import VAE");
+    expect(updatedLoader).not.toContain("AudioVAE(sd, metadata)");
   });
 });

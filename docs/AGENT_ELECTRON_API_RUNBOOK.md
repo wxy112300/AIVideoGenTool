@@ -160,6 +160,16 @@ Managed 正向审计：明确授权实库测试后，先备份状态、所选Run
 
 等待任务设置探针：在新空 fixture 先运行 `prepare-create-smoke.mjs --port <port> --output <fixture-dir>/ui-enqueue.json`，保留唯一 waiting 任务，再运行 `settings-queue-smoke.mjs <fixture-dir> --port <port> --output <report.json>`。脚本实际修改 Attention 并保存，验证策略立即更新、提示词/素材/seed/草稿不变；不启动队列。正常关闭、resume 后追加 `--audit`。恢复审计只对明确的旧 H3 内存兼容字段应用生产 normalizeH3MemoryOptions，其他任务字段严格比较；未创建的可选草稿按 JSON 缺省语义比较。此证据不包含运行中修改、claim 实跑或 GPU。
 
+### 节点更新前检查
+
+用新版 Studio 扫描仍装着旧节点的环境。
+
+```powershell
+npm.cmd run harness:app -- audit-node-upgrade --node comfyui-gguf --port 9333 --timeout 180000
+```
+
+每个目标传一个 `--node`。报告列出本机版本和来源、推荐版本和提交、上游版本和来源。缺少旧安装、现有安装被阻塞或扫描未返回可更新时，命令以非零状态退出。离线证据覆盖本地文件，在线结果额外标明节点注册是否已核对。若更新会改变设置卡片操作，还应查看实际卡片的主按钮和版本栏。
+
 <a id="settings-running-smoke"></a>
 ### H3 运行中保存：真实 claim → 固定策略 → 成片 → 重启
 

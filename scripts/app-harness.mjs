@@ -3,16 +3,21 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { journeys, journeyGuide } from "./harness/journeys.mjs";
 
-const actions = new Set(["list", "guide", "inspect", "scan", "start-comfy", "enqueue-ui", "start-queue", "wait-task"]);
+const actions = new Set(["list", "guide", "inspect", "scan", "audit-node-upgrade", "start-comfy", "enqueue-ui", "start-queue", "wait-task"]);
 
 export function parseAppHarnessArgs(args) {
   const argv = [...args];
-  const options = { action: "list", port: 9333, timeout: 30_000, target: "", task: "", output: "", journey: "", help: false };
+  const options = { action: "list", port: 9333, timeout: 30_000, target: "", task: "", output: "", journey: "", nodeIds: [], help: false };
   if (argv[0] && !argv[0].startsWith("-")) options.action = argv.shift();
   if (options.action === "guide" && argv[0] && !argv[0].startsWith("-")) options.journey = argv.shift();
   for (let index = 0; index < argv.length; index++) {
     const flag = argv[index];
     if (flag === "--help" || flag === "-h") { options.help = true; continue; }
+    if (flag === "--brief") { options.brief = true; continue; }
+    if (flag === "--node" && options.action === "audit-node-upgrade" && /^[a-z0-9][a-z0-9-]*$/u.test(argv[index + 1] ?? "")) {
+      options.nodeIds.push(argv[++index]);
+      continue;
+    }
     const key = { "--port": "port", "--timeout": "timeout", "--target": "target", "--task": "task", "--output": "output" }[flag];
     if (!key || !argv[index + 1] || argv[index + 1].startsWith("--")) throw new Error(`Invalid option: ${flag}`);
     options[key] = ["port", "timeout"].includes(key) ? Number(argv[++index]) : argv[++index];
@@ -21,6 +26,7 @@ export function parseAppHarnessArgs(args) {
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) throw new Error("Invalid --port");
   if (!Number.isInteger(options.timeout) || options.timeout < 1 || options.timeout > 3_600_000) throw new Error("--timeout must be 1..3600000 ms");
   if (!options.help && options.action === "wait-task" && !options.task) throw new Error("wait-task requires --task <id>");
+  if (!options.help && options.action === "audit-node-upgrade" && !options.nodeIds.length) throw new Error("audit-node-upgrade requires --node <id>");
   return options;
 }
 
@@ -159,6 +165,34 @@ export async function runAppAction(client, options) {
       models: scan.modelProfiles.map(p => ({ id: p.id, available: p.available, runtimeReady: p.runtimeReady, runtimeVerified: p.runtimeVerified })),
       nodes: scan.customNodes.map(n => ({ id: n.id, installed: n.installed, loaded: n.loaded, runtimeVerified: n.runtimeVerified })) };
   })()`);
+  if (options.action === "audit-node-upgrade") {
+    const report = await client.evaluate(`(async () => {
+      const { settings } = await window.studio.getState();
+      const scan = await window.studio.scanEnvironment(settings, "dependencies");
+      return {
+        evidence: "real-app-before-node-upgrade",
+        nodes: ${JSON.stringify(options.nodeIds)}.map(id => {
+          const node = scan.customNodes.find(item => item.id === id);
+          if (!node) return { id, installed: false };
+          return {
+            id, installed: node.installed, loaded: node.loaded, runtimeVerified: node.runtimeVerified,
+            compatibility: node.compatibilityState, error: node.loadError, update: node.updateAvailable,
+            installedVersion: node.version, installedRevision: node.detectedRevision, installedVersionSource: node.versionSource,
+            recommendedVersion: node.recommendedVersion, recommendedRevision: node.installRevision,
+            upstreamVersion: node.latestVersion, upstreamSource: node.latestVersionSource
+          };
+        })
+      };
+    })()`);
+    const failures = report.nodes.flatMap(node => {
+      if (!node.installed) return [`${node.id}: expected an existing installation`];
+      if (!node.loaded || node.compatibility === "error" || node.error) {
+        return [`${node.id}: existing installation is blocked${node.error ? ` (${node.error})` : ""}`];
+      }
+      return node.update ? [] : [`${node.id}: expected an available update`];
+    });
+    return { ...report, failures };
+  }
   if (options.action === "enqueue-ui") {
     const before = await client.evaluate(`(async () => {
       const state = await window.studio.getState();
@@ -202,16 +236,48 @@ export async function runAppAction(client, options) {
   throw new Error(`Unsupported app action: ${options.action}`);
 }
 
+// Group only identical readiness evidence. Unknown, false and true must stay distinct.
+function groupReadiness(rows) {
+  const groups = new Map();
+  for (const { id, ...state } of rows) {
+    const key = JSON.stringify(state);
+    if (!groups.has(key)) groups.set(key, { ...state, ids: [] });
+    groups.get(key).ids.push(id);
+  }
+  return [...groups.values()];
+}
+
+export function formatAppReport(report, brief = false) {
+  if (!brief) return JSON.stringify(report, null, 2);
+  const { ok, action, result } = report;
+  if (!ok) return JSON.stringify(report);
+  if (action === "list") return JSON.stringify({ ok, action, ids: result.map(item => item.id) });
+  if (action === "guide") {
+    // focused already names every test, and map contains the section.
+    const { id, title, map, paths, focused, checks, acceptance } = result;
+    return JSON.stringify({ ok, action, result: { id, title, map, paths, focused, checks, acceptance } });
+  }
+  if (action === "scan") {
+    const { models, nodes, ...evidence } = result;
+    return JSON.stringify({ ok, action, result: { ...evidence,
+      modelGroups: groupReadiness(models), nodeGroups: groupReadiness(nodes) } });
+  }
+  return JSON.stringify(report);
+}
+
 const usage = `Local Video Studio journey harness (Node 22+)
   npm.cmd run harness:app -- list
   npm.cmd run harness:app -- guide <journey>
   npm.cmd run harness:app -- inspect --port 9333
   npm.cmd run harness:app -- start-comfy --port 9333 --timeout 180000
   npm.cmd run harness:app -- scan --port 9333 --timeout 180000
+  npm.cmd run harness:app -- audit-node-upgrade --node <id> [--node <id>] --port 9333 --timeout 180000
   npm.cmd run harness:app -- enqueue-ui --port 9333
   npm.cmd run harness:app -- start-queue --port 9333
   npm.cmd run harness:app -- wait-task --task <id> --port 9333 --timeout 600000
-Options: --target <CDP id> --output <JSON file> --timeout <ms>
+Options: --target <CDP id> --output <JSON file> --timeout <ms> --brief
+--brief compacts stdout (list IDs, guide without duplicate tests, scan grouped by readiness).
+--output always writes the complete report.
 start-comfy and enqueue/start-queue mutate the selected app. Use an isolated state and owned runtime.
 No implicit restart, install, generation, or deletion. Timeout does not cancel the app operation.
 Launch/cleanup: docs/AGENT_ELECTRON_API_RUNBOOK.md; scenarios: docs/runbooks/PRODUCT_JOURNEYS.md`;
@@ -225,7 +291,9 @@ async function main() {
     const result = options.action === "list" ? journeys.map(({ id, title }) => ({ id, title }))
       : options.action === "guide" ? journeyGuide(options.journey)
       : await runAppAction(client = await connectApp(options), options);
-    report = { ok: true, action: options.action, at: new Date().toISOString(), result };
+    const ok = options.action !== "audit-node-upgrade" || !result.failures.length;
+    report = { ok, action: options.action, at: new Date().toISOString(), result };
+    if (!ok) process.exitCode = 1;
   } catch (error) {
     report = { ok: false, action: options.action, at: new Date().toISOString(), error: error instanceof Error ? error.message : String(error) };
     process.exitCode = 1;
@@ -234,7 +302,7 @@ async function main() {
     await fs.mkdir(path.dirname(path.resolve(options.output)), { recursive: true });
     await fs.writeFile(options.output, JSON.stringify(report, null, 2) + "\n");
   }
-  console.log(JSON.stringify(report, null, 2));
+  console.log(formatAppReport(report, options.brief));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

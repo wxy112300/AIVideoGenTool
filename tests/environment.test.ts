@@ -290,11 +290,12 @@ describe("SageAttention environment selection", () => {
   });
 
   it("targets the recommended kitchen release for old installs and preserves newer versions on repair", () => {
-    expect(h3ComfyKitchenInstallRequirement("0.2.39")).toBe("comfy-kitchen==0.2.42");
-    expect(h3ComfyKitchenInstallRequirement()).toBe("comfy-kitchen==0.2.42");
-    expect(h3ComfyKitchenInstallRequirement("0.2.41")).toBe("comfy-kitchen==0.2.42");
-    expect(h3ComfyKitchenInstallRequirement("0.2.42")).toBe("comfy-kitchen==0.2.42");
-    expect(h3ComfyKitchenInstallRequirement("0.2.43")).toBe("comfy-kitchen==0.2.43");
+    expect(h3ComfyKitchenInstallRequirement("0.2.39")).toBe("comfy-kitchen==0.2.44");
+    expect(h3ComfyKitchenInstallRequirement()).toBe("comfy-kitchen==0.2.44");
+    expect(h3ComfyKitchenInstallRequirement("0.2.41")).toBe("comfy-kitchen==0.2.44");
+    expect(h3ComfyKitchenInstallRequirement("0.2.42")).toBe("comfy-kitchen==0.2.44");
+    expect(h3ComfyKitchenInstallRequirement("0.2.44")).toBe("comfy-kitchen==0.2.44");
+    expect(h3ComfyKitchenInstallRequirement("0.2.45")).toBe("comfy-kitchen==0.2.45");
   });
 
   it("rejects runtime combinations not published in the official wheel matrix", () => {
@@ -1240,22 +1241,34 @@ describe("ComfyUI environment candidates", () => {
     });
   });
 
-  it("detects the AfterMidnight Ref2VA NSFW LoRA independently from the H3 base model", () => {
+  it("detects HMNSFW Extreme Realism v3 independently and omits removed LoRA profiles", () => {
     const profiles = evaluateModelProfiles([
-      "loras\\AfterMidnight_ref2va_h3_sexytime_rank64-v1.2.safetensors"
+      "loras\\HMNSFW-Extreme-Realism.safetensors",
+      "loras\\AfterMidnight_ref2va_h3_sexytime_rank64-v1.2.safetensors",
+      "loras\\MMH3-Realism-V2.safetensors",
+      "loras\\HMNSFW-AIO-V2.5.safetensors",
+      "loras\\HMBreastsV2.safetensors"
     ]);
-    const nsfw = profiles.find((profile) => profile.id === "minimax-h3-after-midnight-ref2va-nsfw");
+    const nsfw = profiles.find((profile) => profile.id === "minimax-h3-hmnsfw-extreme-realism-v3");
 
     expect(nsfw).toMatchObject({
       available: true,
       integrated: true,
-      badge: "H3 R2V 专属 · NSFW",
+      badge: "H3 FL2VA / R2V · NSFW",
       category: "lora"
     });
     expect(nsfw?.components[0]?.installGuide).toMatchObject({
       targetSubdirectory: "loras",
-      recommendedFilename: "AfterMidnight_ref2va_h3_sexytime_rank64-v1.2.safetensors"
+      recommendedFilename: "HMNSFW-Extreme-Realism.safetensors"
     });
+    for (const removedId of [
+      "minimax-h3-mmh3-realism-slider-v2",
+      "minimax-h3-after-midnight-ref2va-nsfw",
+      "minimax-h3-hmnsfw-aio-v25",
+      "minimax-h3-hmbreasts-v2"
+    ]) {
+      expect(profiles.find((profile) => profile.id === removedId)).toBeUndefined();
+    }
   });
 
   it("scans the native BiRefNet model independently from runtime node readiness", () => {

@@ -38,25 +38,25 @@ export const SPECTRUM_TURBO_MINIMUM_VERSION = "0.2.6";
 export const SPECTRUM_MODEL_AWARE_MINIMUM_VERSION = "0.2.7";
 export const SPECTRUM_PDD_MINIMUM_VERSION = "0.2.21";
 export const SPECTRUM_RECOMMENDED_VERSION = "0.2.30";
-export const H3_COMFY_KITCHEN_VERSION = "0.2.42";
+export const H3_COMFY_KITCHEN_VERSION = "0.2.44";
 export const H3_COMFY_KITCHEN_MINIMUM_VERSION = "0.2.39";
-export const COMFYUI_GGUF_REVISION = "373048b8403a7820620065210a691263d4da0a61";
+export const COMFYUI_GGUF_REVISION = "ff8d48666758866bcc9e93b22e1e07cb636e084f";
 export const MINIMAX_H3_PROMPT_WRITER_MINIMUM_VERSION = "0.3.1";
-export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.4.9";
-export const MINIMAX_H3_PROMPT_WRITER_REVISION = "be692a495ac347634fef9334502477c93f2ba86e";
+export const MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION = "0.5.1";
+export const MINIMAX_H3_PROMPT_WRITER_REVISION = "13ecd9bc393668363935d3e243806230f6539884";
 export const MULTIMODAL_PROMPT_NODES_MINIMUM_VERSION = "1.0.15";
 export const H3_MOTION_CONTEXT_MINIMUM_VERSION = "0.3.1";
 export const H3_MOTION_CONTEXT_RECOMMENDED_VERSION = "0.9.3";
 export const H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION = COMFYUI_RECOMMENDED_VERSION;
 export const H3_SLA_ATTENTION_MINIMUM_VERSION = "1.3.8";
-export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.6.10";
-export const H3_SLA_ATTENTION_REVISION = "f30339eb697c5d82ff227eac209bda0538122520";
+export const H3_SLA_ATTENTION_RECOMMENDED_VERSION = "1.7.4";
+export const H3_SLA_ATTENTION_REVISION = "6f143cb7b87cb3e93f4c6006134272cdbbdd5c4a";
 export const H3_MEMORY_MINIMUM_VERSION = "0.2.16";
 export const H3_MEMORY_RECOMMENDED_VERSION = "0.2.20";
 export const H3_MEMORY_LATEST_VERSION = H3_MEMORY_RECOMMENDED_VERSION;
 export const H3_MEMORY_UPSTREAM_COMMIT = "e15f6534bb5841ff4e6a92ea5f9b42fca0e32746";
 export const H3_LATENT_UPSCALER_REVISION = "a5ed6e9586f0b14250a0018f78568e0076e4bd9d";
-export const H3_ULTIMATE_UPSCALE_REVISION = "d91be5ac41797a3789b4765cdb6eb6d9129a4a4d";
+export const H3_ULTIMATE_UPSCALE_REVISION = "c10e114aedd74cde458adcca43ed53dd47f7bd69";
 export const H3_AV_SERIALIZER_REVISION = "0.4.4";
 export const H3_CONTINUUM_MINIMUM_VERSION = "3.8.0";
 export const H3_CONTINUUM_RECOMMENDED_VERSION = "3.10.4";
@@ -75,14 +75,14 @@ type NodeVersionDefaults = Pick<
  * commit hash in Settings.
  */
 const nodeVersionDefaults: Readonly<Record<string, NodeVersionDefaults>> = {
-  "video-helper-suite": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.7.10", latestVersion: "1.7.10" },
+  "video-helper-suite": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.7.11", latestVersion: "1.7.11" },
   "comfyui-gguf": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "2.0.0", latestVersion: "2.0.0" },
   kjnodes: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.5.6", latestVersion: "1.5.6" },
-  "ltx-video": { versionMode: "rolling", recommendedVersion: "", latestVersion: "" },
+  "ltx-video": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.1.1", latestVersion: "1.1.1" },
   "minimax-h3-prompt-writer": { versionMode: "release", releaseSource: "github-release", recommendedVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION, latestVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION },
   "comfyui-multimodal-prompt-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.17", latestVersion: "1.0.17" },
   "comfyui-qwenvl-lora": { versionMode: "rolling", recommendedVersion: "", latestVersion: "" },
-  "inpaint-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.4.4", latestVersion: "1.4.4" },
+  "inpaint-nodes": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.5.0", latestVersion: "1.5.0" },
   seedvr2: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "2.5.24", latestVersion: "2.5.24" },
   flashvsr: { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.1.1", latestVersion: "1.1.1" },
   "frame-interpolation": { versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.11", latestVersion: "1.0.11" },
@@ -105,8 +105,19 @@ const nodeVersionDefaults: Readonly<Record<string, NodeVersionDefaults>> = {
 const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   id: "tessera", priority: 107, name: "Tessera", purpose: "H3参考引导分块视频放大与流式编码/解码",
   repositoryUrl: "https://github.com/hashu786/ComfyUI-Tessera", directoryName: "ComfyUI-Tessera", aliases: ["ComfyUI-Tessera"],
-  versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.0", latestVersion: "1.0.0", license: "MIT",
-  nodeTypes: ["TesseraEncode", "TesseraRefine", "TesseraArgs"], required: false
+  versionMode: "release", releaseSource: "github-release", recommendedVersion: "1.0.0", latestVersion: "1.0.0",
+  installRevision: "1e35ce7726e79298384f494d32e4ae3902bc0fab",
+  installRevisionPolicy: "recommended",
+  license: "MIT",
+  nodeTypes: ["TesseraEncode", "TesseraRefine", "TesseraArgs"],
+  compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/hashu786/ComfyUI-Tessera/tree/1e35ce7726e79298384f494d32e4ae3902bc0fab",
+    commit: "1e35ce7726e79298384f494d32e4ae3902bc0fab",
+    note: "固定 1.0.0 后续优化提交 1e35ce77：包含 tessera/nodes.py 性能改进与示例修复，节点接口及声明依赖不变；仅静态对比，未实测 GPU 加速。",
+    checks: ["static"]
+  }],
+  required: false
 }, {
   // Tombstone retains explicit uninstall lookup; no scan, readiness or install route.
   id: "minimax-h3-image-studio",
@@ -130,7 +141,16 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "comfyui-inpaint-nodes",
   aliases: ["comfyui-inpaint-nodes"],
   releaseSource: "github-release",
+  installRevision: "c0801942cf3c1ccdd5d56cf338d8b2b479572999",
+  installRevisionPolicy: "recommended",
   nodeTypes: ["INPAINT_LoadInpaintModel", "INPAINT_ExpandMask", "INPAINT_InpaintWithModel"],
+  compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/Acly/comfyui-inpaint-nodes/tree/c0801942cf3c1ccdd5d56cf338d8b2b479572999",
+    commit: "c0801942cf3c1ccdd5d56cf338d8b2b479572999",
+    note: "固定源码 1.5.0（新增 Krea 2 AnyPaint LoRA 支持）；现有 LaMa 局部修补节点与依赖未变，仅静态核对。",
+    checks: ["static"]
+  }],
   required: false
 }, {
   id: "inpaint-cropandstitch",
@@ -153,9 +173,17 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-GGUF",
   aliases: ["comfyui-gguf"],
   installRevision: COMFYUI_GGUF_REVISION,
+  compatibleInstalledRevisions: ["373048b8403a7820620065210a691263d4da0a61"],
   releaseSource: "github-release",
   nodeTypes: ["UnetLoaderGGUF", "UnetLoaderGGUFAdvanced", "CLIPLoaderGGUF"],
   runtimeRequirement: "维护版 fork；当前 requirements.txt 需要 gguf>=0.13.0、sentencepiece、protobuf，并要求较新的 ComfyUI custom ops 支持。Qwen Image 2.1 GGUF 默认使用 Q8_0，Q6_K 作为 4090 显存余量档；Q4/Q5 不再作为应用默认路径。",
+  compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/leejet/ComfyUI-GGUF/commit/ff8d48666758866bcc9e93b22e1e07cb636e084f",
+    commit: COMFYUI_GGUF_REVISION,
+    note: "仅在 loader.py 新增 Qwen3.5 GGUF 文本编码器映射，原有节点、依赖及 Qwen Image 2.1/LTX 映射未变；仅静态核对。",
+    checks: ["static"]
+  }],
   required: true
 }, {
   id: "comfyui-gguf-h3",
@@ -193,6 +221,8 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   repositoryUrl: "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git",
   directoryName: "comfyui-videohelpersuite",
   aliases: ["comfyui-videohelpersuite"],
+  installRevision: "079c7abc852394afeec2f516696b13372e23fb35",
+  installRevisionPolicy: "recommended",
   releaseSource: "github-release",
   nodeTypes: [
     "VHS_LoadVideo",
@@ -202,6 +232,12 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
     "VHS_BatchManager"
   ],
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-17",
+    sourceUrl: "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite/commit/079c7abc852394afeec2f516696b13372e23fb35",
+    commit: "079c7abc852394afeec2f516696b13372e23fb35",
+    note: "源码 1.7.11 收紧编码格式参数和输出删除路径的校验，保留现有节点注册、H.264 MP4 编码选项和 Python 依赖。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-11-27",
     sourceUrl: "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite/tree/775ae691ecbab6a6d09a2c186f95d130cf8a10d3",
     commit: "775ae691ecbab6a6d09a2c186f95d130cf8a10d3",
@@ -218,7 +254,16 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-LTXVideo",
   aliases: ["comfyui-ltxvideo"],
   releaseSource: "github-release",
+  installRevision: "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+  installRevisionPolicy: "recommended",
   nodeTypes: ["LTXVExtendSampler", "LTXVSpatioTemporalTiledVAEDecode"],
+  compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/Lightricks/ComfyUI-LTXVideo/releases/tag/v1.1.1",
+    commit: "ced6bad92b82f90028e1e1fd5a37527302550fc5",
+    note: "推荐 GitHub release v1.1.1；LTXVExtendSampler 与 LTXVSpatioTemporalTiledVAEDecode 保留注册，low_vram_loaders.py 音频 VAE 兼容补丁静态通过；requirements 新增 openimageio（PyPI 有 Windows cp310-cp314 wheel）。未实跑 GPU。",
+    checks: ["static"]
+  }],
   required: false
 }, {
   id: "seedvr2",
@@ -253,6 +298,8 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "comfyui-kjnodes",
   aliases: ["comfyui-kjnodes"],
   releaseSource: "github-release",
+  installRevision: "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
+  installRevisionPolicy: "recommended",
   nodeTypes: ["VRAM_Debug", "PathchSageAttentionKJ"],
   features: [{
     id: "h3-sage-attention",
@@ -271,6 +318,12 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
     description: "用于运行统计与显存调试，不是生成必需节点。"
   }],
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/kijai/ComfyUI-KJNodes/tree/01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
+    commit: "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
+    note: "固定 1.5.6 后续提交 01cec8f4：修复 ModelPreviewOverride 热键、Autogrow 恢复、矩形 LoRA 降秩并新增 Ideogram 4.6 构建节点；PathchSageAttentionKJ 与 VRAM_Debug 兼容不变，仅静态核对。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-12-01",
     sourceUrl: "https://github.com/kijai/ComfyUI-KJNodes/tree/3775437db9f8ab0cca54d1afc79d589a9a27feb7",
     commit: "3775437db9f8ab0cca54d1afc79d589a9a27feb7",
@@ -287,7 +340,16 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "ComfyUI-Frame-Interpolation",
   aliases: ["comfyui-frame-interpolation"],
   releaseSource: "github-release",
+  installRevision: "1dc610da0a3785753c8746eea1ffda77db1b2665",
+  installRevisionPolicy: "recommended",
   nodeTypes: ["RIFE VFI"],
+  compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/Fannovel16/ComfyUI-Frame-Interpolation/tree/1dc610da0a3785753c8746eea1ffda77db1b2665",
+    commit: "1dc610da0a3785753c8746eea1ffda77db1b2665",
+    note: "固定 1.0.11 后续提交 1dc610da：按关键字传递 RIFE fastmode/ensemble（#145）并在跳过尾对时保留最后一帧（#144）；仅静态核对。",
+    checks: ["static"]
+  }],
   required: false
 }, {
   id: KONOHAMARU_NODE_ID,
@@ -423,10 +485,16 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   minimumVersion: MINIMAX_H3_PROMPT_WRITER_MINIMUM_VERSION,
   recommendedVersion: MINIMAX_H3_PROMPT_WRITER_RECOMMENDED_VERSION,
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/duckyshell/ComfyUI-MiniMaxH3-Prompt-Writer/tree/13ecd9bc393668363935d3e243806230f6539884",
+    commit: MINIMAX_H3_PROMPT_WRITER_REVISION,
+    note: "升级到 0.5.1（含 v0.5.0 Writer 节点、多标签历史/队列与主题重构）。/h3studio/* 路由与原生 abort 保留，七个受管理补丁文件对 0.5.1 回放与幂等静态通过，声明依赖未变；尚未实测本机模型推理。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-11-28",
     sourceUrl: "https://github.com/duckyshell/ComfyUI-MiniMaxH3-Prompt-Writer/tree/be692a495ac347634fef9334502477c93f2ba86e",
     note: "固定v0.4.9，保留/h3studio接口与原生abort取消。新增H3Image、Ollama上下文选择和Sequence诊断不自动接入应用；七个受管理文件适配回放、幂等和语法通过，声明依赖未变。尚未安装或验证本机模型推理。",
-    commit: MINIMAX_H3_PROMPT_WRITER_REVISION,
+    commit: "be692a495ac347634fef9334502477c93f2ba86e",
     checks: ["static"]
   }],
   runtimeRequirement: "上游 0.4.x 的 Direct GGUF 依赖由本应用统一安装；Gemma GGUF 需要当前 ComfyUI Python 中的 llama-cpp-python CUDA 后端。旧版 0.3.x 可通过应用修复流程回补输出预算与卸载兼容层。更新节点不会覆盖已通过自检的后端；请在设置 → 节点与依赖中安装或重装/修复，不要重复安装第二个版本。",
@@ -574,9 +642,15 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
     description: "提供 H3SLAAttention 兼容 schema；现用 Turbo-SLA 的原生稀疏节点由应用自动配置。"
   }],
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/6f143cb7b87cb3e93f4c6006134272cdbbdd5c4a",
+    commit: H3_SLA_ATTENTION_REVISION,
+    note: "固定源码 1.7.4。引入 spark engine、Heavy/Light/Off 参考保护档位（默认 Off）、tau 旋钮并修复 Light 档 aimdo 崩溃；H3SLAAttention 输入契约向后兼容，无新增声明依赖，应用现用 Turbo-SLA 仍走核心 BlockSparseAttention；仅静态核对。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-11-30",
     sourceUrl: "https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes/tree/f30339eb697c5d82ff227eac209bda0538122520",
-    commit: H3_SLA_ATTENTION_REVISION,
+    commit: "f30339eb697c5d82ff227eac209bda0538122520",
     note: "固定源码1.6.10。新增RefMod Master及参考模块处理，包内放大器更新低显存分块/face_pass/预览；SLA本体、根入口和声明依赖与1.6.8完全相同。实际核心隔离CPU注册19节点，旧节点及SLA schema完整保留。应用现用稀疏/独立MMH3放大路径不变；未安装或验证GPU生成。",
     checks: ["static"]
   }, {
@@ -704,6 +778,7 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   directoryName: "Comfyui-MMH3-UltimateUpscale",
   aliases: ["comfyui-mmh3-ultimateupscale", "Comfyui-MMH3-UltimateUpscale"],
   installRevision: H3_ULTIMATE_UPSCALE_REVISION,
+  compatibleInstalledRevisions: ["d91be5ac41797a3789b4765cdb6eb6d9129a4a4d"],
   license: "MIT",
   nodeTypes: [
     "MMH3UltimateUpscale",
@@ -713,12 +788,18 @@ const customNodeDefinitions: CatalogCustomNodeDefinition[] = [{
   ],
   bulkInstall: false,
   appInstallable: true,
-  runtimeRequirement: "1440p 路径固定使用 d91be5a 并应用程序管理的首块 source-anchor 与聚合进度补丁。安装后必须重启 ComfyUI 并通过 /object_info schema；模型权重许可证独立于节点源码。",
+  runtimeRequirement: "1440p 路径推荐 c10e114，并使用应用管理的首块 source-anchor 与聚合进度补丁。安装后重启 ComfyUI 验证在线节点接口。模型权重许可证独立于节点源码。",
   compatibilityEvidence: [{
+    verifiedAt: "2026-12-16",
+    sourceUrl: "https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale/tree/c10e114aedd74cde458adcca43ed53dd47f7bd69",
+    commit: H3_ULTIMATE_UPSCALE_REVISION,
+    note: "升级到源码 0.1.0（c10e114）：更新分块与 shot-cut 接缝豁免，现有工作流四节点输入键完整保留；应用首块 anchor 与聚合进度补丁已适配并静态通过，未实跑 GPU。",
+    checks: ["static"]
+  }, {
     verifiedAt: "2026-09-02",
     sourceUrl: "https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale/tree/d91be5ac41797a3789b4765cdb6eb6d9129a4a4d",
     note: "固定 commit 加应用补丁后完成第二次 RTX 4090 2592x1440、124 帧、20 steps 全流程：12 个空间 tile 的聚合进度单调可见，耗时 1274.815 秒，GPU 平均 94.62%、峰值 100%，VRAM 峰值约 22.67 GiB；GPU 视频/音频 VAE、MP4、JointAV 与同一 History 资产持久化通过。输出画面仍有异常，质量根因按用户要求留待后续排查，不影响本条运行与设置证据。",
-    commit: H3_ULTIMATE_UPSCALE_REVISION,
+    commit: "d91be5ac41797a3789b4765cdb6eb6d9129a4a4d",
     checks: ["static", "object-info", "minimal-run"]
   }],
   required: false

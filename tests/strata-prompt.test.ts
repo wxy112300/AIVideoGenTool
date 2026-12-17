@@ -717,6 +717,22 @@ describe("Strata Pack, image and output contracts", () => {
     expect(footParts[2]?.text).toContain("explicit increasing timestamps");
   });
 
+  it("keeps the original timepoint if an anatomy repair drops it", async () => {
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
+    const req: EnhanceRequest = {
+      prompt: "第2秒，她趴着回头。", modelId: "minimax_h3_fl2va", mode: "h3-vision",
+      h3PromptMode: "I2VA", h3PromptPreset: "detailed-cinematic", h3DurationSeconds: 6,
+      imagePaths: [await imageFixture(27)]
+    };
+    const output = (text: string) => "integrated_multimodal_description: [Shot 1] " + text +
+      "\noverall_soundscape: Room tone.\nnon_diegetic_music: N/A";
+    const chat = vi.fn().mockResolvedValueOnce(output("第2秒，她头部旋转180度。"))
+      .mockResolvedValueOnce(output("她轻轻回头。"));
+    const result = await enhancePromptWithStrata(req, settings, { chat }, new AbortController().signal, vi.fn());
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(result).toContain("第2秒");
+  });
+
   it("sanitizes mechanical surface slips locally in 0ms without triggering an extra LLM repair turn", async () => {
     const img = await imageFixture(23);
     const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };

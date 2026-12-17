@@ -15,6 +15,8 @@ export interface CatalogCustomNodeDefinition {
   installRevision?: string;
   /** Recommended pins guide installation without rejecting supported older runtimes. */
   installRevisionPolicy?: "required" | "recommended";
+  /** Previously shipped commits that can keep running while an update is offered. */
+  compatibleInstalledRevisions?: readonly string[];
   /** Code license recorded separately from any model/checkpoint license. */
   license?: string;
   /** Optional remote source used for a cached, non-blocking update check. */

@@ -936,18 +936,38 @@ export function patchMmh3UltimateUpscaleSource(source: string, t: Translate = de
                 )`,
     t(uiKeys.nodeAdapter.wholeSampler), t
   );
-  patched = replaceRequired(
-    patched,
-    `            # 3. pin frame-0 keyframe to the previous chunk's re-sampled frame
+  const v010Before = `            # 3. pin frame-0 keyframe to the previous chunk's re-sampled frame.
+            #    A seam on a detected SHOT CUT is exempt: the two sides are
+            #    different shots, so there is nothing to keep, and pinning the new
+            #    shot's first frame to the old shot's last one would drag the old
+            #    picture into the new one.
+            if i > 0 and acc_v is not None and k0 not in cut_seams:
+                cond_i = anchor_conditioning(cond_i, acc_v, f0, anchor_strength)`;
+  const v010After = `            # 3. pin frame-0 keyframe to the latent that owns this boundary.
+            # The first chunk uses its learned-upscaled source token; later chunks
+            # use the previous chunk's re-sampled boundary token unless on a shot cut.
+            if i == 0:
+                cond_i = anchor_conditioning(cond_i, chunk_v, f0, anchor_strength)
+            elif acc_v is not None and k0 not in cut_seams:
+                cond_i = anchor_conditioning(cond_i, acc_v, f0, anchor_strength)`;
+  const v005Before = `            # 3. pin frame-0 keyframe to the previous chunk's re-sampled frame
             if i > 0 and acc_v is not None:
-                cond_i = anchor_conditioning(cond_i, acc_v, f0, anchor_strength)`,
-    `            # 3. pin frame-0 keyframe to the latent that owns this boundary.
+                cond_i = anchor_conditioning(cond_i, acc_v, f0, anchor_strength)`;
+  const v005After = `            # 3. pin frame-0 keyframe to the latent that owns this boundary.
             # The first chunk uses its learned-upscaled source token; later chunks
             # use the previous chunk's re-sampled boundary token.
             anchor_video = acc_v if i > 0 and acc_v is not None else chunk_v
-            cond_i = anchor_conditioning(cond_i, anchor_video, f0, anchor_strength)`,
-    t(uiKeys.nodeAdapter.firstAnchor), t
-  );
+            cond_i = anchor_conditioning(cond_i, anchor_video, f0, anchor_strength)`;
+  if (!patched.includes(v010After) && !patched.includes(v005After)) {
+    patched = patched.includes(v010Before)
+      ? patched.replace(v010Before, v010After)
+      : replaceRequired(
+          patched,
+          v005Before,
+          v005After,
+          t(uiKeys.nodeAdapter.firstAnchor), t
+        );
+  }
   return patched;
 }
 
@@ -1895,12 +1915,6 @@ export async function prepareVideoHelperSuite(
     fs.writeFile(nodesPath, patched.nodesSource, "utf8"),
     fs.writeFile(loadVideoPath, patched.loadVideoSource, "utf8")
   ]);
-  await fs.rm(path.join(targetDirectory, ".git"), {
-    recursive: true,
-    force: true,
-    maxRetries: 5,
-    retryDelay: 200
-  });
   report(
     t(uiKeys.nodeAdapter.vhsPatched)
   );

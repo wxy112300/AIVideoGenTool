@@ -23,7 +23,7 @@ const zhCN: Record<string, CatalogLoraLocale> = {
       effects: "用于成人内容的写实音视频生成，无触发词。",
       stacking: "建议先用标准采样单独对照。上游报告可叠加 Turbo，本应用当前 Turbo 配方的组合效果待实测。",
       compatibility: "适用于普通 H3 FL2VA INT8 和 Ref2VA INT8（R2V），共用同一份权重。",
-      source: "Sentinel7 / h3 · 2834417/3446189"
+      source: "HearmemanAI / Hugging Face"
     },
     rules: {}
   },
@@ -148,12 +148,12 @@ const zhCN: Record<string, CatalogLoraLocale> = {
   },
   "minimax-h3-cinematic-realism": {
     guide: {
-      summary: "Cinematic Realism V2 强化电影光影和肤质。V2 无触发词。",
-      recommendedStrength: "默认 0.85，与发布者建议一致。",
-      effects: "改善景深、肢体稳定性和连续运镜。",
+      summary: "Cinematic Realism v1.0 强化电影光影、肤质和景深。v1.0 正式版无触发词。",
+      recommendedStrength: "默认 0.85，可用于剪枝与非剪枝基座。",
+      effects: "改善景深、肤质纹理、肢体稳定性和连续运镜。",
       stacking: "建议先单独使用并保留无 LoRA 同 Seed 基线；可与 Better Human Motion、Camera Motion 或 Realism People 试验叠加，但未完成真实 smoke，出现变形、过度调色或运动不稳时先降低强度。",
       compatibility: "沿用 FL2VA 视频工作流，包括对应量化和衍生模型。",
-      source: "TuTu_1018 / Civitai · V2"
+      source: "TuTu_1018 / Alex995647 Hugging Face mirror · v1.0"
     },
     rules: {
       incompatible: "{name} 不兼容当前基础模型或输入模式。",
@@ -257,22 +257,6 @@ const zhCN: Record<string, CatalogLoraLocale> = {
       orderSuggestion: "建议将 {current} 放在 {previous} 前面；性能 LoRA 通常先加载。"
     }
   },
-  "minimax-h3-after-midnight-ref2va-nsfw": {
-    guide: {
-      summary: "当前确认的 AfterMidnight v1.2 Ref2VA NSFW 内容 LoRA，仅用于 H3 多参考图路径。",
-      recommendedStrength: "默认 1.0；README 提供 sexytime 1.0 和 softer 0.8–1.0 两档，先固定 1.0 做基准。",
-      effects: "改变成人内容、身体细节和姿态响应；这是内容 LoRA，不会替代 Prompt，也不应移植到 FL2VA。",
-      stacking: "放在 Ref2V Turbo 后、Realism People 等人物 LoRA 后面；与 Turbo 组合时固定 Euler + Beta 并保留单 LoRA 对照。",
-      compatibility: "仅 MiniMax H3 Ref2VA 多参考图图生视频；不适用于 FL2VA 首帧、视频续写或 INT4/GGUF。",
-      source: "SexGod1979 / AfterMidnight-MiniMax-H3-NSFW v1.2"
-    },
-    rules: {
-      incompatible: "{name} 不兼容当前基础模型或输入模式。",
-      afterMidnightTurbo: "AfterMidnight 仅用于 Ref2VA；与 Ref2V Turbo 组合时必须使用 Euler + Beta，并检查音频与时序稳定性。",
-      afterMidnightSimpleConflict: "AfterMidnight 需要 Beta，{name} 固定 Simple。移除其中一个再生成。",
-      orderSuggestion: "建议将 {current} 放在 {previous} 前面；性能 LoRA 通常先加载。"
-    }
-  },
   "minimax-h3-realism-people": {
     guide: {
       summary: "人物/皮肤写实质量 LoRA，增强自然皮肤纹理、毛孔、透光感、近景面部、微表情和手部活动，缓解油光与塑料感。应用会自动把触发词 r34l1sm 放到执行 Prompt 开头。",
@@ -285,7 +269,6 @@ const zhCN: Record<string, CatalogLoraLocale> = {
     rules: {
       incompatible: "{name} 不兼容当前基础模型或输入模式。",
       realismTurbo: "Realism People 可与 Turbo 叠加，但低步数可能削弱人物细节；建议 Turbo 在前，并与标准 20 步做同 Seed 对照。",
-      realismAfterMidnight: "Realism People 与 AfterMidnight 都会改变人物和身体细节；组合属于未充分验证路径，建议分别降低强度并检查肤色、手部和动作。",
       realismCameraMotion: "Realism People + Camera Motion 可作为可选双 LoRA（0.85 + 0.80）；当前组合尚未完成真实 smoke，先用同 Prompt/Seed 对照，出现塑料感、过锐或运镜不稳时降低强度。",
       orderSuggestion: "建议将 {current} 放在 {previous} 前面；推荐顺序为性能 LoRA、人物/质量 LoRA、内容 LoRA。"
     }
@@ -358,7 +341,7 @@ const enUS: Record<string, CatalogLoraLocale> = {
       effects: "For realistic adult audiovisual generation. No trigger word is required.",
       stacking: "Start with a standard sampling baseline. Upstream reports Turbo stacking support; the app's current Turbo recipes still need testing with this weight.",
       compatibility: "Uses the same weight file on standard H3 FL2VA INT8 and Ref2VA INT8 (R2V).",
-      source: "Sentinel7 / h3 · 2834417/3446189"
+      source: "HearmemanAI / Hugging Face"
     },
     rules: {}
   },
@@ -483,12 +466,12 @@ const enUS: Record<string, CatalogLoraLocale> = {
   },
   "minimax-h3-cinematic-realism": {
     guide: {
-      summary: "Cinematic Realism V2 targets cinematic lighting and natural skin. It uses no trigger word.",
-      recommendedStrength: "Default 0.85, as recommended by the author.",
-      effects: "Targets depth of field, steadier body motion, and continuous camera movement.",
+      summary: "Cinematic Realism v1.0 targets cinematic lighting, skin texture, and depth of field. The v1.0 official release uses no trigger word.",
+      recommendedStrength: "Default 0.85; compatible with both pruned and unpruned bases.",
+      effects: "Targets depth of field, skin texture, steadier body motion, and continuous camera movement.",
       stacking: "Use it alone first with a no-LoRA same-Seed baseline. It can be tested with Better Human Motion, Camera Motion, or Realism People, but those stacks have not had a real smoke; lower strength if warping, over-grading, or unstable motion appears.",
       compatibility: "Uses the FL2VA video workflow on matching quantized and derived models.",
-      source: "TuTu_1018 / Civitai · V2"
+      source: "TuTu_1018 / Alex995647 Hugging Face mirror · v1.0"
     },
     rules: {
       incompatible: "{name} is incompatible with the current base model or input mode.",
@@ -592,22 +575,6 @@ const enUS: Record<string, CatalogLoraLocale> = {
       orderSuggestion: "Place {current} before {previous}; performance LoRAs usually load first."
     }
   },
-  "minimax-h3-after-midnight-ref2va-nsfw": {
-    guide: {
-      summary: "The currently confirmed AfterMidnight v1.2 Ref2VA NSFW content LoRA for the H3 multi-reference path.",
-      recommendedStrength: "Default 1.0; the README describes a sexytime 1.0 flavor and a softer 0.8–1.0 range. Keep 1.0 as the baseline.",
-      effects: "Changes adult-content, body-detail, and pose response; it is a content LoRA, does not replace the Prompt, and must not be moved to FL2VA.",
-      stacking: "Place it after Ref2V Turbo and people LoRAs; when combined with Turbo, keep Euler + Beta and retain a single-LoRA comparison.",
-      compatibility: "MiniMax H3 Ref2VA multi-reference image-to-video only; not for FL2VA first-frame, video extension, or INT4/GGUF.",
-      source: "SexGod1979 / AfterMidnight-MiniMax-H3-NSFW v1.2"
-    },
-    rules: {
-      incompatible: "{name} is incompatible with the current base model or input mode.",
-      afterMidnightTurbo: "AfterMidnight is Ref2VA-only; when combined with Ref2V Turbo, use Euler + Beta and inspect audio and temporal stability.",
-      afterMidnightSimpleConflict: "AfterMidnight requires Beta. {name} uses Simple. Remove one before generating.",
-      orderSuggestion: "Place {current} before {previous}; performance LoRAs usually load first."
-    }
-  },
   "minimax-h3-realism-people": {
     guide: {
       summary: "A skin/people-realism quality LoRA for natural skin texture, visible pores, translucency, close-up faces, micro-expressions, hands, film lighting, and restrained documentary camera feel. It reduces oily or plastic-looking skin; the app automatically prefixes the execution Prompt with r34l1sm.",
@@ -620,7 +587,6 @@ const enUS: Record<string, CatalogLoraLocale> = {
     rules: {
       incompatible: "{name} is incompatible with the current base model or input mode.",
       realismTurbo: "Realism People can stack with Turbo, but low-step sampling may reduce people detail; place Turbo first and compare against standard 20-step sampling with the same Seed.",
-      realismAfterMidnight: "Realism People and AfterMidnight both alter people and body detail. This stack is not fully validated; lower both strengths and inspect skin tone, hands, and motion.",
       realismCameraMotion: "Realism People + Camera Motion is an optional dual stack (0.85 + 0.80). The combination has not had a real smoke yet; compare the same Prompt/Seed first and lower strength if skin looks plastic/over-sharp or camera motion becomes unstable.",
       orderSuggestion: "Place {current} before {previous}; the recommended order is performance, people/quality, then content LoRAs."
     }
@@ -690,7 +656,6 @@ const genericRules: Record<UiLocale, Record<string, string>> = {
     incompatible: "{name} 不兼容当前基础模型或输入模式。",
     retired: "{name} 已停止用于新任务；请改用当前受支持的替代 LoRA。",
     turboVariant: "不同 Turbo 变体不可同时使用；请只保留一个 Turbo LoRA。",
-    realismSliderVersions: "图生视频或参考脸需要去油光时，保留 Realism Slider V2，移除 V1。",
     overlappingAdultMotion: "两款 LoRA 都会改变人物动作。出现动作抽动或姿势漂移时，移除其中一款。",
     orderSuggestion: "建议将 {current} 放在 {previous} 前面；性能 LoRA 通常先加载，内容、人物和风格 LoRA 后加载。"
   },
@@ -698,7 +663,6 @@ const genericRules: Record<UiLocale, Record<string, string>> = {
     incompatible: "{name} 不相容目前的基礎模型或輸入模式。",
     retired: "{name} 已停止用於新任務；請改用目前受支援的替代 LoRA。",
     turboVariant: "不同 Turbo 變體不可同時使用；請只保留一個 Turbo LoRA。",
-    realismSliderVersions: "圖生影片或參考臉部需要去油光時，保留 Realism Slider V2，移除 V1。",
     overlappingAdultMotion: "兩款 LoRA 都會改變人物動作。出現動作抽動或姿勢漂移時，移除其中一款。",
     orderSuggestion: "建議將 {current} 放在 {previous} 前面；效能 LoRA 通常先載入，內容、人物和風格 LoRA 後載入。"
   },
@@ -706,7 +670,6 @@ const genericRules: Record<UiLocale, Record<string, string>> = {
     incompatible: "{name} is incompatible with the current base model or input mode.",
     retired: "{name} is retired for new tasks; choose a currently supported replacement LoRA.",
     turboVariant: "Different Turbo variants cannot be used together; keep only one Turbo LoRA.",
-    realismSliderVersions: "To reduce shiny skin in image-to-video or on reference faces, keep Realism Slider V2 and remove V1.",
     overlappingAdultMotion: "Both LoRAs alter character motion. Remove one if motion jitters or poses drift.",
     orderSuggestion: "Place {current} before {previous}; performance LoRAs usually load before content, character, and style LoRAs."
   }
@@ -717,15 +680,10 @@ function communityGuide(summary: string, recommendedStrength: string, effects: s
 }
 
 const communityLocales: Record<string, Record<UiLocale, CatalogLoraLocale>> = {
-  "minimax-h3-mmh3-realism-slider-v2": {
-    "zh-CN": communityGuide("Realism Slider V2 · Base H3", "0.75", "降低油光，保留皮肤纹理。图生视频优先试此版。", "常规 FL2VA / Ref2VA。", "voidhunter77 / Civitai"),
-    "zh-TW": communityGuide("Realism Slider V2 · Base H3", "0.75", "降低油光，保留皮膚紋理。圖生影片優先試此版。", "一般 FL2VA / Ref2VA。", "voidhunter77 / Civitai"),
-    "en-US": communityGuide("Realism Slider V2 · Base H3", "0.75", "Reduces shine and preserves skin texture. Try this version first for I2V.", "Standard FL2VA / Ref2VA.", "voidhunter77 / Civitai")
-  },
   "minimax-h3-mmh3-realism-slider-v1": {
-    "zh-CN": communityGuide("Realism Slider V1", "1.0", "轻量原版，保留毛孔和雀斑。", "常规 FL2VA / Ref2VA。", "alcaitiff / Civitai"),
-    "zh-TW": communityGuide("Realism Slider V1", "1.0", "輕量原版，保留毛孔和雀斑。", "一般 FL2VA / Ref2VA。", "alcaitiff / Civitai"),
-    "en-US": communityGuide("Realism Slider V1", "1.0", "Lightweight original for retaining pores and freckles.", "Standard FL2VA / Ref2VA.", "alcaitiff / Civitai")
+    "zh-CN": communityGuide("Realism Slider V1", "1.0", "轻量原版，柔化油光并保留毛孔和雀斑。", "常规 FL2VA / Ref2VA。", "alcaitiff / Kendrick222 Hugging Face mirror"),
+    "zh-TW": communityGuide("Realism Slider V1", "1.0", "輕量原版，柔化油光並保留毛孔和雀斑。", "一般 FL2VA / Ref2VA。", "alcaitiff / Kendrick222 Hugging Face mirror"),
+    "en-US": communityGuide("Realism Slider V1", "1.0", "Lightweight original for softening shine while retaining pores and freckles.", "Standard FL2VA / Ref2VA.", "alcaitiff / Kendrick222 Hugging Face mirror")
   },
   "minimax-h3-natural-face-speech-v2": {
     "zh-CN": communityGuide("Natural Face & Speech V2 · H3", "0.7", "改善说话时的嘴形与面部动作。", "FL2VA 文生／图生视频；作者测试了英语短句。", "AdaptiveVision / Hugging Face"),
@@ -738,54 +696,44 @@ const communityLocales: Record<string, Record<UiLocale, CatalogLoraLocale>> = {
     "en-US": communityGuide("Detail Slider V1", "0.5", "Positive values add detail and negative values soften it. Range: −2 to +2.", "FL2VA / Ref2VA.", "alcaitiff / Kutches mirror")
   },
   "minimax-h3-mystic-xxx-v5-fl2va": {
-    "zh-CN": communityGuide("Mystic XXX v5 · FL2VA", "0.8", "成人向音视频 LoRA。", "FL2VA 专用。", "alcaitiff / Civitai"),
-    "zh-TW": communityGuide("Mystic XXX v5 · FL2VA", "0.8", "成人向影音 LoRA。", "FL2VA 專用。", "alcaitiff / Civitai"),
-    "en-US": communityGuide("Mystic XXX v5 · FL2VA", "0.8", "Adult audiovisual LoRA.", "FL2VA weights.", "alcaitiff / Civitai")
+    "zh-CN": communityGuide("Mystic XXX v5 · FL2VA", "0.8", "成人向音视频 LoRA。", "FL2VA 专用。", "alcaitiff / p3cyc Hugging Face mirror"),
+    "zh-TW": communityGuide("Mystic XXX v5 · FL2VA", "0.8", "成人向影音 LoRA。", "FL2VA 專用。", "alcaitiff / p3cyc Hugging Face mirror"),
+    "en-US": communityGuide("Mystic XXX v5 · FL2VA", "0.8", "Adult audiovisual LoRA.", "FL2VA weights.", "alcaitiff / p3cyc Hugging Face mirror")
   },
   "minimax-h3-mystic-xxx-v5-ref2va": {
-    "zh-CN": communityGuide("Mystic XXX v5 · Ref2VA", "0.8", "成人向参考生成 LoRA。", "Ref2VA 专用。", "alcaitiff / Civitai"),
-    "zh-TW": communityGuide("Mystic XXX v5 · Ref2VA", "0.8", "成人向參考生成 LoRA。", "Ref2VA 專用。", "alcaitiff / Civitai"),
-    "en-US": communityGuide("Mystic XXX v5 · Ref2VA", "0.8", "Adult reference-generation LoRA.", "Ref2VA weights.", "alcaitiff / Civitai")
+    "zh-CN": communityGuide("Mystic XXX v5 · Ref2VA", "0.8", "成人向参考生成 LoRA。", "Ref2VA 专用。", "alcaitiff / p3cyc Hugging Face mirror"),
+    "zh-TW": communityGuide("Mystic XXX v5 · Ref2VA", "0.8", "成人向參考生成 LoRA。", "Ref2VA 專用。", "alcaitiff / p3cyc Hugging Face mirror"),
+    "en-US": communityGuide("Mystic XXX v5 · Ref2VA", "0.8", "Adult reference-generation LoRA.", "Ref2VA weights.", "alcaitiff / p3cyc Hugging Face mirror")
   },
   "minimax-h3-ref2v-turbo-8step-v1.1": {
-    "zh-CN": communityGuide("LightX2V Ref2V Turbo 8-Step v1.1", "1.0", "八步 Euler / Simple，音画 shift 6/3。", "用于普通 Ref2VA INT8／INT4。", "LightX2V / Hugging Face", "AfterMidnight 需要 Beta。使用 AfterMidnight 时移除此项。"),
-    "zh-TW": communityGuide("LightX2V Ref2V Turbo 8-Step v1.1", "1.0", "八步 Euler / Simple，影音 shift 6/3。", "用於一般 Ref2VA INT8／INT4。", "LightX2V / Hugging Face", "AfterMidnight 需要 Beta。使用 AfterMidnight 時移除此項。"),
-    "en-US": communityGuide("LightX2V Ref2V Turbo 8-Step v1.1", "1.0", "Eight steps with Euler / Simple and video/audio shifts of 6/3.", "Standard Ref2VA INT8 / INT4.", "LightX2V / Hugging Face", "AfterMidnight needs Beta. Remove this adapter when using AfterMidnight.")
+    "zh-CN": communityGuide("LightX2V Ref2V Turbo 8-Step v1.1", "1.0", "八步 Euler / Simple，音画 shift 6/3。", "用于普通 Ref2VA INT8／INT4。", "LightX2V / Hugging Face"),
+    "zh-TW": communityGuide("LightX2V Ref2V Turbo 8-Step v1.1", "1.0", "八步 Euler / Simple，影音 shift 6/3。", "用於一般 Ref2VA INT8／INT4。", "LightX2V / Hugging Face"),
+    "en-US": communityGuide("LightX2V Ref2V Turbo 8-Step v1.1", "1.0", "Eight steps with Euler / Simple and video/audio shifts of 6/3.", "Standard Ref2VA INT8 / INT4.", "LightX2V / Hugging Face")
   },
   "minimax-h3-vbvr-pro-v2": {
-    "zh-CN": communityGuide("H3 VBVR Pro V2 视觉推理 LoRA", "1.0", "强化空间与物理交互推理，减少穿模、物体复制与瞬移。无需触发词。", "常规 FL2VA / Ref2VA。", "MisticRain69 / Civitai"),
-    "zh-TW": communityGuide("H3 VBVR Pro V2 視覺推理 LoRA", "1.0", "強化空間與物理互動推理，減少穿模、物體複製與瞬移。無需觸發詞。", "一般 FL2VA / Ref2VA。", "MisticRain69 / Civitai"),
-    "en-US": communityGuide("H3 VBVR Pro V2 visual reasoning LoRA", "1.0", "Improves spatial and physical reasoning to reduce clipping, duplication, and teleporting. No trigger word.", "Standard FL2VA / Ref2VA.", "MisticRain69 / Civitai")
+    "zh-CN": communityGuide("H3 VBVR Pro V2 视觉推理 LoRA", "1.0", "强化空间与物理交互推理，减少穿模、物体复制与瞬移。无需触发词。", "常规 FL2VA / Ref2VA。", "MisticRain69 / p3cyc Hugging Face mirror"),
+    "zh-TW": communityGuide("H3 VBVR Pro V2 視覺推理 LoRA", "1.0", "強化空間與物理互動推理，減少穿模、物體複製與瞬移。無需觸發詞。", "一般 FL2VA / Ref2VA。", "MisticRain69 / p3cyc Hugging Face mirror"),
+    "en-US": communityGuide("H3 VBVR Pro V2 visual reasoning LoRA", "1.0", "Improves spatial and physical reasoning to reduce clipping, duplication, and teleporting. No trigger word.", "Standard FL2VA / Ref2VA.", "MisticRain69 / p3cyc Hugging Face mirror")
   },
   "minimax-h3-speed-slider-v1": {
-    "zh-CN": communityGuide("H3 Motion Speed Slider v1.1 速度滑块", "1.0（范围 −8 至 +8）", "正值加快运动速度，负值放慢动作节奏。无需触发词。", "常规 FL2VA / Ref2VA。", "FrogOnStilts / Civitai"),
-    "zh-TW": communityGuide("H3 Motion Speed Slider v1.1 速度滑塊", "1.0（範圍 −8 至 +8）", "正值加快運動速度，負值放慢動作節奏。無需觸發詞。", "一般 FL2VA / Ref2VA。", "FrogOnStilts / Civitai"),
-    "en-US": communityGuide("H3 Motion Speed Slider v1.1", "1.0 (range −8 to +8)", "Positive values speed up motion and negative values slow it down. No trigger word.", "Standard FL2VA / Ref2VA.", "FrogOnStilts / Civitai")
+    "zh-CN": communityGuide("H3 Motion Speed Slider v1.1 速度滑块", "1.0（范围 −8 至 +8）", "正值加快运动速度，负值放慢动作节奏。无需触发词。", "常规 FL2VA / Ref2VA。", "FrogOnStilts / RunningHubAI Hugging Face mirror"),
+    "zh-TW": communityGuide("H3 Motion Speed Slider v1.1 速度滑塊", "1.0（範圍 −8 至 +8）", "正值加快運動速度，負值放慢動作節奏。無需觸發詞。", "一般 FL2VA / Ref2VA。", "FrogOnStilts / RunningHubAI Hugging Face mirror"),
+    "en-US": communityGuide("H3 Motion Speed Slider v1.1", "1.0 (range −8 to +8)", "Positive values speed up motion and negative values slow it down. No trigger word.", "Standard FL2VA / Ref2VA.", "FrogOnStilts / RunningHubAI Hugging Face mirror")
   },
   "minimax-h3-mpov-v1": {
-    "zh-CN": communityGuide("MMH3 First-Person POV (MPOV) 第一人称视角 LoRA", "0.8", "增强第一人称 POV 镜头与主观视角连贯性；自动注入触发词 mpov, first-person perspective pov video。", "常规 FL2VA / Ref2VA。", "rmanb2 / Civitai"),
-    "zh-TW": communityGuide("MMH3 First-Person POV (MPOV) 第一人稱視角 LoRA", "0.8", "增強第一人稱 POV 鏡頭與主觀視角連貫性；自動注入觸發詞 mpov, first-person perspective pov video。", "一般 FL2VA / Ref2VA。", "rmanb2 / Civitai"),
-    "en-US": communityGuide("MMH3 First-Person POV (MPOV)", "0.8", "Strengthens first-person POV framing and subjective camera continuity; automatically injects mpov, first-person perspective pov video.", "Standard FL2VA / Ref2VA.", "rmanb2 / Civitai")
+    "zh-CN": communityGuide("MMH3 First-Person POV (MPOV) 第一人称视角 LoRA", "0.8", "增强第一人称 POV 镜头与主观视角连贯性；自动注入触发词 mpov, first-person perspective pov video。", "常规 FL2VA / Ref2VA。", "rmanb2 / animemakerai Hugging Face mirror"),
+    "zh-TW": communityGuide("MMH3 First-Person POV (MPOV) 第一人稱視角 LoRA", "0.8", "增強第一人稱 POV 鏡頭與主觀視角連貫性；自動注入觸發詞 mpov, first-person perspective pov video。", "一般 FL2VA / Ref2VA。", "rmanb2 / animemakerai Hugging Face mirror"),
+    "en-US": communityGuide("MMH3 First-Person POV (MPOV)", "0.8", "Strengthens first-person POV framing and subjective camera continuity; automatically injects mpov, first-person perspective pov video.", "Standard FL2VA / Ref2VA.", "rmanb2 / animemakerai Hugging Face mirror")
   },
   "minimax-h3-kissing-together-v1": {
-    "zh-CN": communityGuide("Kissing Together v1 接吻专用 LoRA", "0.8", "优化双人贴近接吻的面部与嘴部过渡；自动注入触发词 kiss_tg。", "常规 FL2VA / Ref2VA。", "Ai_Art_Vision / Civitai"),
-    "zh-TW": communityGuide("Kissing Together v1 接吻專用 LoRA", "0.8", "最佳化雙人貼近接吻的臉部與嘴部過渡；自動注入觸發詞 kiss_tg。", "一般 FL2VA / Ref2VA。", "Ai_Art_Vision / Civitai"),
-    "en-US": communityGuide("Kissing Together v1 · H3", "0.8", "Improves close-contact kissing facial and lip transitions; automatically injects kiss_tg.", "Standard FL2VA / Ref2VA.", "Ai_Art_Vision / Civitai")
+    "zh-CN": communityGuide("Kissing Together v1 接吻专用 LoRA", "0.8", "优化双人贴近接吻的面部与嘴部过渡；自动注入触发词 kiss_tg。", "常规 FL2VA / Ref2VA。", "Ai_Art_Vision / RunningHubAI Hugging Face mirror"),
+    "zh-TW": communityGuide("Kissing Together v1 接吻專用 LoRA", "0.8", "最佳化雙人貼近接吻的臉部與嘴部過渡；自動注入觸發詞 kiss_tg。", "一般 FL2VA / Ref2VA。", "Ai_Art_Vision / RunningHubAI Hugging Face mirror"),
+    "en-US": communityGuide("Kissing Together v1 · H3", "0.8", "Improves close-contact kissing facial and lip transitions; automatically injects kiss_tg.", "Standard FL2VA / Ref2VA.", "Ai_Art_Vision / RunningHubAI Hugging Face mirror")
   },
   "minimax-h3-unlocked-v3": {
-    "zh-CN": communityGuide("MiniMax H3 NSFW Unlocked V3", "0.8", "V3 采用更高分辨率的视频训练，无需触发词。", "FL2VA / Ref2VA。", "The_Midnight_Lab / Civitai"),
-    "zh-TW": communityGuide("MiniMax H3 NSFW Unlocked V3", "0.8", "V3 採用更高解析度的影片訓練，無需觸發詞。", "FL2VA / Ref2VA。", "The_Midnight_Lab / Civitai"),
-    "en-US": communityGuide("MiniMax H3 NSFW Unlocked V3", "0.8", "V3 was trained on higher-resolution video. No trigger word.", "FL2VA / Ref2VA.", "The_Midnight_Lab / Civitai")
-  },
-  "minimax-h3-hmnsfw-aio-v25": {
-    "zh-CN": communityGuide("HMNSFW AIO v2.5 轻量成人综合 LoRA", "0.8（作者建议 0.5–0.9）", "自动添加 hmmotion。作者推荐用完整句子描述动作，少用标签。", "作者推荐图生视频。", "HearmemanAI / Hugging Face"),
-    "zh-TW": communityGuide("HMNSFW AIO v2.5 輕量成人綜合 LoRA", "0.8（作者建議 0.5–0.9）", "自動加入 hmmotion。作者建議用完整句子描述動作，少用標籤。", "作者推薦圖生影片。", "HearmemanAI / Hugging Face"),
-    "en-US": communityGuide("HMNSFW AIO v2.5 lightweight adult LoRA", "0.8 (author range 0.5–0.9)", "Adds hmmotion automatically. The author recommends describing the motion in full sentences.", "The author recommends image-to-video.", "HearmemanAI / Hugging Face")
-  },
-  "minimax-h3-hmbreasts-v2": {
-    "zh-CN": communityGuide("HMBreasts v2 · H3 胸部形态 LoRA", "0.8", "按作者的 V2 示例，在自然句中用 tits 描述大小和形状。", "FL2VA / Ref2VA。", "HearmemanAI / Hugging Face"),
-    "zh-TW": communityGuide("HMBreasts v2 · H3 胸部形態 LoRA", "0.8", "依作者的 V2 範例，在自然句中用 tits 描述大小和形狀。", "FL2VA / Ref2VA。", "HearmemanAI / Hugging Face"),
-    "en-US": communityGuide("HMBreasts v2 · H3 chest shape LoRA", "0.8", "In V2, describe size and shape in plain prose using tits, as in the author's examples.", "FL2VA / Ref2VA.", "HearmemanAI / Hugging Face")
+    "zh-CN": communityGuide("MiniMax H3 NSFW Unlocked V3", "0.8", "V3 采用更高分辨率的视频训练，无需触发词。", "FL2VA / Ref2VA。", "The_Midnight_Lab / TechScribe42 Hugging Face mirror"),
+    "zh-TW": communityGuide("MiniMax H3 NSFW Unlocked V3", "0.8", "V3 採用更高解析度的影片訓練，無需觸發詞。", "FL2VA / Ref2VA。", "The_Midnight_Lab / TechScribe42 Hugging Face mirror"),
+    "en-US": communityGuide("MiniMax H3 NSFW Unlocked V3", "0.8", "V3 was trained on higher-resolution video. No trigger word.", "FL2VA / Ref2VA.", "The_Midnight_Lab / TechScribe42 Hugging Face mirror")
   },
 };
 

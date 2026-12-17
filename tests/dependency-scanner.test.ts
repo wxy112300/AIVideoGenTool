@@ -6,7 +6,7 @@ import {
   readLocalNodeVersion,
   scanCustomNodes
 } from "../electron/services/dependency-scanner";
-import { customNodeDefinition, H3_AV_SERIALIZER_REVISION } from "../src/core/catalog/dependencies/nodes.js";
+import { COMFYUI_GGUF_REVISION, customNodeDefinition, H3_AV_SERIALIZER_REVISION } from "../src/core/catalog/dependencies/nodes.js";
 import { createDefaultState } from "../src/core/defaults";
 import { prepareH3Gguf } from "../src/infrastructure/dependency-node-adapters";
 
@@ -117,7 +117,7 @@ describe("dependency scanner", () => {
     await fs.mkdir(path.join(directory, ".git", "objects"));
     await fs.mkdir(path.join(directory, ".git", "refs"));
     await fs.writeFile(path.join(directory, "pyproject.toml"), '[project]\nversion = "2.0.0"\n');
-    const pin = "373048b8403a7820620065210a691263d4da0a61";
+    const pin = COMFYUI_GGUF_REVISION;
     await fs.writeFile(path.join(directory, ".git", "HEAD"), `${pin}\n`);
     const settings = { ...createDefaultState().settings, comfyUrl: "http://127.0.0.1:1" };
     const scan = async () => (await scanCustomNodes(root, settings))
@@ -132,6 +132,10 @@ describe("dependency scanner", () => {
     expect((await scan()).loadError).toContain("来源未确认");
     await fs.writeFile(config, '[remote "origin"]\n url = https://github.com/leejet/ComfyUI-GGUF.git\n');
     expect(await scan()).toMatchObject({ loaded: true, updateAvailable: false, detectedRevision: pin });
+    await fs.writeFile(path.join(directory, ".git", "HEAD"), "373048b8403a7820620065210a691263d4da0a61\n");
+    expect(await scan()).toMatchObject({
+      loaded: true, updateAvailable: true, compatibilityState: "warning", loadError: ""
+    });
     await fs.writeFile(path.join(directory, ".git", "HEAD"), `${"a".repeat(40)}\n`);
     expect(await scan()).toMatchObject({ loaded: false, updateAvailable: true,
       loadError: expect.stringContaining("revision 不匹配") });
@@ -200,11 +204,11 @@ describe("dependency scanner", () => {
       loaded: true,
       loadError: "",
       updateAvailable: true,
-      updateNotice: expect.stringContaining("推荐 v0.4.9"),
+      updateNotice: expect.stringContaining("推荐 v0.5.1"),
       compatibilityState: "warning",
       runtimeNotice: expect.stringContaining("发现 1 个模型")
     });
-    expect(writer?.compatibilityNotice).toContain("推荐 v0.4.9");
+    expect(writer?.compatibilityNotice).toContain("推荐 v0.5.1");
   });
 
   it("uses Prompt Writer runtime endpoints when object_info is temporarily unavailable", async () => {
@@ -631,7 +635,8 @@ describe("dependency scanner", () => {
   });
 
   it.each([
-    { id: "frame-interpolation", directory: "ComfyUI-Frame-Interpolation", version: "1.0.11", latest: "1.0.12", actionable: false },
+    { id: "flashvsr", directory: "ComfyUI-FlashVSR", version: "1.1.1", latest: "1.1.2", actionable: false },
+    { id: "frame-interpolation", directory: "ComfyUI-Frame-Interpolation", version: "1.0.11", latest: "1.0.12", actionable: true },
     { id: "comfyui-multimodal-prompt-nodes", directory: "ComfyUI-MultiModal-Prompt-Nodes", version: "1.0.16", latest: "1.0.17", actionable: true }
   ])("updates $id only when there is a catalog recommendation", async ({ id, directory, version, latest, actionable }) => {
     const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), "aivideo-generic-node-release-"));
@@ -812,5 +817,42 @@ describe("dependency scanner", () => {
       compatibilityState: "error",
       loadError: expect.stringContaining("revision 不匹配")
     });
+  });
+
+  it.each([
+    { id: "frame-interpolation", directory: "ComfyUI-Frame-Interpolation", version: "1.0.11", head: "26545cc2dd95bc3d27f056016300673bdeee78f5" },
+    { id: "kjnodes", directory: "comfyui-kjnodes", version: "1.5.6", head: "3775437db9f8ab0cca54d1afc79d589a9a27feb7" },
+    { id: "tessera", directory: "ComfyUI-Tessera", version: "1.0.0", head: "930c882a17fb9a494308ac0f19ed3a73fa9a4ce0" },
+    { id: "inpaint-nodes", directory: "comfyui-inpaint-nodes", version: "1.4.4", head: "5b7681746fe19e563113d27366ba85236bc1ba5b" },
+    { id: "ltx-video", directory: "ComfyUI-LTXVideo", version: "1.0.0", head: "ac4d99839020b983e956a8ab67ec38aec1b6e65a" },
+    { id: "minimax-h3-prompt-writer", directory: "ComfyUI-MiniMaxH3-Prompt-Writer", version: "0.4.9", head: "be692a495ac347634fef9334502477c93f2ba86e" },
+    { id: "plaguekind-h3-sla", directory: "ComfyUI-PlagueKind-Nodes", version: "1.6.10", head: "f30339eb697c5d82ff227eac209bda0538122520" },
+    { id: "comfyui-gguf", directory: "ComfyUI-GGUF", version: "2.0.0", head: "373048b8403a7820620065210a691263d4da0a61" },
+    { id: "mmh3-ultimate-upscale", directory: "Comfyui-MMH3-UltimateUpscale", version: "0.0.5", head: "d91be5ac41797a3789b4765cdb6eb6d9129a4a4d" }
+  ])("marks outdated $id checkout ($head) as updateAvailable", async ({ id, directory, version, head }) => {
+    const comfyRoot = await fs.mkdtemp(path.join(os.tmpdir(), `aivideo-outdated-${id}-`));
+    temporaryDirectories.push(comfyRoot);
+    const nodeDirectory = path.join(comfyRoot, "custom_nodes", directory);
+    await fs.mkdir(path.join(nodeDirectory, ".git", "objects"), { recursive: true });
+    await fs.mkdir(path.join(nodeDirectory, ".git", "refs"));
+    await fs.writeFile(path.join(nodeDirectory, ".git", "HEAD"), `${head}\n`, "utf8");
+    await fs.writeFile(path.join(nodeDirectory, "pyproject.toml"), `[project]\nversion = "${version}"\n`, "utf8");
+    if (id === "comfyui-gguf") {
+      await fs.writeFile(path.join(nodeDirectory, ".git", "config"), '[remote "origin"]\n\turl = https://github.com/leejet/ComfyUI-GGUF.git\n', "utf8");
+    }
+
+    const statuses = await scanCustomNodes(comfyRoot, {
+      ...createDefaultState().settings,
+      comfyUrl: "http://127.0.0.1:1"
+    });
+    const node = statuses.find((status) => status.id === id);
+
+    expect(node).toMatchObject({
+      installed: true,
+      updateAvailable: true
+    });
+    if (id === "comfyui-gguf" || id === "mmh3-ultimate-upscale") {
+      expect(node).toMatchObject({ loaded: true, compatibilityState: "warning", loadError: "" });
+    }
   });
 });

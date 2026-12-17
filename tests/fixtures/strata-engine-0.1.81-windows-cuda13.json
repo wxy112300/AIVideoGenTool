@@ -1,0 +1,63 @@
+{
+ "schema_version": 2,
+ "id": "strata-engine",
+ "name": "strata-engine",
+ "version": "0.1.81",
+ "platform": "windows-x86_64",
+ "backend": "cuda",
+ "archs": [
+  "sm_75",
+  "sm_86",
+  "sm_89",
+  "sm_120",
+  "compute_120"
+ ],
+ "min_driver": {
+  "nvidia": "580.65"
+ },
+ "build_id": "fb649f5f43bb+cuda13.0",
+ "entrypoint": "strata.exe",
+ "files": [
+  {
+   "path": "strata.exe",
+   "sha256": "8f90ea2af9a4a3f5216d23c0300d805b9c0a6a02e9616be0192c79d95cc3bca5",
+   "bytes": 253773312
+  },
+  {
+   "path": "BUILD.json",
+   "sha256": "827f7486ae54a008ea8fbb86d279d4893371e4d02fe89c344d174d1fbdeafd04",
+   "bytes": 262
+  },
+  {
+   "path": "strata-vision.exe",
+   "sha256": "f9c92297339c6d4fd33a7bf6cefdea42a25c639e7e3b5986221201a2fb6c2473",
+   "bytes": 1271808
+  },
+  {
+   "path": "cublas64_13.dll",
+   "sha256": "b5846446f2a151ca24b74b8113d4ca32c52105ad89d4c2f1bc56a4ccffa9ea61",
+   "bytes": 51776624
+  },
+  {
+   "path": "cublasLt64_13.dll",
+   "sha256": "680561bdc5d8a8c921e9ae974e6b60a6608c9d9fca8c0fd125e9da08c5c33ff1",
+   "bytes": 478140016
+  },
+  {
+   "path": "licenses/nvidia-cuda-runtime.txt",
+   "sha256": "119821dbcfec261b8874373d9110615e93c0409aab5526fecdda0b0078289d9e",
+   "bytes": 137241
+  },
+  {
+   "path": "licenses/strata-static-components.txt",
+   "sha256": "f97bbda06aaa8aac6160b93afbbf02f92b7982e02f837d5dcea71d8481e88107",
+   "bytes": 4867
+  }
+ ],
+ "signature": {
+  "alg": "ed25519",
+  "key_id": "5d1bc23abbeffd0d",
+  "value": "7B5wS3j0I2dWfBmOiY5zPhaL1tPoD5Xq7gN810ayOyQKoydg71tAxBSl5nLyGBzQUN+gSdVuxql0ah0UWGozBQ=="
+ },
+ "variant": "cuda13"
+}

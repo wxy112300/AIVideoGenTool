@@ -24,6 +24,7 @@ import {
   konohamaruVideo2dlssnrSource,
   patchKonohamaruNeuralUpstreamSource,
   patchDlss5DepthAnythingSource,
+  patchLtxAudioVaeCompatibility,
   patchMmh3UltimateUpscaleSource,
   patchMultimodalPromptContextSize,
   patchMultimodalPromptProjectorDiscovery,
@@ -161,6 +162,7 @@ export const h3PromptWriterPatchFiles = [
 ] as const;
 const multimodalPromptPatchFiles = ["vision_llm_node.py", "local_gguf_utils.py"] as const;
 const qwenVlPatchFiles = ["nodes.py"] as const;
+const ltxVideoPatchFiles = ["low_vram_loaders.py"] as const;
 const mmh3PatchFiles = ["nodes/nodes.py"] as const;
 
 function normalizeGitSource(source: string): string {
@@ -205,6 +207,8 @@ async function nodeHasOnlyAppPatch(
       ? multimodalPromptPatchFiles
       : nodeId === "comfyui-qwenvl-lora"
       ? qwenVlPatchFiles
+      : nodeId === "ltx-video"
+        ? ltxVideoPatchFiles
       : nodeId === "mmh3-ultimate-upscale"
         ? mmh3PatchFiles
       : nodeId === DLSS5_NODE_ID
@@ -262,6 +266,8 @@ async function nodeHasOnlyAppPatch(
               )
           : nodeId === "comfyui-qwenvl-lora"
             ? patchQwenVlComfyDesktopLogging(baseline)
+          : nodeId === "ltx-video"
+            ? patchLtxAudioVaeCompatibility(baseline)
           : nodeId === "mmh3-ultimate-upscale"
               ? patchMmh3UltimateUpscaleSource(baseline)
           : nodeId === AETHERSCALE_NODE_ID
@@ -666,6 +672,7 @@ async function installCustomNodePackageUnlocked(
               "comfyui-gguf-h3",
               "comfyui-multimodal-prompt-nodes",
               "comfyui-qwenvl-lora",
+              "ltx-video",
               "mmh3-ultimate-upscale",
               DLSS5_NODE_ID,
               AETHERSCALE_NODE_ID,

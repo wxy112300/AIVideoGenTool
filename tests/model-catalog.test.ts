@@ -105,7 +105,6 @@ describe("model catalog", () => {
       "minimax-h3-lightx2v-turbo-8step-v1",
       "minimax-h3-ref2v-turbo-8step-v1.1",
       "minimax-h3-ref2v-turbo-4step-v01",
-      "minimax-h3-mmh3-realism-slider-v2",
       "minimax-h3-mmh3-realism-slider-v1",
       "minimax-h3-360-orbit",
       "minimax-h3-cinematic-realism",
@@ -115,7 +114,6 @@ describe("model catalog", () => {
       "minimax-h3-equi360",
       "minimax-h3-hmnsfw-extreme-realism-v3",
       "minimax-h3-vr180-sbs",
-      "minimax-h3-after-midnight-ref2va-nsfw",
       "minimax-h3-facial-realism-closeup",
       "minimax-h3-realism-people",
       "minimax-h3-natural-face-speech-v2",
@@ -126,10 +124,13 @@ describe("model catalog", () => {
       "minimax-h3-speed-slider-v1",
       "minimax-h3-mpov-v1",
       "minimax-h3-kissing-together-v1",
-      "minimax-h3-unlocked-v3",
-      "minimax-h3-hmnsfw-aio-v25",
-      "minimax-h3-hmbreasts-v2"
+      "minimax-h3-unlocked-v3"
     ]);
+    for (const lora of modelCatalog.list("lora")) {
+      for (const component of lora.definition.scan?.components ?? []) {
+        expect(new URL(component.installGuide.downloadUrl).hostname).toBe("huggingface.co");
+      }
+    }
     expect(modelCatalog.get("lama-inpaint")?.definition.scan?.requiredCustomNodeIds)
       .toEqual(["inpaint-nodes"]);
     expect(modelCatalog.get("qwen-image-edit-2511-crop-stitch")?.definition).toMatchObject({ retired: true });

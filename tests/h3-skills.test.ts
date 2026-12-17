@@ -13,6 +13,48 @@ import { strataH3InstructionParts, strataH3WordGuidance } from "../src/core/prom
 import type { EnhanceRequest } from "../src/types.js";
 
 describe("Consolidated H3 Craft Skills registry & priority cap", () => {
+  it("keeps adult proportions without adding unrelated motion or body parts", () => {
+    const settings = createDefaultState().settings;
+    const compile = (prompt: string, h3PromptMode: "I2VA" | "L2VA" | "R2V" = "I2VA") => {
+      const parts = strataH3InstructionParts({
+        prompt, modelId: "minimax_h3_fl2va", mode: "h3-vision", h3PromptMode,
+        h3PromptPreset: "detailed-cinematic", h3DurationSeconds: 6, imagePaths: ["frame.png"]
+      }, settings, "", "en");
+      return parts.contract + "\n" + parts.task;
+    };
+    expect(compile("两个人有身高差，并肩行走。")).not.toContain("Inverse Scale Framing");
+    expect(compile("5厘米高的微缩人走过宽2毫米的线。")).toContain("Mixed scales");
+    const prone = compile("固定机位，成年女子趴在床上，回头看向脚边的微缩人。");
+    expect(prone).toContain("7.5-head tall adult proportions");
+    expect(prone).not.toMatch(/upright torso|planted foot|pivot turn|foot descent|optical parallax/i);
+    expect(compile("微缩人走过桌面，远处的成年女子微笑，嘴唇微微张开。")).not.toMatch(/tongue|oral interior|softly closed lips/i);
+    expect(compile("微缩人沿成年女子的手臂爬到手腕。")).not.toMatch(/tongue|knee-bends|palm scoop|denim leg/i);
+    const gesture = compile("成年女子看着桌上的微缩人，吐了一下舌头。");
+    expect(gesture).toContain("tongue anatomy lock");
+    expect(gesture).not.toMatch(/oral interior|tongue balance|tongue contact/i);
+    const hands = compile("2厘米高的成年男子站在桌上，双手合拢。");
+    expect(hands).toContain("Paired hands");
+    expect(hands).not.toMatch(/ankles|sole-to-sole|palm scoop/i);
+    for (const mode of ["L2VA", "R2V"] as const) {
+      expect(compile("最后坐下。", mode)).not.toMatch(/verify real Frame-0|actual pose in Frame 0/);
+    }
+  });
+
+  it("flags Chinese anatomy failures while preserving camera turns, quoted speech and real miniatures", async () => {
+    const { auditH3Layer2Output, sanitizeH3Layer2MechanicalSlips } = await import("../src/core/prompts/h3/layer-audit.js");
+    const wrap = (text: string) => "integrated_multimodal_description: [Shot 1] " + text +
+      "\noverall_soundscape: Room tone.\nnon_diegetic_music: N/A";
+    const codes = (text: string) => auditH3Layer2Output(wrap(text)).issues.map(i => i.code);
+    expect(codes("她俯卧不动，头部旋转180度正对身后的镜头。")).toContain("l2-impossible-anatomy-twist");
+    expect(codes("舌头脱离嘴巴，单独漂浮在空中。")).toContain("l2-phantom-body-spawn-or-monster-tongue");
+    expect(codes("她稍稍回头，镜头旋转180度。")).not.toContain("l2-impossible-anatomy-twist");
+    expect(codes("<d>[Chinese] 头部旋转180度。</d>")).not.toContain("l2-impossible-anatomy-twist");
+    const toy = wrap("A toy maker paints a miniature figure.");
+    expect(sanitizeH3Layer2MechanicalSlips(toy)).toBe(toy);
+    const line = wrap("<d>[English] I made a tiny figure.</d>");
+    expect(sanitizeH3Layer2MechanicalSlips(line, { sourcePrompt: "A tiny woman speaks." })).toBe(line);
+  });
+
   it("consolidates scale-world-craft cleanly with reference localization, PS seam-healing, gravity, co-scaling & audio", () => {
     const ctx = {
       sourcePrompt: "把画面中的成年女性等比例缩小到5厘米高，让她沿着木桌上的咖啡杯旁走过，镜头慢慢推近。",
@@ -285,7 +327,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       "dialogue-audio"
     ]));
     expect(parts.contract).toContain("Inside-looking-out 180° reverse orbit");
-    expect(parts.contract).toContain("the scaled-down adult woman");
+    expect(parts.contract).toContain("the scaled-down adult");
     expect(parts.contract).toContain("7.5-head tall adult proportions");
     expect(parts.contract).toContain("moving tongue");
     expect(parts.contract).toContain("ROLE (TWO LAYERS):");
@@ -433,8 +475,9 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(defaultParts.contract).toContain("H3 PITFALLS — WRONG vs RIGHT");
     expect(defaultParts.contract).toContain("T2VA vs I2VA discipline");
     expect(defaultParts.contract).toContain("Passable A→B route, obstacle clearing & speed allocation");
-    expect(defaultParts.contract).toContain("Facing-to-travel pivot turn");
-    expect(defaultParts.contract).toContain("clean 90° side-profile silhouette");
+    expect(defaultParts.contract).not.toContain("Facing-to-travel pivot turn");
+    expect(strataH3InstructionParts({ ...req, prompt: "She turns around and walks away." }, settings).contract)
+      .toContain("Facing-to-travel pivot turn");
     expect(defaultParts.contract).toContain("Identity & positive-only phrasing");
     expect(defaultParts.contract).toContain("Duration contract:");
     expect(defaultParts.contract).toContain("Strict single-take lock:");
@@ -504,7 +547,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(scaleInspected.rulesText).toContain("moving tongue");
     expect(scaleInspected.rulesText).toContain("Every-beat tight ratio against high-contrast landmarks");
     expect(scaleInspected.rulesText).toContain("Giant cropped-body skeletal integrity");
-    expect(scaleInspected.rulesText).toContain("Bilateral sole-to-sole / palm-to-palm sandwich");
+    expect(scaleInspected.rulesText).toContain("Bilateral sole-to-sole contact");
     expect(scaleInspected.rulesText).toContain("Single-limb interdigital cleft");
     expect(scaleInspected.rulesText).toContain("Tight clothing, waistband & pocket entry");
     expect(scaleInspected.rulesText).toContain("Oral interior teeth & chewing spatial layering");
@@ -529,11 +572,11 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(waistband.contract).toContain("Tight clothing, waistband & pocket entry (3D held-open V-gap");
     expect(waistband.contract).toContain("climbing OVER the top elastic rim");
 
-    // Case 3: Sole-to-sole bilateral sandwich (chirality-safe 3D 90°-inward rotation + anti-fusion) + inverted subject typo self-correction
+    // Case 3: Sole-to-sole bilateral sandwich (posture-aware contact + anti-fusion) + inverted subject typo self-correction
     const soles = makeParts(
       "Camera fly close to the tiny girl climbing on giant girl's toes with an extremely low angle. Then the giant girl get sandwiched by the giant soles and toes (sole to sole, two foot sandwiched the tiny girl)."
     );
-    expect(soles.contract).toContain("Bilateral sole-to-sole / palm-to-palm sandwich");
+    expect(soles.contract).toContain("Bilateral sole-to-sole contact");
     expect(soles.contract).toContain("the giant foot on screen-left");
     expect(soles.contract).toContain("curved outer edges, arches, heels, and toe profiles");
     expect(soles.contract).toContain("Silently fix draft typos/slips");
@@ -649,14 +692,13 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(scaleIntimateScene.sourceData).toContain("FL2VA/Ref2VA adult realism adapter");
     expect(scaleIntimateScene.contract).not.toContain("Silent lip stillness & gaze-target lock");
 
-    // Newly added adult/intimate LoRAs (Mystic XXX v5, Unlocked V3, HMNSFW AIO v2.5, HMBreasts v2, Kissing Together)
+    // Adult/intimate LoRAs (HMNSFW Extreme Realism v3, Mystic XXX v5, Unlocked V3, Kissing Together)
     // auto-activate intimate-contact-craft and suppress Silent lip stillness even when the text brief is brief/neutral.
     for (const lora of [
+      { id: "minimax-h3-hmnsfw-extreme-realism-v3", name: "HMNSFW Extreme Realism v3", filename: "HMNSFW-Extreme-Realism.safetensors" },
       { id: "minimax-h3-mystic-xxx-v5-fl2va", name: "Mystic XXX v5 · FL2VA", filename: "MysticXXX_MMH3-V5.safetensors" },
       { id: "minimax-h3-mystic-xxx-v5-ref2va", name: "Mystic XXX v5 · Ref2VA", filename: "MysticXXX_MMH3-V5-ref2va.safetensors" },
       { id: "minimax-h3-unlocked-v3", name: "MiniMax H3 NSFW Unlocked V3", filename: "Minimax_H3_Unlocked_V3.safetensors" },
-      { id: "minimax-h3-hmnsfw-aio-v25", name: "HMNSFW AIO v2.5", filename: "HMNSFW-AIO-V2.5.safetensors" },
-      { id: "minimax-h3-hmbreasts-v2", name: "HMBreasts v2 · H3", filename: "HMBreastsV2.safetensors" },
       { id: "minimax-h3-kissing-together-v1", name: "Kissing Together v1 · H3", filename: "kissing_together_v1.safetensors" }
     ]) {
       const autoParts = strataH3InstructionParts({
@@ -951,8 +993,8 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     // Layer 1: laughing brief must NOT trigger Silent lip stillness
     expect(parts.contract).not.toContain("Silent lip stillness & gaze-target lock");
     // Layer 1: skeletal column separation & anti-contortion rules must be present
-    expect(parts.contract).toContain("full human skeletal chain between her foreground foot and her distant head");
-    expect(parts.contract).toContain("NEVER invent 'leans closer'");
+    expect(parts.contract).toContain("Preserve each person's actual posture and distance");
+    expect(parts.contract).toContain("distant faces soft");
 
     // Layer 2: catches all 3 severe defects from the real broken output
     const brokenOutput = [
@@ -1042,9 +1084,10 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       h3DurationSeconds: 10,
       imagePaths: ["socked.png"]
     }, settings, "", "en");
-    expect(implicitParts.contract).toContain("IF her feet are WORN inside socks/stockings/tights in `<Picture 1>`");
-    expect(implicitParts.contract).toContain("NEVER mention an unrequested sock/shoe merely held in her hand");
-    expect(implicitParts.task).toContain("bare vs socked/stockinged vs shod");
+    expect(implicitParts.contract).toContain("bare vs socked/stockinged vs shod on the actual foot");
+    expect(implicitParts.contract).toContain("Preserve worn fabric");
+    expect(implicitParts.contract).toContain("Ignore footwear merely held or nearby");
+    expect(implicitParts.contract).not.toContain("foot descent");
 
     // Layer-2 catches bare-foot/skin drift EVEN when brief never wrote 'sock' (only <Picture 1> -> prompt mentioned white ribbed socks first)
     const driftedOutput = [
@@ -1194,8 +1237,8 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     // Layer 1: prone look-back must NOT receive the standing foot-pivot 90°/180° walk-away formula
     expect(proneParts.contract).not.toContain("Facing-to-travel pivot turn");
     expect(proneParts.contract).toContain("Human biomechanics & posture-locked kinematics");
-    expect(proneParts.contract).toContain("neck turns <=75° over one shoulder");
-    expect(proneParts.task).toContain("NEVER 180° head/neck/spine twists");
+    expect(proneParts.contract).toContain("A prone subject can lift the chin");
+    expect(proneParts.task).toContain("what stays supported");
 
     // Layer 2: catches exorcist 180° head/body twists and lying foot-pivot
     const exorcistOutput = [
@@ -1259,7 +1302,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(parts.contract).toContain("Bind EVERY giant body part");
     expect(parts.contract).toContain("Oral & tongue anatomy lock (anti-phantom-mouth & anti-monster-tongue)");
     expect(parts.contract).toContain("naturally human-proportioned and short");
-    expect(parts.contract).toContain("thickly rooted inside her open mouth and lower jaw");
+    expect(parts.contract).toContain("rooted inside");
 
     const phantomFloorMouth = [
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
@@ -1311,7 +1354,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imagePaths: ["hand.png"]
     }, settings, "", "en");
     expect(fingerParts.contract).not.toContain("Giant hand pickup, pinch, palm scoop & finger nudge");
-    expect(fingerParts.contract).toContain("glide the camera smoothly in toward THAT exact existing limb");
+    expect(fingerParts.contract).toContain("track the same visible limb");
 
     const phantomFingerOutput = [
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",

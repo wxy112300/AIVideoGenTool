@@ -878,7 +878,9 @@ export function renderSettingsPage(
     const recommendedLabel = /^[a-f0-9]{40}$/i.test(recommendedTarget) ? recommendedTarget.slice(0, 8) : recommendedTarget;
     const versionSummaryMarkup = versionMode === "release"
       ? renderDependencyVersions(settings.uiLocale, escape, { current: node.version, recommended: recommendedVersion,
-          latest: node.latestVersion, latestSource: node.latestVersionSource, currentFallback: node.installed ? s("nodes.versionUnread") : s("nodes.notInstalled"), fallback: versionFallback })
+          latest: node.latestVersion, latestSource: node.latestVersionSource,
+          currentFallback: node.installed ? node.detectedRevision?.slice(0, 8) || s("nodes.versionUnread") : s("nodes.notInstalled"),
+          fallback: versionFallback })
       : `<p class="node-version-line" aria-label="${escape(s("nodes.versionSummary"))}">
           <span class="node-version-item"><span class="node-version-label">${s("nodes.versionLabel")}</span><strong class="node-version-value">${versionFallback}</strong></span>
           <span class="node-version-item" title="${escape(recommendedTarget)}"><span class="node-version-label">${s("nodes.recommendedVersion")}</span><strong class="node-version-value">${escape(recommendedLabel)}</strong></span>

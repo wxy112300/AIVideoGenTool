@@ -612,7 +612,9 @@ export function auditH3Layer2Output(
       }
     }
   }
-  const impossibleBodyTwistMatch = /(?:\b(?:turn(?:s|ing)?|twist(?:s|ing)?|rotat(?:e|es|ing)|swivel(?:s|ing)?|spin(?:s|ning)?)\s+(?:her|his|their|the)?\s*(?:(?:body\s+and\s+)?head|head\s+and\s+(?:body|torso|shoulders)|neck|torso|waist|spine|upper\s+body|shoulders)\s+(?:by\s+|through\s+|a\s+full\s+)?(?:180|360)\s*(?:°|[- ]?degrees?)|\b(?:180|360)[- ]?(?:°|degree)\s+(?:head|neck|torso|waist|spine|upper[- ]?body)\s+(?:turn|twist|rotation|spin)|\b(?:head|neck)\s+(?:twists?|spins?|rotates?|swivels?)\s+(?:completely\s+|all\s+the\s+way\s+)?(?:180\s*(?:°|degrees?)|backward\s+over|around\s+to\s+face\s+(?:directly\s+)?backward))\b/iu.exec(mainText);
+  const motionText = mainText.replace(/<d>[\s\S]*?<\/d>/giu, "");
+  const impossibleBodyTwistMatch = /(?:头部|脑袋|脖子|颈部|颈椎|(?<!镜|镜头|摄像|石|木|指|舌)头)(?:向后|向左|向右|直接|独自|单独|猛地|缓慢|地)*(?:旋转|扭转|转动|转过|转了|回转|转)(?:了|整整|近)?\s*(?:180|360|一百八十|三百六十)\s*(?:度|°)/u.exec(motionText)
+    ?? /(?:\b(?:turn(?:s|ing)?|twist(?:s|ing)?|rotat(?:e|es|ing)|swivel(?:s|ing)?|spin(?:s|ning)?)\s+(?:her|his|their|the)?\s*(?:(?:body\s+and\s+)?head|head\s+and\s+(?:body|torso|shoulders)|neck|torso|waist|spine|upper\s+body|shoulders)\s+(?:by\s+|through\s+|a\s+full\s+)?(?:180|360)\s*(?:°|[- ]?degrees?)|\b(?:180|360)[- ]?(?:°|degree)\s+(?:head|neck|torso|waist|spine|upper[- ]?body)\s+(?:turn|twist|rotation|spin)|\b(?:head|neck)\s+(?:twists?|spins?|rotates?|swivels?)\s+(?:completely\s+|all\s+the\s+way\s+)?(?:180\s*(?:°|degrees?)|backward\s+over|around\s+to\s+face\s+(?:directly\s+)?backward))(?!\w)/iu.exec(motionText);
   const nonStandingBriefOrOutput = /(?:\b(?:lying|prone|face[- ]?down|on\s+(?:her|his|their)\s+(?:stomach|belly|back|side)|seated|sitting|kneeling)\b|趴着|趴在|俯卧|躺着|躺在|仰卧|侧卧|坐着|坐在|跪着)/iu.test(`${options.sourcePrompt ?? ""}\n${mainText}`);
   const risesToStand = /(?:\b(?:stands?\s+up|gets?\s+up|rises?\s+(?:up|to\s+(?:her|his|their)\s+feet)|standing\s+upright)\b|站起来|起身|站起)/iu.test(`${options.sourcePrompt ?? ""}\n${mainText}`);
   const lyingFootPivotMatch = nonStandingBriefOrOutput && !risesToStand
@@ -623,10 +625,11 @@ export function auditH3Layer2Output(
       layer: "layer2-h3",
       code: "l2-impossible-anatomy-twist",
       scope: mainField,
-      message: `Anatomically impossible human twist or posture-mismatched standing pivot ('${(impossibleBodyTwistMatch ?? lyingFootPivotMatch)![0]}') found in MiniMax H3 prompt. Respect Frame-0 base posture and real human joint limits: clearly state what stays anchored, which side the shoulder and head turn toward (neck turns <=75° over one shoulder, showing only a realistic side-profile or three-quarter glance from camera angle), or roll whole hips and torso together onto one side before facing backward.`
+      message: `Impossible turn or unsupported pivot ('${(impossibleBodyTwistMatch ?? lyingFootPivotMatch)![0]}'). Preserve the actual support and target. Coordinate the turn with the torso, showing only the reachable profile for a glance.`
     });
   }
-  const phantomBodyOrMonsterTongueMatch = /(?:\ba\s+(?:colossal|giant|massive|huge|towering)\s+(?:open\s+)?(?:mouth|tongue|face|lips?|finger|thumb|hand|palm|foot|toe)\s+(?:appears?|opens?|emerges?|grows?|sprouts?|forms?|rises?|materializes?)(?:\s+(?:on|from|out\s+of|in)\s+(?:the\s+)?(?:floor|ground|plank|wood|surface|bed|tatami|carpet|table|desk|foreground|frame))?|\b(?:mouth|tongue|lips?|finger|hand)\s+(?:opens?|emerges?|grows?|sprouts?|appears?)\s+(?:directly\s+)?(?:from|out\s+of|in)\s+(?:the\s+)?(?:floor|ground|plank|surface|wood|carpet|tatami|bed|table|desk)|\b(?:detached|disembodied|floating|severed)\s+(?:giant\s+|colossal\s+|massive\s+)?(?:mouth|tongue|lips?|hand|finger|thumb|palm|foot|face|head)|\btongue\s+(?:detaches?|separates?|leaves?|exits?|comes?\s+(?:all\s+the\s+way\s+|completely\s+)?out\s+of\s+(?:her|his|the)\s+mouth|stretches?\s+(?:all\s+the\s+way\s+)?(?:down\s+to\s+the\s+(?:floor|ground)|across\s+the\s+(?:room|floor|ground|table|bed)|like\s+a\s+(?:snake|tentacle|rope|bridge)))|\b(?:snake[- ]like|tentacle[- ]like|serpentine|unnaturally\s+long)\s+tongue)\b/iu.exec(mainText);
+  const phantomBodyOrMonsterTongueMatch = /舌(?:头|体)?(?:完全|直接|突然|从)?(?:脱离|离开|脱出|分离出)(?:了)?(?:她的|他的)?(?:嘴巴|口腔|嘴部|嘴里|嘴唇|嘴)|舌头(?:独自|单独)?(?:悬浮|漂浮|飘浮)在空中|(?:地板|地面|桌面|床面)(?:上|中)?(?:突然|直接)?(?:长出|冒出|生出)(?:了)?(?:一张|一条)?(?:嘴巴|嘴|舌头)/u.exec(motionText)
+    ?? /(?:\ba\s+(?:colossal|giant|massive|huge|towering)\s+(?:open\s+)?(?:mouth|tongue|face|lips?|finger|thumb|hand|palm|foot|toe)\s+(?:appears?|opens?|emerges?|grows?|sprouts?|forms?|rises?|materializes?)(?:\s+(?:on|from|out\s+of|in)\s+(?:the\s+)?(?:floor|ground|plank|wood|surface|bed|tatami|carpet|table|desk|foreground|frame))?|\b(?:mouth|tongue|lips?|finger|hand)\s+(?:opens?|emerges?|grows?|sprouts?|appears?)\s+(?:directly\s+)?(?:from|out\s+of|in)\s+(?:the\s+)?(?:floor|ground|plank|surface|wood|carpet|tatami|bed|table|desk)|\b(?:detached|disembodied|floating|severed)\s+(?:giant\s+|colossal\s+|massive\s+)?(?:mouth|tongue|lips?|hand|finger|thumb|palm|foot|face|head)|\btongue\s+(?:detaches?|separates?|leaves?|exits?|comes?\s+(?:all\s+the\s+way\s+|completely\s+)?out\s+of\s+(?:her|his|the)\s+mouth|stretches?\s+(?:all\s+the\s+way\s+)?(?:down\s+to\s+the\s+(?:floor|ground)|across\s+the\s+(?:room|floor|ground|table|bed)|like\s+a\s+(?:snake|tentacle|rope|bridge)))|\b(?:snake[- ]like|tentacle[- ]like|serpentine|unnaturally\s+long)\s+tongue)\b/iu.exec(motionText);
   const isI2vaExistingLimbClimb = Boolean(
     (mode === "I2VA" || mode === "FL2VA")
     && options.sourcePrompt
@@ -641,7 +644,7 @@ export function auditH3Layer2Output(
       layer: "layer2-h3",
       code: "l2-phantom-body-spawn-or-monster-tongue",
       scope: mainField,
-      message: `Phantom disembodied body-part spawn or anatomically impossible stretched/detached tongue ('${(phantomBodyOrMonsterTongueMatch ?? phantomEnteringLimbMatch)![0]}') found in MiniMax H3 prompt. Bind every limb/mouth/tongue strictly to the ONE existing giant woman from <Picture 1> (connected to her real arm/body), glide the camera smoothly in toward her existing resting limb rather than spawning a new one, and keep any stuck-out tongue naturally human-short and rooted inside her open mouth.`
+      message: `Detached or ungrounded body part ('${(phantomBodyOrMonsterTongueMatch ?? phantomEnteringLimbMatch)![0]}'). Keep the part attached to its existing owner, with natural reach and a visible path into frame. Preserve the requested camera.`
     });
   }
 
@@ -775,14 +778,13 @@ export function sanitizeH3Layer2MechanicalSlips(
       .replace(/\bstands already planted\b/giu, "stands firmly planted")
       .replace(/\bbare socked foot\b/giu, "socked foot")
       .replace(/\s*\(\s*(?:NOT|not)\s+(?:a\s+)?(?:figure|toy)(?:\s*,\s*(?:NOT|not)\s+(?:a\s+)?(?:figure|toy))*\s*\)/gu, "")
-      .replace(/,?\s*\b(?:with\s+)?no\s+(?:jitter|glitches|artifacts|distortion)\b(?=[,.;:\s]|$)/giu, "")
-      .replace(/\b(?:a\s+)?(?:tiny|smaller?|little|miniature)\s+figure\b/giu, (match) =>
-        /^a\s+/iu.test(match) ? "a scaled-down adult" : "scaled-down adult"
-      );
+      .replace(/,?\s*\b(?:with\s+)?no\s+(?:jitter|glitches|artifacts|distortion)\b(?=[,.;:\s]|$)/giu, "");
     if (wantsShrunkAdult) {
-      cleaned = cleaned.replace(/\b(?:a\s+)?tiny\s+girl\b/giu, (match) =>
-        /^a\s+/iu.test(match) ? "a scaled-down adult woman" : "scaled-down adult woman"
-      );
+      cleaned = cleaned.replace(/<d>[\s\S]*?<\/d>|“[^”]*”|"[^"]*"|\b(?:a\s+)?(?:(?:tiny|small(?:er)?|little|miniature)\s+figure|tiny\s+girl)\b/giu, match => {
+        if (/^[<“"]/u.test(match)) return match;
+        const article = /^a\s+/iu.test(match) ? "a " : "";
+        return article + (/girl$/iu.test(match) ? "scaled-down adult woman" : "scaled-down adult");
+      });
     }
     if (explicitNoCut) {
       // Strip mid-body cut-reminder slips ('never cutting', 'with no cuts', 'without cutting') after the opening

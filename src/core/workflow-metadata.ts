@@ -9,7 +9,8 @@
  */
 
 import {
-  H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION
+  H3_MOTION_CONTEXT_RECOMMENDED_COMFYUI_VERSION,
+  H3_ULTIMATE_UPSCALE_REVISION
 } from "./catalog/dependencies/nodes.js";
 import { COMFYUI_RECOMMENDED_VERSION } from "./catalog/dependencies/comfy-core.js";
 import { FASTH3_OMNI_MINIMUM_COMFY_VERSION } from "./catalog/models/minimax_h3_omni/definition.js";
@@ -109,7 +110,7 @@ export const bundledWorkflowMetadata: Readonly<Record<string, WorkflowSourceMeta
   }),
   minimax_h3_fl2va_ultimate_tiled_second_sample_av_api: metadata("minimax_h3_fl2va_ultimate_tiled_second_sample_av_api.json", ["mmh3-ultimate-upscale", "h3-latent-upscaler", "kjnodes", "local-video-studio-h3-av"], {
     comfyUi: h3Core,
-    upstreamUrl: "https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale/tree/d91be5ac41797a3789b4765cdb6eb6d9129a4a4d"
+    upstreamUrl: `https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale/tree/${H3_ULTIMATE_UPSCALE_REVISION}`
   }),
   minimax_h3_i2v_api: metadata("minimax_h3_i2v_api.json", ["kjnodes"], {
     comfyUi: h3Core,

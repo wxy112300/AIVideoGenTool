@@ -7,7 +7,7 @@ import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Settings } from "../../src/types.js";
-import { STRATA_REVISION, STRATA_RELEASES, STRATA_COMPATIBLE_PACK_REVISIONS, strataBundledLibrariesForRevision, STRATA_EXPERT_PROFILE } from "../../src/core/catalog/dependencies/strata.js";
+import { STRATA_REVISION, STRATA_RELEASES, STRATA_COMPATIBLE_PACK_REVISIONS, STRATA_COMPATIBLE_QWEN4_PACK_REVISIONS, strataBundledLibrariesForRevision, STRATA_EXPERT_PROFILE } from "../../src/core/catalog/dependencies/strata.js";
 import { strataModelGeometry } from "../../src/core/catalog/models/strata.js";
 import { isStrataDeepSeek } from "../../src/core/catalog/models/strata-deepseek.js";
 import { isStrataQwen4 } from "../../src/core/catalog/models/strata-qwen4.js";
@@ -222,8 +222,9 @@ export async function validatePreparedStrataRuntime(
   const geometry = strataModelGeometry(receipt.modelId);
   const installedRevision = strataInstalledRelease(installDirectory)?.revision ?? STRATA_REVISION;
   const revisionChanged = receipt.sourceRevision !== installedRevision;
-  const compatibleRevision = !qwen4 && options.upgradeLegacyConfig === true && installedRevision === STRATA_REVISION
-    && STRATA_COMPATIBLE_PACK_REVISIONS.some(revision => revision === receipt.sourceRevision);
+  const compatiblePacks = qwen4 ? STRATA_COMPATIBLE_QWEN4_PACK_REVISIONS : STRATA_COMPATIBLE_PACK_REVISIONS;
+  const compatibleRevision = options.upgradeLegacyConfig === true && installedRevision === STRATA_REVISION
+    && compatiblePacks.some(revision => revision === receipt.sourceRevision);
   if (receipt.owner !== "local-video-studio" || receipt.schema !== 1 || (revisionChanged && !compatibleRevision)
     || receipt.modelRevision !== geometry.revision || !receipt.preparedAt || (receipt.mtp !== false && (!receipt.mtp || typeof receipt.mtp !== "object"))
     || typeof receipt.modelId !== "string" || !Array.isArray(receipt.assets) || receipt.assets.length !== geometry.shardCount + 1

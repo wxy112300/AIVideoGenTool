@@ -7,7 +7,6 @@ import type {
   UiLocale
 } from "../types.js";
 import {
-  H3_AFTER_MIDNIGHT_LORA_ID,
   H3_TURBO_LORA_FILENAME,
   H3_TURBO_LORA_ID,
   H3_TURBO_8STEP_V1_LORA_ID,
@@ -626,10 +625,7 @@ export function applyMiniMaxH3Ref2vTurboSampling(
     Boolean(task.videoLoras?.some((lora) =>
       isH3SlaTurboLoraId(lora.id) && videoLoraCompatibleWithModel(lora, task.modelId)
     ));
-  const afterMidnight = Boolean(task.videoLoras?.some((lora) =>
-    lora.id === H3_AFTER_MIDNIGHT_LORA_ID && videoLoraCompatibleWithModel(lora, task.modelId)
-  ));
-  if (!ref2vTurbo && !fl2vaEightStepTurbo && !fl2vaFourStepTurbo && !fl2vaV4Turbo && !fl2vaSlaTurbo && !afterMidnight) return;
+  if (!ref2vTurbo && !fl2vaEightStepTurbo && !fl2vaFourStepTurbo && !fl2vaV4Turbo && !fl2vaSlaTurbo) return;
   const sampler = Object.values(workflow).find((node) => node.class_type === "KSamplerSelect");
   const schedulers = Object.values(workflow).filter((node) => node.class_type === "BasicScheduler");
   const consumers = Object.values(workflow).filter((node) =>

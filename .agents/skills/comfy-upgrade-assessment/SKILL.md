@@ -52,6 +52,8 @@ npm.cmd run harness:app -- guide <受影响旅程>
 
 `harness:comfy -- scan` 当前只返回 Prompt Writer 摘要；不能拿它声称全节点已扫描或就绪。完整结果用真实 AppApi 的 `harness:app -- scan`，服务层诊断按当前实现取所需字段并标注层级。服务离线对只读评估写“未运行”；已授权且资源归属确定的真实验收应从应用 `start-comfy` 启动，不因尚未启动就跳过。
 
+修改推荐版本或固定提交后，先用新版 Studio 扫描仍装着旧节点的环境。运行 `npm.cmd run harness:app -- audit-node-upgrade --node <id> --port 9333`，多个节点重复传入 `--node`。已确认兼容的旧安装应继续可用、没有兼容性错误，同时提供更新入口。报告同时列出本机版本和提交、推荐版本和提交、上游版本和来源。ComfyUI 离线时这一步只验证文件状态。运行时二进制或 CLI 变化还要核对旧包完整性和现有参数合同，例如 HDR；纯推荐调整无需通过真实生成才能验证更新前的状态。
+
 ```powershell
 npm.cmd run harness:app -- inspect --port <自有CDP端口>
 npm.cmd run harness:app -- start-comfy --port <自有CDP端口> --timeout 180000

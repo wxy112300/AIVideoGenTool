@@ -316,13 +316,13 @@ it("retains assigned R2V slots across segments and repairs a missing approved bi
     .mockResolvedValueOnce(chunkBlock(segments[0]!.pageId, "[Shot 1] The owner closes the near gate."))
     .mockResolvedValueOnce(chunkBlock(segments[0]!.pageId, "[Shot 1] The owner from <Picture 1> closes the near gate."))
     .mockResolvedValueOnce(chunkBlock(segments[1]!.pageId, "[Shot 1] The rider from <Picture 3> enters at the far gate.")) };
-  const realism = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-mmh3-realism-slider-v2")!;
+  const realism = BUILTIN_VIDEO_LORAS.find(lora => lora.id === "minimax-h3-mmh3-realism-slider-v1")!;
   const raw = await enhanceLongVideoWithStrata({ ...request, h3PromptMode: "R2V", longVideo: expand, videoLoras: [videoLoraSelection(realism)],
     referenceContext: "Attachment 1 = <Picture 1> (owner). Attachment 2 = <Picture 3> (rider)." },
     createDefaultState().settings, author, new AbortController().signal, vi.fn(), async () => {});
   const prompts = parseLongVideoPromptResult(raw, expand).segments.map(segment => segment.text);
   expect(String(author.chat.mock.calls[0]?.[0]?.messages?.[0]?.content)).toContain("R2V reference routing");
-  for (const [chat] of author.chat.mock.calls) expect(String(chat?.messages?.[0]?.content)).toContain("matte skin texture");
+  for (const [chat] of author.chat.mock.calls) expect(String(chat?.messages?.[0]?.content)).toContain("natural pores");
   expect(String(author.chat.mock.calls[1]?.[0]?.messages?.[1]?.content)).toContain("Preserve the approved reference bindings");
   expect(deriveContinuumReferenceRouting(prompts, ["owner.png", "", "rider.png"])).toMatchObject({
     mode: "per_chunk", selectors: { R1: "1", R2: "off", R3: "2" }

@@ -61,14 +61,13 @@ export const H3_ORBIT_360_LORA_FILENAME = "minimax_h3_flf2v_lora_v1.safetensors"
 export const H3_ORBIT_360_LORA_REVISION = "5ddbc2d";
 export const H3_CINEMATIC_REALISM_LORA_ID = "minimax-h3-cinematic-realism";
 export const H3_CINEMATIC_REALISM_LORA_FILENAME =
-  "H3电影感V2.0.safetensors";
+  "电影感loraV1.0正式版_剪枝与非剪枝通用.safetensors";
 export const LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME = "Minimax H3真实电影质感V0.1.safetensors";
+export const LEGACY_H3_CINEMATIC_REALISM_V2_FILENAME = "H3电影感V2.0.safetensors";
 export const H3_DETAIL_SLIDER_LORA_ID = "minimax-h3-detail-slider-v1";
 export const H3_SPEED_SLIDER_LORA_ID = "minimax-h3-speed-slider-v1";
 const H3_REALISM_SLIDER_V1_ID = "minimax-h3-mmh3-realism-slider-v1";
-const H3_REALISM_SLIDER_V2_ID = "minimax-h3-mmh3-realism-slider-v2";
 const H3_HMNSFW_V3_LORA_ID = "minimax-h3-hmnsfw-extreme-realism-v3";
-const H3_HMNSFW_AIO_V25_LORA_ID = "minimax-h3-hmnsfw-aio-v25";
 const H3_MYSTIC_XXX_V5_FL2VA_LORA_ID = "minimax-h3-mystic-xxx-v5-fl2va";
 const H3_MYSTIC_XXX_V5_REF2VA_LORA_ID = "minimax-h3-mystic-xxx-v5-ref2va";
 export const H3_BETTER_HUMAN_MOTION_LORA_ID = "minimax-h3-better-human-motion";
@@ -105,11 +104,8 @@ export const H3_PDD_LORA_IDS = [
   H3_PDD_FL2VA_LORA_ID,
   H3_PDD_REF2VA_LORA_ID
 ] as const;
-export const H3_AFTER_MIDNIGHT_LORA_ID = "minimax-h3-after-midnight-ref2va-nsfw";
-export const H3_AFTER_MIDNIGHT_LORA_FILENAME =
-  "AfterMidnight_ref2va_h3_sexytime_rank64-v1.2.safetensors";
 const H3_HMNSFW_V3_FILENAME = "HMNSFW-Extreme-Realism.safetensors";
-const H3_HMNSFW_V3_REVISION = "9c8390e0b65a07c115c6744739821d7cbd1763a8";
+const H3_HMNSFW_V3_REVISION = "4ef8eece967323967eae096e17c916299e3d1fcb";
 export const H3_TURBO_LORA_IDS = [
   H3_TURBO_V4_LORA_ID,
   H3_SLA_TURBO_LORA_ID,
@@ -203,19 +199,11 @@ function communityVideoLora(
 
 export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
   communityVideoLora({
-    id: H3_REALISM_SLIDER_V2_ID, name: "MMH3 Realism Slider V2 · Base H3", filename: "MMH3-Realism-V2.safetensors",
-    strength: 0.75, catalogOrder: 109, purpose: "quality", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    sourceLabel: "voidhunter77 / Civitai", downloadUrl: "https://civitai.com/models/3041489?modelVersionId=3463554",
-    bytes: 74572040, sha256: "6fa5c209518719fbe32945c8424d0c74a975308e980ef436962ac3ff706b5357",
-    notes: "常用图生视频优先试 Base H3 版。打开版本页，登录 Civitai 后下载。",
-    combinations: [{ loraId: H3_REALISM_SLIDER_V1_ID, severity: "warning", localeKey: "realismSliderVersions" }]
-  }),
-  communityVideoLora({
     id: H3_REALISM_SLIDER_V1_ID, name: "MMH3 Realism Slider V1", filename: "MMH3-RealismSlider-V1.safetensors",
     strength: 1, catalogOrder: 108, purpose: "quality", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    sourceLabel: "alcaitiff / Civitai", downloadUrl: "https://civitai.com/api/download/models/3421124?fileId=3315156",
+    sourceLabel: "alcaitiff / Kendrick222 Hugging Face mirror", downloadUrl: "https://huggingface.co/Kendrick222/RealismSliderH3/resolve/3e2ab76ba4af97bd28f81e8389fd74df4707b75f/MMH3-RealismSlider-V1.safetensors?download=true",
     bytes: 2700080, sha256: "96a7bed24f7aa1351c6066666495ee64046faf130f53224f4e4a44b3b49b038d",
-    notes: "减轻皮肤油光和塑料感。轻量原版，适合与 V2 分开对照。"
+    notes: "减轻皮肤油光和塑料感，保留毛孔与雀斑。下载地址由设置中的模型下载源管理。"
   }),
   communityVideoLora({
     id: "minimax-h3-natural-face-speech-v2", name: "Natural Face & Speech V2 · H3", filename: "natural_face_speech_h3_lora_v2_500.safetensors",
@@ -232,92 +220,62 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
     notes: "正值增加材质纹理和小细节，负值减弱细节。"
   }),
   communityVideoLora({
-    id: "minimax-h3-mystic-xxx-v5-fl2va", name: "Mystic XXX v5 · FL2VA", filename: "MysticXXX_MMH3-V5.safetensors",
+    id: H3_MYSTIC_XXX_V5_FL2VA_LORA_ID, name: "Mystic XXX v5 · FL2VA", filename: "MysticXXX_MMH3-V5.safetensors",
     strength: 0.8, catalogOrder: 88, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID],
-    sourceLabel: "alcaitiff / Civitai", downloadUrl: "https://civitai.com/api/download/models/3416478?fileId=3309543",
+    sourceLabel: "alcaitiff / p3cyc Hugging Face mirror", downloadUrl: "https://huggingface.co/p3cyc/minimax/resolve/8cf53daa14e30f6ab9446db49e21a00a343018b8/MysticXXX_MMH3-V5.safetensors?download=true",
     bytes: 298932824, sha256: "4168917daeb6e570a004bc6994f73d091b9f3e887f7e946bd00c0f2f7573e5f3",
-    notes: "成人向音视频 LoRA；使用 FL2VA 专用权重。",
+    notes: "成人向音视频 LoRA；使用 FL2VA 专用权重。下载地址由设置中的模型下载源管理。",
     combinations: [{ loraId: H3_HMNSFW_V3_LORA_ID, severity: "warning", localeKey: "overlappingAdultMotion" }]
   }),
   communityVideoLora({
     id: H3_MYSTIC_XXX_V5_REF2VA_LORA_ID, name: "Mystic XXX v5 · Ref2VA", filename: "MysticXXX_MMH3-V5-ref2va.safetensors",
     strength: 0.8, catalogOrder: 87, purpose: "content", compatibleModelIds: ["minimax_h3_ref2va"],
-    sourceLabel: "alcaitiff / Civitai", downloadUrl: "https://civitai.com/api/download/models/3416478?fileId=3311427",
+    sourceLabel: "alcaitiff / p3cyc Hugging Face mirror", downloadUrl: "https://huggingface.co/p3cyc/minimax/resolve/8cf53daa14e30f6ab9446db49e21a00a343018b8/MysticXXX_MMH3-V5-ref2va.safetensors?download=true",
     bytes: 138339432, sha256: "f57c76e761f7a5113e541ad58e84c648a5fe4d3cfbc277d0c44ae9763da29afe",
-    notes: "成人向参考视频 LoRA；使用 Ref2VA 专用权重。",
-    combinations: [H3_HMNSFW_V3_LORA_ID, H3_AFTER_MIDNIGHT_LORA_ID].map(loraId => ({
-      loraId, severity: "warning", localeKey: "overlappingAdultMotion"
-    }))
+    notes: "成人向参考视频 LoRA；使用 Ref2VA 专用权重。下载地址由设置中的模型下载源管理。",
+    combinations: [{ loraId: H3_HMNSFW_V3_LORA_ID, severity: "warning", localeKey: "overlappingAdultMotion" }]
   }),
   communityVideoLora({
     id: "minimax-h3-vbvr-pro-v2", name: "H3 VBVR Pro V2", filename: "H3_VBVR_Pro-V2.safetensors",
     strength: 1, catalogOrder: 86, purpose: "motion", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    sourceLabel: "MisticRain69 / Civitai", downloadUrl: "https://civitai.com/models/2497207?modelVersionId=3449495",
-    huggingFaceDownloadUrl: "https://huggingface.co/p3cyc/minimax/resolve/8cf53daa14e30f6ab9446db49e21a00a343018b8/H3_VBVR_Pro-V2.safetensors?download=true",
+    sourceLabel: "MisticRain69 / p3cyc Hugging Face mirror", downloadUrl: "https://huggingface.co/p3cyc/minimax/resolve/8cf53daa14e30f6ab9446db49e21a00a343018b8/H3_VBVR_Pro-V2.safetensors?download=true",
     bytes: 1240538680, sha256: "cb3e9f2e395f63e0325213c0b802f26e6d4b6b1caf3f714a969b9aa56242bccb",
-    notes: "从 Civitai 下载时需要登录。作者在原版 H3 和 Eros Max Beta 6 上均建议从 1.0 起步。"
+    notes: "强化空间与物理交互推理。作者在原版 H3 和 Eros Max Beta 6 上均建议从 1.0 起步。下载地址由设置中的模型下载源管理。"
   }),
   communityVideoLora({
     id: H3_SPEED_SLIDER_LORA_ID, name: "H3 Motion Speed Slider v1.1", filename: "H3_speed_slider_1.1.safetensors",
     strength: 1, catalogOrder: 85, purpose: "motion", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    sourceLabel: "FrogOnStilts / Civitai", downloadUrl: "https://civitai.com/models/2951265?modelVersionId=3342524",
-    huggingFaceDownloadUrl: "https://huggingface.co/RunningHubAI/rh-h3-speed-slider-1.1-lora/resolve/e1af402c4483fbf3c03894364a2403cbe316a584/H3_speed_slider_1.1.safetensors?download=true",
+    sourceLabel: "FrogOnStilts / RunningHubAI Hugging Face mirror", downloadUrl: "https://huggingface.co/RunningHubAI/rh-h3-speed-slider-1.1-lora/resolve/e1af402c4483fbf3c03894364a2403cbe316a584/H3_speed_slider_1.1.safetensors?download=true",
     bytes: 10093356, sha256: "593b074e8eb17bf9f858c3586fc12f53038dbfdd9634e146fe34a17e2661ca40",
-    notes: "从 Civitai 下载时需要登录。正值加快画面中的动作，负值放慢动作。"
+    notes: "正值加快画面中的动作，负值放慢动作（范围 −8 至 +8）。下载地址由设置中的模型下载源管理。"
   }),
   communityVideoLora({
     id: "minimax-h3-mpov-v1", name: "MMH3 First-Person POV (MPOV)", filename: "MMH3-MPOV.safetensors",
     strength: 0.8, catalogOrder: 84, purpose: "motion", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     promptPrefixes: ["mpov, first-person perspective pov video"],
-    sourceLabel: "rmanb2 / Civitai", downloadUrl: "https://civitai.com/api/download/models/3361122?fileId=3248858",
-    huggingFaceDownloadUrl: "https://huggingface.co/animemakerai/loras-sept2626/resolve/d142bab72fc7efa6ff676c8c82cb86d4eaf956b2/MMH3-MPOV.safetensors?download=true",
+    sourceLabel: "rmanb2 / animemakerai Hugging Face mirror", downloadUrl: "https://huggingface.co/animemakerai/loras-sept2626/resolve/d142bab72fc7efa6ff676c8c82cb86d4eaf956b2/MMH3-MPOV.safetensors?download=true",
     bytes: 131265336, sha256: "5d5011942015fa45533b262dbde638895ca722d3d34d1efe9e4665a25d768e28",
-    notes: "第一人称 POV 视角控制 LoRA；执行时自动注入触发词 mpov, first-person perspective pov video。"
+    notes: "第一人称 POV 视角控制 LoRA；执行时自动注入触发词 mpov, first-person perspective pov video。下载地址由设置中的模型下载源管理。"
   }),
   communityVideoLora({
     id: "minimax-h3-kissing-together-v1", name: "Kissing Together v1 · H3", filename: "kissing_together_v1.safetensors",
     strength: 0.8, catalogOrder: 83, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
     promptPrefixes: ["kiss_tg"],
-    sourceLabel: "Ai_Art_Vision / Civitai", downloadUrl: "https://civitai.com/models/2914094?modelVersionId=3296582",
-    huggingFaceDownloadUrl: "https://huggingface.co/RunningHubAI/rh-kissing-together-minimax-h3-lora/resolve/1a96b72d2145658e0ea950fd0c15be7ab0b1ccbb/kissing_together_v1.safetensors?download=true",
+    sourceLabel: "Ai_Art_Vision / RunningHubAI Hugging Face mirror", downloadUrl: "https://huggingface.co/RunningHubAI/rh-kissing-together-minimax-h3-lora/resolve/1a96b72d2145658e0ea950fd0c15be7ab0b1ccbb/kissing_together_v1.safetensors?download=true",
     bytes: 310170000, sha256: "eb45e43956c106f2a5a4223210c5e68d8c3064f1378e0ef39375b10f6278e2e0",
-    notes: "从 Civitai 下载时需要登录。作者推荐图生视频，强度 0.8–1.0。"
+    notes: "专用接吻动作 LoRA；执行时自动注入触发词 kiss_tg，作者推荐图生视频，强度 0.8–1.0。下载地址由设置中的模型下载源管理。"
   }),
   communityVideoLora({
     id: "minimax-h3-unlocked-v3", name: "MiniMax H3 NSFW Unlocked V3", filename: "Minimax_H3_Unlocked_V3.safetensors",
     strength: 0.8, catalogOrder: 82, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    sourceLabel: "The_Midnight_Lab / Civitai", downloadUrl: "https://civitai.com/models/2925727?modelVersionId=3446226",
-    huggingFaceDownloadUrl: "https://huggingface.co/TechScribe42/h3-pub/resolve/9018018f23363c4ceb1cab46b29e1b230ddf30c2/Minimax_H3_Unlocked_V3.safetensors?download=true",
+    sourceLabel: "The_Midnight_Lab / TechScribe42 Hugging Face mirror", downloadUrl: "https://huggingface.co/TechScribe42/h3-pub/resolve/9018018f23363c4ceb1cab46b29e1b230ddf30c2/Minimax_H3_Unlocked_V3.safetensors?download=true",
     bytes: 155094079, sha256: "a423ceb3363ab5bf305d99236e6acc7fddab265896e7b4a3d85778396ebc4963",
-    notes: "从 Civitai 下载时需要登录。V3 使用更高分辨率的视频训练，无需触发词。",
+    notes: "V3 采用更高分辨率的视频训练，无需触发词。下载地址由设置中的模型下载源管理。",
     combinations: [
       H3_HMNSFW_V3_LORA_ID,
-      H3_HMNSFW_AIO_V25_LORA_ID,
-      H3_AFTER_MIDNIGHT_LORA_ID,
       H3_MYSTIC_XXX_V5_FL2VA_LORA_ID,
       H3_MYSTIC_XXX_V5_REF2VA_LORA_ID
     ].map(loraId => ({ loraId, severity: "warning", localeKey: "overlappingAdultMotion" }))
-  }),
-  communityVideoLora({
-    id: H3_HMNSFW_AIO_V25_LORA_ID, name: "HMNSFW AIO v2.5", filename: "HMNSFW-AIO-V2.5.safetensors",
-    strength: 0.8, catalogOrder: 81, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    promptPrefixes: ["hmmotion"],
-    sourceLabel: "HearmemanAI / Hugging Face", downloadUrl: "https://huggingface.co/Hearmeman/minimax-h3-loras/resolve/f85a4b77aa9bc1a81a96855d1e792a779743b322/HMNSFW-AIO-V2.5.safetensors?download=true",
-    bytes: 86040232, sha256: "a07732a84fd733085eb5d910f602f918fa7a3658117116927e4329f5951a9d2d",
-    notes: "作者推荐强度 0.5–0.9，应用会自动添加 hmmotion。",
-    combinations: [
-      H3_HMNSFW_V3_LORA_ID,
-      H3_AFTER_MIDNIGHT_LORA_ID,
-      H3_MYSTIC_XXX_V5_FL2VA_LORA_ID,
-      H3_MYSTIC_XXX_V5_REF2VA_LORA_ID
-    ].map(loraId => ({ loraId, severity: "warning", localeKey: "overlappingAdultMotion" }))
-  }),
-  communityVideoLora({
-    id: "minimax-h3-hmbreasts-v2", name: "HMBreasts v2 · H3", filename: "HMBreastsV2.safetensors",
-    strength: 0.8, catalogOrder: 80, purpose: "content", compatibleModelIds: [H3_FL2VA_MODEL_ID, "minimax_h3_ref2va"],
-    sourceLabel: "HearmemanAI / Hugging Face", downloadUrl: "https://huggingface.co/Hearmeman/minimax-h3-loras/resolve/4b1d1def6d254290aac60c8223f0c562967a19cd/HMBreastsV2.safetensors?download=true",
-    bytes: 77580016, sha256: "d260653bdf10775380a44c8f1486bcc4690bd57085cb034002a8fb878f1ad36f",
-    notes: "作者在 V2 的示例里把 tits 写在描述句中，无需单独加在开头。"
   }),
 {
   id: H3_PDD_FL2VA_LORA_ID,
@@ -582,7 +540,7 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
   }
 }, {
   id: H3_CINEMATIC_REALISM_LORA_ID,
-  name: "MiniMax H3 Cinematic Realism V2",
+  name: "MiniMax H3 Cinematic Realism v1.0",
   filename: H3_CINEMATIC_REALISM_LORA_FILENAME,
   strength: 0.85,
   modelFamily: "minimax-h3",
@@ -614,20 +572,21 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
     }]
   },
   scan: {
-    vram: "LoRA · cinematic realism · V2 · strength 0.85",
+    vram: "LoRA · cinematic realism · v1.0 · strength 0.85",
     integrated: true,
     components: [{
-      label: "MiniMax H3 Cinematic Realism LoRA V2",
+      label: "MiniMax H3 Cinematic Realism LoRA v1.0",
       expected: `loras/${H3_CINEMATIC_REALISM_LORA_FILENAME}`,
-      patterns: [/loras\/H3电影感V2\.0\.safetensors$/i],
+      patterns: [/loras[\\/]电影感loraV1\.0正式版_剪枝与非剪枝通用\.safetensors$/i],
       installGuide: {
-        sourceLabel: "TuTu_1018 / Civitai",
-        downloadUrl: "https://civitai.com/models/2890588?modelVersionId=3417955",
+        sourceLabel: "TuTu_1018 / Alex995647 Hugging Face mirror",
+        downloadUrl: "https://huggingface.co/Alex995647/loras-minimax-h3/resolve/07b79f96579028828a829f6d52923385a93bff72/minimax-h3-cinematic-version-official-release-no-tensor-erro/%E7%94%B5%E5%BD%B1%E6%84%9FloraV1.0%E6%AD%A3%E5%BC%8F%E7%89%88_%E5%89%AA%E6%9E%9D%E4%B8%8E%E9%9D%9E%E5%89%AA%E6%9E%9D%E9%80%9A%E7%94%A8.safetensors?download=true",
         targetSubdirectory: "loras",
         recommendedFilename: H3_CINEMATIC_REALISM_LORA_FILENAME,
-        bytes: 155110296,
-        sha256: "0fc33aeb08251b89f7113c55f8885fbf42ca9a68980da954bbc9972d1330b69f",
-        notes: "作者推荐强度 0.85，V2 无触发词。打开版本页，登录 Civitai 后下载。"
+        revision: "07b79f96579028828a829f6d52923385a93bff72",
+        bytes: 310169280,
+        sha256: "6f90eb51502e6eaad0e86c608c752fa8b379af559d24fe6acecc40e0f542f146",
+        notes: "TuTu_1018 电影感 V1.0 正式版（剪枝与非剪枝通用），无触发词，默认强度 0.85。下载地址由设置中的模型下载源管理。"
       }
     }]
   }
@@ -882,38 +841,6 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
     }]
   }
 }, {
-  id: H3_AFTER_MIDNIGHT_LORA_ID,
-  name: "AfterMidnight NSFW · Ref2VA v1.2",
-  filename: H3_AFTER_MIDNIGHT_LORA_FILENAME,
-  strength: 1,
-  modelFamily: "minimax-h3",
-  compatibleModelIds: ["minimax_h3_ref2va"],
-  compatibleInputModes: ["image"],
-  purpose: "content",
-  promptPrefixes: [],
-  catalogOrder: 97,
-  rules: {
-    orderPriority: 50,
-    settingConflicts: [],
-    combinations: []
-  },
-  scan: {
-    vram: "Ref2VA NSFW · rank 64 · v1.2 · strength 1.0",
-    integrated: true,
-    components: [{
-      label: "AfterMidnight MiniMax H3 Ref2VA NSFW LoRA v1.2",
-      expected: `loras/${H3_AFTER_MIDNIGHT_LORA_FILENAME}`,
-      patterns: [/loras\/AfterMidnight_ref2va_h3_sexytime_rank64-v1\.2\.safetensors$/i],
-      installGuide: {
-        sourceLabel: "SexGod1979 / AfterMidnight-MiniMax-H3-NSFW",
-        downloadUrl: `https://huggingface.co/SexGod1979/AfterMidnight-MiniMax-H3-NSFW/resolve/main/${H3_AFTER_MIDNIGHT_LORA_FILENAME}?download=true`,
-        targetSubdirectory: "loras",
-        recommendedFilename: H3_AFTER_MIDNIGHT_LORA_FILENAME,
-        notes: "当前确认的 Ref2VA NSFW v1.2 权重；建议强度 1.0，并使用 Euler + Beta。仅适用于 R2V，多参考图工作流不能直接移植到 FL2VA。"
-      }
-    }]
-  }
-}, {
   id: H3_HMNSFW_V3_LORA_ID,
   name: "HMNSFW Extreme Realism v3",
   filename: H3_HMNSFW_V3_FILENAME,
@@ -938,14 +865,14 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
       expected: `loras/${H3_HMNSFW_V3_FILENAME}`,
       patterns: [/loras\/HMNSFW-Extreme-Realism\.safetensors$/i],
       installGuide: {
-        sourceLabel: "Sentinel7 / h3 · 2834417/3446189",
-        downloadUrl: `https://huggingface.co/Sentinel7/h3/resolve/${H3_HMNSFW_V3_REVISION}/2834417/3446189/${H3_HMNSFW_V3_FILENAME}?download=true`,
+        sourceLabel: "HearmemanAI / Hugging Face",
+        downloadUrl: `https://huggingface.co/Hearmeman/minimax-h3-loras/resolve/${H3_HMNSFW_V3_REVISION}/${H3_HMNSFW_V3_FILENAME}?download=true`,
         targetSubdirectory: "loras",
         recommendedFilename: H3_HMNSFW_V3_FILENAME,
         revision: H3_HMNSFW_V3_REVISION,
         bytes: 620977128,
         sha256: "55aa39239ea4b408dee601cb0fa49157ec13fe2a54eccbb2fb725b124e43c1b5",
-        notes: "默认强度 0.8，无触发词。上游建议先用标准采样：Euler、18 步、视频 shift 12，scheduler 可用 Simple、Beta 或 Normal。"
+        notes: "默认强度 0.8，无触发词。上游建议先用标准采样：Euler、18 步、视频 shift 12，scheduler 可用 Simple、Beta 或 Normal。下载地址由设置中的模型下载源管理。"
       }
     }]
   }
@@ -1008,10 +935,6 @@ export const VIDEO_LORA_DEFINITIONS: readonly CatalogVideoLoraDefinition[] = [
       loraId: H3_TURBO_LORA_ID,
       severity: "warning",
       localeKey: "realismTurbo"
-    }, {
-      loraId: H3_AFTER_MIDNIGHT_LORA_ID,
-      severity: "warning",
-      localeKey: "realismAfterMidnight"
     }, {
       loraId: H3_CAMERA_MOTION_LORA_ID,
       severity: "warning",

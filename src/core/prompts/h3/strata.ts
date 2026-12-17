@@ -138,7 +138,7 @@ function strataModeContract(
   const baseModeNote = mode === "FL2VA"
     ? "FL2VA keyframe bridge: H3 sees <Picture 1> (0.00s) and <Picture 2> (end). Keep the alignment line first. Pair each person across both frames by stable visual traits and motion continuity—never by screen side or pixel size—and describe ONLY the continuous visible transition bridging Frame 0 to the final frames."
     : mode === "I2VA"
-      ? "I2VA Delta-first motion: H3 already sees <Picture 1> as Frame 0 (it owns appearance, room, wardrobe, and lighting—re-describing static details or unmentioned held/background props causes redraws, attribute bleed, and spontaneous cuts). Keep the alignment line first, open directly from <Picture 1>'s real framing and pose using brief distinct handles (<=15 words), spend >=85% on what CHANGES (physical motion, interaction, ONE smooth camera trajectory, and synced sound), and deduplicate any repeated macro/texture snippets concisely ONCE on the closest in-focus foreground surface."
+      ? "I2VA Delta-first motion: H3 already sees <Picture 1> as Frame 0 (it owns appearance, room, wardrobe, and lighting—re-describing static details or unmentioned held/background props causes redraws, attribute bleed, and spontaneous cuts). Keep the alignment line first, open directly from <Picture 1>'s real framing and pose using brief distinct handles and the support relationships needed for the action, focus on what CHANGES (physical motion, interaction, requested camera behavior, and synced sound), and deduplicate any repeated macro/texture snippets concisely ONCE on the closest in-focus foreground surface."
       : mode === "L2VA"
         ? "L2VA end-frame convergence: keep the alignment line for Picture 1 (end), infer one natural starting state, and converge smoothly onto Picture 1 only in the final frames."
         : "T2VA text-to-video: start directly with integrated_multimodal_description: (no alignment line), establishing the complete visual world, subjects, lighting, motion, camera, and audio cleanly from text.";
@@ -194,8 +194,8 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
   const wordRange = strataH3WordGuidance(mode, duration, preset, source);
   const detailedExpansionRule = preset === "detailed-cinematic"
     ? isImageAnchored
-      ? " Develop EVERY user-requested beat into rich grounded motion, tactile in-focus contact, natural expression/reaction, synced foley, and smooth optical parallax linked naturally with 'as'/'while'—scale length with the brief's real action density and never pad a simple brief with invented subplots, dialogue, or static image recaps."
-      : " Develop EVERY user-requested beat into rich cinematic execution—deepening the continuous physical process (action flow, tactile surface response, natural expression/reaction, layered synced foley/acoustics, and smooth optical camera parallax) linked smoothly with 'as'/'while'—never pad length with invented subplots or dialogue."
+      ? " Develop EVERY user-requested beat into rich grounded motion, tactile in-focus contact, natural expression/reaction, synced foley linked naturally with 'as'/'while'—scale length with the brief's real action density and never pad a simple brief with invented subplots, dialogue, or static image recaps."
+      : " Develop EVERY user-requested beat into rich cinematic execution—deepening the continuous physical process (action flow, tactile surface response, natural expression/reaction, layered synced foley/acoustics) linked smoothly with 'as'/'while'—never pad length with invented subplots or dialogue."
     : "";
   const timestampGuidance = needsPhaseTimestamps
     ? explicitNoCut
@@ -214,7 +214,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
       "H3 PITFALLS — WRONG vs RIGHT:",
       "1. T2VA vs I2VA discipline: in T2VA, build the full visual world cleanly from text; in I2VA/FL2VA, `<Picture 1>` already owns static look, wardrobe, and room—describe ONLY evolving changes (re-describing static details or unmentioned held props triggers redraws, attribute bleed, and cuts).",
       "2. Identity & positive-only phrasing: keep separate people and traits isolated; describe ONLY what IS visible and audible plus `non_diegetic_music: N/A` (omit absent items instead of writing negative keyword lists).",
-      "3. Frame-0 continuity & ONE camera track: open from `<Picture 1>`'s real framing and pose, evolve framing through ONE smooth physical camera path, and use ONLY existing subjects/limbs from `<Picture 1>` (never spawn phantom limbs or props out of surfaces).",
+      "3. Respect each reference role. Track body parts back to their owner across occlusion. Keep a fixed camera fixed and distinguish camera rotation from a subject turning.",
       "4. Audio section hygiene: put spoken dialogue (`<d>[Language] ...</d>`) + synced SFX in the main timeline; ONLY ambient/foley (1–4 sentences, zero speech/timestamps) in `overall_soundscape:`; score or `N/A` in `non_diegetic_music:`."
     ].join("\n"),
     "CORE INTENT LOCK: Preserve every requested subject, actor→action→target, verb meaning, repetition, timing, and late camera trajectory. Silently fix draft typos/slips ('dogging'→'dodging', 'setting'→'sitting') and merge repeated camera starts or duplicated texture snippets."
@@ -224,7 +224,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     ? "- Multi-shot structure: keep requested cuts using `[Shot 1]` (untimed) then `[Shot 2] At 00:SS.mmm, ...` with strictly increasing local timestamps."
     : explicitNoCut
       ? "- Strict single-take anti-cut lock (user explicitly requested no cuts): write `[Shot 1]` ONCE, open `[Shot 1]` directly with ONE concise lock phrase ('In one continuous unbroken camera shot with no cuts from first frame to last, ...'), keep the entire `[Shot 1]` as ONE unbroken flowing paragraph with inline timestamps (never newline-separated shot blocks), drive all reframing through ONE smooth physical camera trajectory, and NEVER repeat 'never cutting', 'no cuts', or 'cuts to' in the middle or end of the body."
-      : "- Strict single-take lock: write `[Shot 1]` ONCE at the start of the timeline, open with an unbroken single-take phrase ('In one continuous unbroken shot...'), and connect all reframing smoothly along one continuous physical camera path so H3 never invents a hard cut.";
+      : "- Strict single-take lock: write `[Shot 1]` ONCE at the start of the timeline, open with an unbroken single-take phrase ('In one continuous unbroken shot...'), and connect all reframing smoothly along ONE smooth camera trajectory only if movement is requested so H3 never invents a hard cut.";
 
   // Dynamic per-request contract & matched skills placed AFTER image(s) in the user turn
   // so [Static System + Image(s)] stays KV-cached and Qwen Hybrid/IQ3_XXS gets recency focus.
@@ -258,17 +258,15 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     `STYLE DIRECTION (${preset}):\n${strataPresetDirective(preset, settings.h3PromptPresets[preset])}`
   ].filter(Boolean).join("\n\n");
 
-  const worksheet = hasReferenceMedia
-    ? [
-        "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—never print in final answer):",
-        "1. IMAGE GROUND TRUTH (output directly in 1 pass when clear; use `ZOOM_CROP` ONLY if a brief-named tiny subject genuinely cannot be located or read): verify real Frame-0 pose, viewer-side chirality (`screen-left/right`), bare vs socked/stockinged vs shod footwear, and grounded contact surface—ignore passive unmentioned props.",
-        `2. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): describe ONLY changes from Frame 0 obeying real joint limits (neck <=75°, NEVER 180° head/neck/spine twists); route any requested macro texture ONCE onto the closest in-focus surface; keep 1 \`[Shot 1]\`, 1 smooth camera path, and pure ambient \`overall_soundscape:\`.`
-      ].join("\n")
-    : [
-        "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—never print in final answer):",
-        "1. SUBJECTS & WORLD: establish clear visual handles, environment, lighting, and requested actions/audio.",
-        `2. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): obey real human joint limits (neck <=75°, NEVER 180° head/neck/spine twists); keep 1 smooth camera trajectory and pure ambient \`overall_soundscape:\`.`
-      ].join("\n");
+  const openingImage = !native && (mode === "I2VA" || mode === "FL2VA");
+  const worksheet = [
+    "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—never print in final answer):",
+    hasReferenceMedia
+      ? "1. IMAGE GROUND TRUTH: output directly in 1 pass when clear; use `ZOOM_CROP` ONLY for an unreadable named target. Verify only relevant identity, posture, support, clothing and viewer-side relationships. " +
+        (openingImage ? "Start at the actual pose in Frame 0." : "Use each image only in its assigned role.")
+      : "1. SUBJECTS & WORLD: establish visual handles, environment, lighting and the requested actions/audio.",
+    `2. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): for each beat identify who moves, what stays supported, what the camera can see and where the motion ends. Preserve joint continuity, avoid extra gestures and apply macro detail only to the in-focus surface.`
+  ].join("\n");
 
   const hasRequestedDialogueOrText = extractH3DialogueLocks(source).length > 0
     || extractH3VisibleTextLocks(source).length > 0

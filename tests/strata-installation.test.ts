@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultSettings } from "../src/core/defaults";
-import { STRATA_ENGINE_URL, STRATA_REVISION, STRATA_ENGINE_BYTES, STRATA_ENGINE_FILES, STRATA_RELEASES, STRATA_LLAMA_REVISION } from "../src/core/catalog/dependencies/strata";
+import { STRATA_ENGINE_URL, STRATA_VERSION, STRATA_REVISION, STRATA_ENGINE_VERSION, STRATA_ENGINE_BYTES, STRATA_ENGINE_FILES, STRATA_RELEASES, STRATA_LLAMA_REVISION } from "../src/core/catalog/dependencies/strata";
 import { installStrataRuntime, strataManagedReceipt, verifyStrataEngineArchive, managedStrataDirectory, resolvedStrataDirectory, strataInstalledRelease, canUninstallStrata } from "../electron/services/strata-installation";
 import { InstallationCancellation, installationSignal } from "../electron/services/installation-cancellation";
 import * as vectorTools from "../electron/services/strata-uncensored";
@@ -17,15 +17,16 @@ import { STRATA_QWEN4_ENGINE } from "../src/core/catalog/dependencies/strata-qwe
 import { hasQwen4Engine } from "../electron/services/strata-qwen4-engine";
 import { STRATA_QWEN4_COMMUNITY_VECTOR } from "../src/core/strata-uncensored";
 
-const qwen4ManifestFixture = vi.hoisted(() => () => JSON.stringify({
-  id: "strata-q4-lite", shape: "q4_lite", version: "0.1.77", variant: "cuda13", platform: "windows-x86_64", backend: "cuda",
+const qwen4ManifestFixture = vi.hoisted(() => (version = "0.1.83") => JSON.stringify({
+  id: "strata-q4-lite", shape: "q4_lite", version, variant: "cuda13", platform: "windows-x86_64", backend: "cuda",
   files: ["strata.exe", "strata-vision.exe"].map(path => ({ path, bytes: 7 }))
 }));
 vi.mock("../src/core/catalog/dependencies/strata-qwen4", async importOriginal => {
   const catalog = await importOriginal<typeof import("../src/core/catalog/dependencies/strata-qwen4")>();
   const { createHash } = await import("node:crypto");
   return { ...catalog, STRATA_QWEN4_ENGINE: { ...catalog.STRATA_QWEN4_ENGINE, bytes: 7, sha256: createHash("sha256").update("fixture").digest("hex") },
-    STRATA_QWEN4_ENGINE_MANIFEST_SHA256: createHash("sha256").update(qwen4ManifestFixture()).digest("hex") };
+    STRATA_QWEN4_ENGINE_MANIFEST_SHA256: createHash("sha256").update(qwen4ManifestFixture()).digest("hex"),
+    STRATA_QWEN4_PREVIOUS_MANIFESTS: { "0.1.81": createHash("sha256").update(qwen4ManifestFixture("0.1.81")).digest("hex") } };
 });
 
 // Installation commands and extraction are already mocked. Use a synthetic manifest
@@ -96,7 +97,7 @@ describe("Strata software installer", () => {
   it.each([false, true])("reuses an unchanged FlashNext engine or downloads after detecting corrupted bytes (%s)", async corrupt => {
     const { root, runtime } = await fixture();
     await fs.mkdir(path.join(root, "engine"), { recursive: true });
-    await fs.writeFile(path.join(root, "lvs-strata-install.json"), JSON.stringify({ owner: "local-video-studio", ...STRATA_RELEASES[1], installedAt: "fixture" }));
+    await fs.writeFile(path.join(root, "lvs-strata-install.json"), JSON.stringify({ owner: "local-video-studio", ...STRATA_RELEASES[0], installedAt: "fixture" }));
     for (const name of STRATA_ENGINE_FILES) {
       await fs.writeFile(path.join(root, name), name.endsWith("engine-component.json") ? strataEngineManifestFixture() : "fixture");
     }
@@ -106,7 +107,7 @@ describe("Strata software installer", () => {
     expect(result.ok, result.log).toBe(true);
     const downloads = runtime.download.mock.calls.filter(([url]) => url === STRATA_ENGINE_URL);
     expect(downloads).toHaveLength(corrupt ? 1 : 0);
-    expect(result.log).toContain(corrupt ? "local verification failed" : "FlashNext engine 0.1.73 · reused verified local component");
+    expect(result.log).toContain(corrupt ? "local verification failed" : `FlashNext engine ${STRATA_ENGINE_VERSION} · reused verified local component`);
     expect(await fs.readFile(engine, "utf8")).toBe("fixture");
   });
 
@@ -114,7 +115,11 @@ describe("Strata software installer", () => {
     const { root, runtime } = await fixture();
     await fs.mkdir(root, { recursive: true });
     await fs.writeFile(path.join(root, "lvs-strata-install.json"), JSON.stringify({ owner: "local-video-studio", ...STRATA_RELEASES[0], installedAt: "fixture" }));
-    expect(await hasQwen4Engine(root)).toBe(false);
+    const oldEngine = path.join(root, "engine-qwen4");
+    await fs.mkdir(oldEngine);
+    await fs.writeFile(path.join(oldEngine, "engine-component.json"), qwen4ManifestFixture("0.1.81"));
+    for (const name of ["strata.exe", "strata-vision.exe"]) await fs.writeFile(path.join(oldEngine, name), "fixture");
+    expect(await hasQwen4Engine(root)).toBe(true);
     const first = await installStrataRuntime(createDefaultSettings(), runtime);
     expect(first.ok, first.log).toBe(true);
     expect(await hasQwen4Engine(root)).toBe(true);
@@ -297,7 +302,7 @@ describe("Strata software installer", () => {
     expect(result.log).toContain("2/3，HTTP/1.1");
     expect(await strataManagedReceipt(root)).toBe(true);
   });
-  it.each(["0.2.13", "0.2.15", "0.2.17", "0.2.20", "0.2.22", "0.2.23", "0.2.28"])("upgrades a %s runtime through the same transaction and removes its old software", async previousVersion => {
+  it.each(["0.2.13", "0.2.15", "0.2.17", "0.2.20", "0.2.22", "0.2.23", "0.2.28", "0.2.29", "0.2.31", "0.2.32"])("upgrades a %s runtime through the same transaction and removes its old software", async previousVersion => {
     const { folder, root, runtime } = await fixture();
     expect((await installStrataRuntime(createDefaultSettings(), runtime)).ok).toBe(true);
     const previous = STRATA_RELEASES.find(item => item.version === previousVersion)!;
@@ -306,10 +311,10 @@ describe("Strata software installer", () => {
     runtime.download.mockClear();
     const result = await installStrataRuntime(createDefaultSettings(), runtime);
     expect(result.ok, result.log).toBe(true);
-    expect(strataInstalledRelease(root)?.version).toBe("0.2.29");
+    expect(strataInstalledRelease(root)?.version).toBe(STRATA_VERSION);
     expect(await fs.readFile(path.join(root, "settings.json"), "utf8")).toContain("user settings");
     expect(await hasDeepSeekEngine(root, false)).toBe(true);
-    expect(runtime.download.mock.calls.some(([url]) => url === STRATA_ENGINE_URL)).toBe(previousVersion !== "0.2.28");
+    expect(runtime.download.mock.calls.some(([url]) => url === STRATA_ENGINE_URL)).toBe(true);
     expect(runtime.download.mock.calls.some(([url]) => url === STRATA_DSV41_URL)).toBe(false);
     expect(result.log).toContain("reused verified local component");
     expect((await fs.readdir(folder)).some(name => /backup-|failed-|^\.install-/u.test(name))).toBe(false);

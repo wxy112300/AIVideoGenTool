@@ -362,7 +362,10 @@ export async function enhancePromptWithStrata(
             const repairedResult = validatedOutput(repairedCandidate, request, settings.uiLocale);
             const repairedAudit = auditH3Layer2Output(repairedResult, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
             const repairedSevere = filterSevereH3Layer2RepairIssues(repairedAudit.issues);
-            if (repairedSevere.length < severeIssues.length) {
+            const preservesTimes = missingH3SourceTimepoints(request.prompt, repairedResult, h3Mode,
+              request.h3DurationSeconds ?? 5, h3TimelineDurationForRequest(request)).length === 0;
+            if (preservesTimes && repairedSevere.length < severeIssues.length
+              && repairedSevere.every(issue => severeIssues.some(original => original.code === issue.code))) {
               result = repairedResult;
             }
           } catch (error) {

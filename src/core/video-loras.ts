@@ -14,14 +14,13 @@ import {
   H3_DETAIL_SLIDER_LORA_ID,
   H3_SPEED_SLIDER_LORA_ID,
   LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME,
+  LEGACY_H3_CINEMATIC_REALISM_V2_FILENAME,
   H3_BETTER_HUMAN_MOTION_LORA_FILENAME,
   H3_BETTER_HUMAN_MOTION_LORA_ID,
   H3_EQUI360_LORA_FILENAME,
   H3_EQUI360_LORA_ID,
   H3_VR180_SBS_LORA_FILENAME,
   H3_VR180_SBS_LORA_ID,
-  H3_AFTER_MIDNIGHT_LORA_FILENAME,
-  H3_AFTER_MIDNIGHT_LORA_ID,
   H3_FACIAL_REALISM_CLOSEUP_LORA_FILENAME,
   H3_FACIAL_REALISM_CLOSEUP_LORA_ID,
   H3_REALISM_PEOPLE_LORA_FILENAME,
@@ -70,8 +69,6 @@ export {
   H3_EQUI360_LORA_ID,
   H3_VR180_SBS_LORA_FILENAME,
   H3_VR180_SBS_LORA_ID,
-  H3_AFTER_MIDNIGHT_LORA_FILENAME,
-  H3_AFTER_MIDNIGHT_LORA_ID,
   H3_FACIAL_REALISM_CLOSEUP_LORA_FILENAME,
   H3_FACIAL_REALISM_CLOSEUP_LORA_ID,
   H3_REALISM_PEOPLE_LORA_FILENAME,
@@ -157,7 +154,6 @@ export const H3_TURBO_8STEP_V1_LORA = requiredBuiltinVideoLora(H3_TURBO_8STEP_V1
 export const H3_REF2V_TURBO_LORA = requiredBuiltinVideoLora(H3_REF2V_TURBO_LORA_ID);
 export const H3_PDD_FL2VA_LORA = requiredBuiltinVideoLora(H3_PDD_FL2VA_LORA_ID);
 export const H3_PDD_REF2VA_LORA = requiredBuiltinVideoLora(H3_PDD_REF2VA_LORA_ID);
-export const H3_AFTER_MIDNIGHT_LORA = requiredBuiltinVideoLora(H3_AFTER_MIDNIGHT_LORA_ID);
 export const H3_REALISM_PEOPLE_LORA = requiredBuiltinVideoLora(H3_REALISM_PEOPLE_LORA_ID);
 export const H3_FACIAL_REALISM_CLOSEUP_LORA = requiredBuiltinVideoLora(H3_FACIAL_REALISM_CLOSEUP_LORA_ID);
 
@@ -167,7 +163,11 @@ const REMOVED_VIDEO_LORA_NAMES: Readonly<Record<string, string>> = {
   "minimax-h3-turbo-ckpt850-ema": "MiniMax H3 Turbo ckpt850 EMA · 4-step motion fallback",
   "minimax-h3-lightx2v-turbo-4step": "LightX2V Turbo 4-Step · legacy v0.1",
   "minimax-h3-lightx2v-turbo-4step-768p-v1": "LightX2V Turbo 4-Step v1.0 · 768p",
-  "minimax-h3-pink-fluffy-bunny-nsfw": "PinkFluffyBunny NSFW"
+  "minimax-h3-pink-fluffy-bunny-nsfw": "PinkFluffyBunny NSFW",
+  "minimax-h3-mmh3-realism-slider-v2": "MMH3 Realism Slider V2 · Base H3",
+  "minimax-h3-after-midnight-ref2va-nsfw": "AfterMidnight NSFW · Ref2VA v1.2",
+  "minimax-h3-hmnsfw-aio-v25": "HMNSFW AIO v2.5",
+  "minimax-h3-hmbreasts-v2": "HMBreasts v2 · H3"
 };
 
 const legacyTurboLoraIdSet = new Set<string>([
@@ -392,20 +392,6 @@ export function videoLoraConfigurationIssues(context: {
   const selectedTurboLoras = context.videoLoras.filter((lora) =>
     isH3LowStepLoraId(lora.id) && videoLoraCompatibleWithModel(lora, context.modelId)
   );
-  if (!context.preserveFrozenSampling && selectedIds.has(H3_AFTER_MIDNIGHT_LORA_ID) &&
-      videoLoraCompatibleWithModel(H3_AFTER_MIDNIGHT_LORA, context.modelId)) {
-    for (const lora of selectedTurboLoras) {
-      if (!isH3Ref2vTurboLoraId(lora.id) && !isH3PddRef2vaLoraId(lora.id)) continue;
-      const usesSimple = usesCurrentH3LightX2vSampling(lora) || isH3PddRef2vaLoraId(lora.id);
-      push({
-        code: `sampling:${H3_AFTER_MIDNIGHT_LORA_ID}:${lora.id}`,
-        severity: usesSimple ? "error" : "warning",
-        loraIds: [H3_AFTER_MIDNIGHT_LORA_ID, lora.id],
-        message: loraRuleText(H3_AFTER_MIDNIGHT_LORA_ID, usesSimple ? "afterMidnightSimpleConflict" : "afterMidnightTurbo", context.locale)
-          .replace("{name}", lora.name)
-      });
-    }
-  }
   for (let index = 1; index < selectedTurboLoras.length; index += 1) {
     const previous = selectedTurboLoras[index - 1]!;
     const current = selectedTurboLoras[index]!;
@@ -608,9 +594,9 @@ export function videoLorasForCreation(
   return normalizeVideoLoras(value).map((lora) => {
     const filename = lora.filename.replaceAll("\\", "/").split("/").at(-1) ?? "";
     if (lora.id === H3_CINEMATIC_REALISM_LORA_ID &&
-        filename === LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME) {
+        (filename === LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME || filename === LEGACY_H3_CINEMATIC_REALISM_V2_FILENAME)) {
       const current = H3_CINEMATIC_REALISM_LORA;
-      return videoLoraSelection(current, lora.strength === 0.5 ? current.strength : lora.strength);
+      return videoLoraSelection(current, filename === LEGACY_H3_CINEMATIC_REALISM_LORA_FILENAME && lora.strength === 0.5 ? current.strength : lora.strength);
     }
     const replacedWeight = (lora.id === H3_TURBO_LORA_ID &&
       /^minimax_h3_fl2v_turbo_4step_v1\.[12]_768p_comfyui_bf16\.safetensors$/i.test(filename)) ||
@@ -642,7 +628,7 @@ export function videoLoraCompatibleWithModel(
   if (!matches(baseId) && (!baseModel || !matches(baseModel))) return false;
   if (fixedRecipe) {
     // These profiles own their sampler and schedule. Only ordinary model patches carry across.
-    return lora.purpose !== "performance" && !isH3LowStepLoraId(lora.id) && lora.id !== H3_AFTER_MIDNIGHT_LORA_ID;
+    return lora.purpose !== "performance" && !isH3LowStepLoraId(lora.id);
   }
   // PDD ships an output head bank alongside the LoRA for a particular training base.
   return !isH3PddLoraId(lora.id);

@@ -8,6 +8,17 @@
 
 ## Unreleased
 
+## 0.72.2 — 2026-12-17
+
+- H3 LoRA 精简与镜像管理（patch）：移除无公开免登 Hugging Face 源或重复受限的 LoRA（`MMH3 Realism Slider V2`、`AfterMidnight NSFW · Ref2VA v1.2`、`HMNSFW AIO v2.5`、`HMBreasts v2`），保留历史只读快照兼容；`MiniMax H3 Cinematic Realism` 切回公开 Hugging Face V1.0 正式版；其余社区 LoRA（含 `Realism Slider V1`、`Mystic XXX v5`、`HMNSFW Extreme Realism v3`、`VBVR Pro V2`、`Motion Speed Slider v1.1`、`MPOV`、`Kissing Together v1`、`Unlocked V3`）统一改用固定提交 Hugging Face 直链并随设置中的模型下载源切换镜像。
+- 开发工具（patch）：精简常驻项目指令和 Skill。应用 harness 新增 `--brief`，旅程指南去重、扫描结果按就绪状态分组，默认输出和 `--output` 完整报告保持兼容。
+- H3 提示词增强（patch）：按姿势和动作区分回看、行走转身、手脚接触及口部表情，保留微缩成人比例与参考图穿着约束。新增中文异常转头和身体部位分离检查，二次修复丢失指定时间点时保留原候选。
+- ComfyUI 与依赖推荐（patch）：推荐核心更新至 `0.49.0`，`comfy-kitchen` 修复目标升至 `0.2.44`，通用 `ComfyUI-GGUF` 更新至 `ff8d4866`。各工作流最低兼容线与现有权重、队列快照保持兼容。
+- Strata（patch）：推荐源码升级至 `0.2.33`（`4f07a6b1`），FlashNext 和 Qwen4 Windows CUDA 13 引擎升至 `0.1.83`。DeepSeek 继续使用 `0.1.59`。已校验的 FlashNext 和 Qwen4 pack 可继续复用。
+- VideoHelperSuite（patch）：推荐源码升至 `1.7.11`（`079c7abc`），保留 ComfyUI 分批兼容补丁，并记录已安装提交。待审 Registry 条目的版本可继续通过上游源码识别。
+- 升级 Harness（patch）：新增 `audit-node-upgrade`，在旧节点仍安装时用真实应用扫描，核对旧安装可用和更新提示，并输出本机、推荐、上游版本与来源。
+- 节点推荐与跨机更新适配（patch）：推荐升级 MiniMax H3 Prompt Writer `0.5.1`、PlagueKind H3 SLA `1.7.4`、ComfyUI Inpaint Nodes `1.5.0`、ComfyUI-LTXVideo `1.1.1`、MMH3 Ultimate Upscale `0.1.0`，以及 KJNodes（`01cec8f4`）、Frame Interpolation（`1dc610da`）与 Tessera（`1e35ce77`）的固定提交。已验证的 GGUF 与 MMH3 旧提交显示为可更新，DLSS5 使用支持现有 HDR 路径的 `video2dlssnr v1.3`。设置页标明上游版本来源，对缺少本地版本号的节点显示已读到的提交。
+
 ## 0.72.1 — 2026-12-10
 
 - H3 节点（patch）推荐 ComfyUI-GGUF H3 `26.12.09` 与 H3 Motion Context `0.9.3`。Q3 图继续使用原 loader 输出槽，Motion Context 续写沿用 `pinned`。

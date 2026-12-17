@@ -240,6 +240,7 @@ type SettingsCopyKey =
   | "nodes.versionUnread"
   | "nodes.recommendedVersion"
   | "nodes.latestVersion"
+  | "nodes.sourceVersion"
   | "nodes.versionUnavailable"
   | "nodes.rollingVersion"
   | "nodes.rollingRecommendation"
@@ -627,6 +628,7 @@ const zhCN: SettingsCopyCatalog = {
   "nodes.versionUnread": "未读取",
   "nodes.recommendedVersion": "推荐",
   "nodes.latestVersion": "最新",
+  "nodes.sourceVersion": "上游源码",
   "nodes.versionUnavailable": "未标注",
   "nodes.rollingVersion": "滚动版",
   "nodes.rollingRecommendation": "跟随上游",
@@ -1011,6 +1013,7 @@ const zhTW: SettingsCopyCatalog = {
   "nodes.versionUnread": "未讀取",
   "nodes.recommendedVersion": "建議",
   "nodes.latestVersion": "最新",
+  "nodes.sourceVersion": "上游原始碼",
   "nodes.versionUnavailable": "未標註",
   "nodes.rollingVersion": "滾動版",
   "nodes.rollingRecommendation": "跟隨上游",
@@ -1395,6 +1398,7 @@ const enUS: SettingsCopyCatalog = {
   "nodes.versionUnread": "Not detected",
   "nodes.recommendedVersion": "Recommended",
   "nodes.latestVersion": "Latest",
+  "nodes.sourceVersion": "Upstream source",
   "nodes.versionUnavailable": "Not published",
   "nodes.rollingVersion": "Rolling",
   "nodes.rollingRecommendation": "Track upstream",

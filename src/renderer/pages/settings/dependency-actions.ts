@@ -5,12 +5,26 @@ import { compareReleaseVersions } from "../../../core/release-version";
 /** One release-version row for nodes and independently managed runtimes. Values are escaped here. */
 export function renderDependencyVersions(locale: Settings["uiLocale"], escape: (value: string) => string,
   versions: { current: string; recommended: string; latest: string; latestSource?: string; currentFallback: string; fallback: string }): string {
+  const publishedLabel = versions.latestSource === "Comfy Registry" ? "Registry"
+    : versions.latestSource === "pyproject.toml · HEAD" ? settingsText(locale, "nodes.sourceVersion")
+    : versions.latestSource === "GitHub Release" && versions.latest && versions.recommended &&
+        compareReleaseVersions(versions.latest, versions.recommended) < 0 ? "GitHub Release"
+    : settingsText(locale, "nodes.latestVersion");
   const entries = [["nodes.localVersion", versions.current, versions.currentFallback],
     ["nodes.recommendedVersion", versions.recommended, versions.fallback],
     ["nodes.latestVersion", versions.latest, versions.fallback]] as const;
-  return `<p class="node-version-line" aria-label="${escape(settingsText(locale, "nodes.versionSummary"))}">${entries.map(([label, version, fallback]) =>
-    `<span class="node-version-item"${label === "nodes.latestVersion" && versions.latestSource ? ` title="${escape(versions.latestSource)}"` : ""}><span class="node-version-label">${escape(label === "nodes.latestVersion" && versions.latestSource === "Comfy Registry" ? "Registry" : settingsText(locale, label))}</span><strong class="node-version-value${label === "nodes.localVersion" && version && versions.recommended && compareReleaseVersions(version, versions.recommended) < 0 ? " behind" : label === "nodes.latestVersion" && version && compareReleaseVersions(version, versions.current) > 0 ? " newer" : ""}">${escape(version ? `v${version}` : label === "nodes.latestVersion" ? settingsText(locale, "nodes.versionUnknown") : fallback)}</strong></span>`
-  ).join('<span class="node-version-separator" aria-hidden="true">·</span>')}</p>`;
+  const items = entries.map(([label, version, fallback]) => {
+    const latest = label === "nodes.latestVersion";
+    const hint = latest && versions.latestSource ? ` title="${escape(versions.latestSource)}"` : "";
+    const behind = label === "nodes.localVersion" && version && versions.recommended &&
+      compareReleaseVersions(version, versions.recommended) < 0;
+    const newer = latest && version && compareReleaseVersions(version, versions.current) > 0;
+    const displayVersion = /^\d{2}-\d{2}-\d{2}$/u.test(version) ? version.replaceAll("-", ".") : version;
+    const value = displayVersion ? `v${displayVersion}` : latest ? settingsText(locale, "nodes.versionUnknown") : fallback;
+    const caption = latest ? publishedLabel : settingsText(locale, label);
+    return `<span class="node-version-item"${hint}><span class="node-version-label">${escape(caption)}</span><strong class="node-version-value${behind ? " behind" : newer ? " newer" : ""}">${escape(value)}</strong></span>`;
+  });
+  return `<p class="node-version-line" aria-label="${escape(settingsText(locale, "nodes.versionSummary"))}">${items.join('<span class="node-version-separator" aria-hidden="true">·</span>')}</p>`;
 }
 
 export interface DependencyActionOptions {

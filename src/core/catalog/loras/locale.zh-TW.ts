@@ -8,7 +8,7 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
       effects: "用於成人內容的寫實影音生成，無觸發詞。",
       stacking: "建議先用標準取樣單獨對照。上游回報可疊加 Turbo，本應用目前 Turbo 配方的組合效果待實測。",
       compatibility: "適用於一般 H3 FL2VA INT8 和 Ref2VA INT8（R2V），共用同一份權重。",
-      source: "Sentinel7 / h3 · 2834417/3446189"
+      source: "HearmemanAI / Hugging Face"
     },
     rules: {}
   },
@@ -137,12 +137,12 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
   },
   "minimax-h3-cinematic-realism": {
     guide: {
-      summary: "Cinematic Realism V2 強化電影光影及膚質。V2 無觸發詞。",
-      recommendedStrength: "預設 0.85，與發佈者建議一致。",
-      effects: "改善景深、肢體穩定性和連續運鏡。",
+      summary: "Cinematic Realism v1.0 強化電影光影、膚質及景深。v1.0 正式版無觸發詞。",
+      recommendedStrength: "預設 0.85，可用於剪枝與非剪枝基座。",
+      effects: "改善景深、膚質紋理、肢體穩定性和連續運鏡。",
       stacking: "建議先單獨使用並保留無 LoRA 同 Seed 基準；可與 Better Human Motion、Camera Motion 或 Realism People 試驗疊加，但尚未完成真實 smoke，出現變形、過度調色或運動不穩時先降低強度。",
       compatibility: "沿用 FL2VA 影片工作流，包括對應量化和衍生模型。",
-      source: "TuTu_1018 / Civitai · V2"
+      source: "TuTu_1018 / Alex995647 Hugging Face mirror · v1.0"
     },
     rules: {
       incompatible: "{name} 不相容目前的基礎模型或輸入模式。",
@@ -249,23 +249,6 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
       orderSuggestion: "建議將 {current} 放在 {previous} 前面；效能 LoRA 通常先載入。"
     }
   },
-  "minimax-h3-after-midnight-ref2va-nsfw": {
-    guide: {
-      summary: "目前確認的 AfterMidnight v1.2 Ref2VA NSFW 內容 LoRA，僅用於 H3 多參考圖路徑。",
-      recommendedStrength: "預設 1.0；README 提供 sexytime 1.0 與 softer 0.8–1.0 兩檔，先固定 1.0 做基準。",
-      effects: "改變成人內容、身體細節與姿態響應；這是內容 LoRA，不會取代 Prompt，也不應移植到 FL2VA。",
-      stacking: "放在 Ref2V Turbo 後、Realism People 等人物 LoRA 後面；與 Turbo 組合時固定 Euler + Beta 並保留單 LoRA 對照。",
-      compatibility: "僅 MiniMax H3 Ref2VA 多參考圖圖生影片；不適用於 FL2VA 首幀、影片續寫或 INT4/GGUF。",
-      source: "SexGod1979 / AfterMidnight-MiniMax-H3-NSFW v1.2"
-    },
-    rules: {
-      incompatible: "{name} 不相容目前的基礎模型或輸入模式。",
-      afterMidnightTurbo: "AfterMidnight 僅用於 Ref2VA；與 Ref2V Turbo 組合時必須使用 Euler + Beta，並檢查音訊與時序穩定性。",
-      afterMidnightSimpleConflict: "AfterMidnight 需要 Beta，{name} 固定 Simple。移除其中一個再生成。",
-      orderSuggestion: "建議將 {current} 放在 {previous} 前面；效能 LoRA 通常先載入。"
-    }
-  },
-
   "minimax-h3-realism-people": {
     guide: {
       summary: "人物/皮膚寫實質量 LoRA，增強自然皮膚紋理、毛孔、透光感、近景面部、微表情和手部活動，減少油光與塑料感。應用會自動把觸發詞 r34l1sm 放到執行 Prompt 開頭。",
@@ -278,7 +261,6 @@ export const zhTWLoraLocales: Record<string, CatalogLoraLocale> = {
     rules: {
       incompatible: "{name} 不相容目前基礎模型或輸入模式。",
       realismTurbo: "Realism People 可與 Turbo 疊加，但低步數可能削弱人物細節；建議 Turbo 在前，並與標準 20 步做同 Seed 對照。",
-      realismAfterMidnight: "Realism People 與 AfterMidnight 都會改變人物和身體細節；組合屬於未充分驗證路徑，建議分別降低強度並檢查膚色、手部和動作。",
       realismCameraMotion: "Realism People + Camera Motion 可作為可選雙 LoRA（0.85 + 0.80）；目前組合尚未完成真實 smoke，先用同 Prompt/Seed 對照，出現塑料感、過銳或運鏡不穩時降低強度。",
       orderSuggestion: "建議將 {current} 放在 {previous} 前面；推薦順序為效能 LoRA、人物/質量 LoRA、內容 LoRA。"
     }
