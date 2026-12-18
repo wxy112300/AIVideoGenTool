@@ -40,6 +40,8 @@ export type H3PromptUiKey =
   | "manualEditVersion"
   | "expandedVersion"
   | "wordCount"
+  | "timelineWords"
+  | "timelineCharacters"
   | "wordCountGuidance"
   | "imageWordCount"
   | "promptCheckTitle";

@@ -16,7 +16,8 @@ import { h3PromptOutputLanguageInstruction } from "../../prompt-language.js";
 import { parsePromptAnnotations, promptAnnotationInstruction } from "../../prompt-annotations.js";
 import { formatStrataZoomCropCatalog } from "../../strata-vision-crop.js";
 
-import { countPromptWords } from "../../prompt-count.js";
+import { strataH3LengthRange, stripTrailingStyleBoilerplate } from "../../h3-expansion-quality.js";
+export { strataH3WordGuidance } from "../../h3-expansion-quality.js";
 
 const explicitNoCutRequestPattern = /(?:\b(?:no\s+(?:editorial\s+)?cuts?|without\s+(?:any\s+)?(?:editorial\s+)?cuts?|never\s+cut(?:s|ting)?|zero\s+cuts?|unbroken\s+(?:single\s+)?(?:take|shot)|one\s+continuous\s+(?:unbroken\s+)?(?:take|shot|camera\s+shot)|single\s+(?:continuous\s+)?(?:unbroken\s+)?(?:take|shot)|one[- ]take|single[- ]take)\b|一镜到底|禁止切镜|不切镜|不要切镜|别切镜|无切镜|单镜头连续|不断镜)/iu;
 
@@ -27,17 +28,6 @@ export function hasExplicitH3NoCutRequest(text: string | undefined): boolean {
 const explicitTimepointPattern = /(?:\b\d{1,2}:\d{2}(?:\.\d+)?\b|\b\d+(?:\.\d+)?\s*(?:[-–—~]\s*\d+(?:\.\d+)?\s*)?(?:s|sec|secs|seconds?)\b|\d+(?:\.\d+)?\s*(?:[-–—~至到]\s*\d+(?:\.\d+)?\s*)?秒)/iu;
 
 const sequentialPhaseCuePattern = /(?:\b(?:and\s+then|then|after\s+that|next|finally|eventually|first\b[^.!?\n]{0,40}\bthen|before\s+\w+ing|all\s+the\s+way\s+to)\b|然后|接着|随后|紧接着|最后|先[^。！？；;\n]{1,18}再|一路)/giu;
-
-/** Strip common trailing quality/lens boilerplate when estimating narrative action density in I2V briefs. */
-function stripTrailingStyleBoilerplate(sourcePrompt: string): string {
-  return sourcePrompt
-    .replace(/Live-action photographic texture[^.\n]*\./giu, "")
-    .replace(/Extreme macro surface realism[^.\n]*\./giu, "")
-    .replace(/Ultra-low-angle wide-macro probe lens[^.\n]*\./giu, "")
-    .replace(/One continuous unbroken take[^.\n]*\./giu, "")
-    .replace(/non_diegetic_music\s*:\s*N\/A/giu, "")
-    .trim();
-}
 
 /**
  * Determine whether an I2VA/FL2VA/L2VA single-shot prompt genuinely benefits from inline
@@ -58,42 +48,6 @@ export function hasH3MultiPhaseTimelineNeed(
     .map((part) => part.trim())
     .filter((part) => part.length >= 12).length;
   return durationSeconds >= 10 && sentenceCount >= 3;
-}
-
-/**
- * Mode-aware grounded prose budget for Strata (Qwen 3.8 Flash Next):
- * - T2VA builds the entire visual world from text, so it keeps generous cinematic scene budgets.
- * - I2VA/FL2VA/L2VA receive Frame 0 (<Picture 1>) carrying ~80% of static visual data, so they use
- *   elastic Delta-first budgets that scale with real action density instead of forcing 600–850w padding.
- */
-export function strataH3WordGuidance(
-  mode: H3PromptMode,
-  durationSeconds: number,
-  preset: H3PromptPreset,
-  sourcePrompt = ""
-): { min: number; max: number } {
-  const detailed = preset === "detailed-cinematic";
-  const isImageAnchored = mode === "I2VA" || mode === "FL2VA" || mode === "L2VA";
-  const r2vBonus = mode === "R2V" ? 60 : 0;
-  const narrativeWords = countPromptWords(isImageAnchored ? stripTrailingStyleBoilerplate(sourcePrompt) : sourcePrompt);
-  const denseBonus = narrativeWords > 80 ? Math.min(160, Math.round((narrativeWords - 80) * 0.8)) : 0;
-
-  let base: { min: number; max: number };
-  if (isImageAnchored) {
-    if (durationSeconds <= 6.5) base = detailed ? { min: 150, max: 260 } : { min: 100, max: 180 };
-    else if (durationSeconds <= 11) base = detailed ? { min: 210, max: 350 } : { min: 140, max: 240 };
-    else if (durationSeconds <= 16) base = detailed ? { min: 260, max: 440 } : { min: 180, max: 300 };
-    else base = detailed ? { min: 320, max: 520 } : { min: 220, max: 360 };
-  } else {
-    if (durationSeconds <= 6.5) base = detailed ? { min: 280, max: 420 } : { min: 160, max: 250 };
-    else if (durationSeconds <= 11) base = detailed ? { min: 380, max: 580 } : { min: 220, max: 340 };
-    else if (durationSeconds <= 16) base = detailed ? { min: 480, max: 720 } : { min: 280, max: 440 };
-    else base = detailed ? { min: 580, max: 860 } : { min: 340, max: 540 };
-  }
-  return {
-    min: base.min + r2vBonus + Math.round(denseBonus * 0.5),
-    max: base.max + r2vBonus + denseBonus
-  };
 }
 
 function strataModeContract(
@@ -191,7 +145,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
   const explicitNoCut = shotPolicy !== "allow-multiple" && hasExplicitH3NoCutRequest(`${source}\n${context}`);
   const needsPhaseTimestamps = shotPolicy === "allow-multiple"
     || hasH3MultiPhaseTimelineNeed(source, duration, mode);
-  const wordRange = strataH3WordGuidance(mode, duration, preset, source);
+  const wordRange = strataH3LengthRange(mode, duration, preset, source, language === "zh");
   const detailedExpansionRule = preset === "detailed-cinematic"
     ? isImageAnchored
       ? " Develop EVERY user-requested beat into rich grounded motion, tactile in-focus contact, natural expression/reaction, synced foley linked naturally with 'as'/'while'—scale length with the brief's real action density and never pad a simple brief with invented subplots, dialogue, or static image recaps."
@@ -204,7 +158,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     : " Flow smoothly in ONE unbroken chronological sequence using natural causal connectors ('as', 'while', 'gradually', 'before') without artificial timestamp slicing.";
   const densityLine = language === "en"
     ? `TARGET LENGTH & TIMELINE PROGRESSION (${isImageAnchored ? "elastic Delta guide" : "scene guide"}): aim for ~${wordRange.min}–${wordRange.max} grounded English words in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance}`
-    : `TARGET LENGTH & TIMELINE PROGRESSION (${isImageAnchored ? "elastic Delta guide" : "scene guide"}): aim for ~${Math.round(wordRange.min * 1.8)}–${Math.round(wordRange.max * 1.8)} grounded Chinese characters in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance}`;
+    : `TARGET LENGTH & TIMELINE PROGRESSION (${isImageAnchored ? "elastic Delta guide" : "scene guide"}): aim for ~${wordRange.min}–${wordRange.max} grounded Chinese characters in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance}`;
 
   // 100% STATIC immutable system prefix so Strata's --prompt-cache-root AND
   // [system + image(s)] KV prefix stay cached across brief edits, skill swaps, and repair turns.
@@ -234,7 +188,7 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
       shotPolicyLine,
       h3DurationPlan(mode, duration, preset, duration),
       strataModeContract(mode, duration, native, Boolean(request.extensionSource), request.continuumPreviousChunk, request.referenceContext),
-      "Required output skeleton (exact English ASCII headings once; alignment line ONLY at top; start `integrated_multimodal_description:` directly with `[Shot 1] `):",
+      `Required output skeleton (exact English ASCII headings once in order; start ${mode === "R2V" ? "detailed_description:" : "integrated_multimodal_description:"} with [Shot 1]):`,
       h3PromptSectionSkeleton(mode, duration, native),
       "</mode_contract>"
     ].filter(Boolean).join("\n"),
@@ -276,9 +230,10 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     worksheet,
     densityLine,
     `FINAL TASK: Write ONLY the final ${duration.toFixed(2)}-second ${mode} H3 prompt starting with the exact required alignment/field skeleton.`,
+    "Check every field is present and filled. Keep [Shot 1] untimed at its opening. Finish with overall_soundscape: (1–4 sentences) and non_diegetic_music: (N/A or up to 3 sentences).",
     h3PromptOutputLanguageInstruction(request, { uiLocale: settings.uiLocale, promptLanguage: language }),
     hasRequestedDialogueOrText
-      ? "Keep dialogue, lyrics, and visible text verbatim in their original language (English language tag inside `<d>[Chinese] ...</d>`)."
+      ? "Keep dialogue, lyrics, and visible text verbatim in their original language (stable speaker ID such as (S1) before `<d>[Chinese] ...</d>`)."
       : "NO DIALOGUE REQUESTED: Do NOT invent any spoken lines, `<d>...</d>` tags, or `says:` clauses anywhere in the output."
   ].filter(Boolean).join("\n");
 

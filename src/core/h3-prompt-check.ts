@@ -1,10 +1,11 @@
 import type { H3PromptMode, VideoLoraSelection } from "../types.js";
 import { createTranslator, type Translate } from "./i18n.js";
 import { uiKeys } from "./i18n-keys.js";
-import { inferH3PromptMode } from "./h3-prompt.js";
+import { h3PromptSections, inferH3PromptMode } from "./h3-prompt.js";
 import { parseH3Timecode } from "./h3-temporal.js";
 import {
   promptContainsVideoLoraTrigger,
+  videoPromptForLoras,
   videoLoraDefinition
 } from "./video-loras.js";
 import {
@@ -39,23 +40,13 @@ export interface H3PromptCheckOptions {
   sourcePrompt?: string;
 }
 
-const baseSections = [
-  "integrated_multimodal_description:",
-  "overall_soundscape:",
-  "non_diegetic_music:"
-] as const;
-
-const r2vSections = [
-  "subject_definitions:",
-  "summary:",
-  "retention_analysis:",
-  "detailed_description:",
-  "overall_soundscape:",
-  "non_diegetic_music:"
-] as const;
+/** The editor previews the same automatic LoRA prefixes the graph will supply. */
+export function checkH3DraftPrompt(text: string, options: H3PromptCheckOptions) {
+  return checkH3Prompt(videoPromptForLoras(text, options.videoLoras), options);
+}
 
 function hasDialogue(prompt: string): boolean {
-  return /<d>\s*\[[^\]]+\]\s*.+?<\/d>/su.test(prompt);
+  return /<d>[\s\S]*?<\/d>/iu.test(prompt);
 }
 
 function hasSpeakerId(prompt: string): boolean {
@@ -155,18 +146,12 @@ export function checkH3Prompt(
       message: t(uiKeys.h3PromptCheck.loraTriggers, { name: lora.name, triggers: missingTriggers.join(", ") })
     });
   }
-  const requiredSections = mode === "R2V" ? r2vSections : baseSections;
+  const requiredSections = h3PromptSections(mode);
   const missingSections = requiredSections.filter((section) => !prompt.includes(section));
   if (missingSections.length) {
     items.push({
       level: "warning",
       message: t(uiKeys.h3PromptCheck.missingSections, { sections: missingSections.join(", ") })
-    });
-  }
-  if (!sectionsInOrder(prompt, requiredSections)) {
-    items.push({
-      level: "warning",
-      message: t(uiKeys.h3PromptCheck.sectionOrder)
     });
   }
   if (!sectionsInOrder(prompt, requiredSections)) {
@@ -185,12 +170,6 @@ export function checkH3Prompt(
   }
 
   if (mode === "R2V") {
-    if (/\b(?:contact sheet|sheet cells?|sampled frames?|internal media analysis)\b/iu.test(prompt)) {
-      items.push({
-        level: "warning",
-        message: t(uiKeys.h3PromptCheck.internalAnalysis)
-      });
-    }
     if (/\b(?:contact sheet|sheet cells?|sampled frames?|internal media analysis)\b/iu.test(prompt)) {
       items.push({
         level: "warning",

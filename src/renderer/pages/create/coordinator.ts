@@ -28,7 +28,7 @@ import { activateCreationDraft, creationDraftForMode, patchCreationDraftForMode,
 import { clearPromptVersion, activePromptIndexForDraft, promptPatchForDraft, promptVersionsForDraft } from "../../../core/draft-prompts";
 import { createClearedDraft, createClearedImageDraft } from "../../../core/draft-defaults";
 import { estimatePromptTextTokens } from "../../../core/prompt-token-estimate";
-import { checkH3Prompt } from "../../../core/h3-prompt-check";
+import { checkH3DraftPrompt as checkH3Prompt } from "../../../core/h3-prompt-check";
 import { ensureMotionContextSourceSlot } from "../../../core/h3-reference";
 import {
   imageModelCapabilityFor,

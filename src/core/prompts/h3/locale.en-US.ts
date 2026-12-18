@@ -25,6 +25,8 @@ export const uiLocale: PromptUiLocale = {
   manualEditVersion: "Manual edit",
   expandedVersion: "Expanded {count}",
   wordCount: "{count} words",
+  timelineWords: "Timeline · {count} words",
+  timelineCharacters: "Timeline · {count} characters",
   wordCountGuidance: "{count} words · reference range {min}–{max} words",
   imageWordCount: "{count} words",
   promptCheckTitle: "H3 prompt check"

@@ -208,10 +208,9 @@ describe("user journeys: actual Create DOM + coordinator + snapshot (synthetic p
     const before = promptVersionsForDraft(h.state().draft).length;
     h.element("#enhance-prompt").click();
     await vi.waitFor(() => expect(h.enhancePrompt).toHaveBeenCalledOnce());
-    await settle();
+    await vi.waitFor(() => expect(promptVersionsForDraft(h.state().draft)).toHaveLength(before + 1));
     expect(h.enhancePrompt.mock.calls[0]?.[0].prompt).toBe(prompt);
     expect(compiled).toContain("Use English explanatory prose.");
-    expect(promptVersionsForDraft(h.state().draft)).toHaveLength(before + 1);
     expect(promptVersionsForDraft(h.state().draft).at(-1)?.text).toContain("<d>[Chinese] 你好。</d>");
     expect(h.state().settings.promptLanguage).toBe("zh");
   });
@@ -382,6 +381,28 @@ describe("user journeys: actual Create DOM + coordinator + snapshot (synthetic p
     expect(scenario.element("#enqueue").disabled).toBe(false);
     scenario.render();
     expect(scenario.element("[data-h3-duration-warning]").hidden).toBe(false);
+  });
+
+  it("applies the Strata I2VA timeline guidance to the completion notice and counter", async () => {
+    const h = journey = await createJourney({ modelId: "minimax_h3_fl2va", duration: 5, startImagePath: "frame.png" });
+    const promptModelId = "strata/qwen3.8-flash-next-iq3_xxs";
+    h.state().settings.promptModelId = promptModelId;
+    const profile = strataPreparationProfiles().find(item => item.id === promptModelId)!;
+    profile.available = true;
+    profile.components.forEach(component => component.found = true);
+    h.scan.modelProfiles.push(profile);
+    h.scan.strataPreparation = { managedInstalled: true } as typeof h.scan.strataPreparation;
+    h.render();
+    h.input("#prompt-enhance-mode", "detailed-cinematic", "change");
+    h.input("#prompt-input", "She walks.");
+    const timeline = Array.from({ length: 165 }, (_, i) => "detail" + i).join(" ");
+    h.enhancePrompt.mockResolvedValueOnce("For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n" +
+      "integrated_multimodal_description: [Shot 1] " + timeline + "\noverall_soundscape: Wind.\nnon_diegetic_music: N/A");
+    h.element("#enhance-prompt").click();
+    await vi.waitFor(() => expect(h.context.notify).toHaveBeenLastCalledWith(expect.any(String), { kind: "task-complete" }));
+    await settle();
+    expect(h.element("#prompt-word-counter").textContent).toContain("165");
+    expect(h.element("#h3-prompt-check").classList.contains("valid")).toBe(true);
   });
 
   it("saves an under-length detailed result with a warning through the actual Enhance button", async () => {

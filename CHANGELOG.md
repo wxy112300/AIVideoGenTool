@@ -8,6 +8,7 @@
 
 ## Unreleased
 
+- H3 提示词增强（patch）：Strata 影视细节扩写按模式、时长和正文语言共用长度建议。自动规整字段名和明确的段落顺序，结构问题与动作问题合并修复。编辑器按执行时自动补入的 LoRA 触发词检查，避免重复警告。
 ## 0.72.2 — 2026-12-17
 
 - H3 LoRA 精简与镜像管理（patch）：移除无公开免登 Hugging Face 源或重复受限的 LoRA（`MMH3 Realism Slider V2`、`AfterMidnight NSFW · Ref2VA v1.2`、`HMNSFW AIO v2.5`、`HMBreasts v2`），保留历史只读快照兼容；`MiniMax H3 Cinematic Realism` 切回公开 Hugging Face V1.0 正式版；其余社区 LoRA（含 `Realism Slider V1`、`Mystic XXX v5`、`HMNSFW Extreme Realism v3`、`VBVR Pro V2`、`Motion Speed Slider v1.1`、`MPOV`、`Kissing Together v1`、`Unlocked V3`）统一改用固定提交 Hugging Face 直链并随设置中的模型下载源切换镜像。

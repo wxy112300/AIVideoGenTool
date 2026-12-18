@@ -1,4 +1,5 @@
-import type { H3PromptMode } from "../types.js";
+import type { H3PromptMode, H3PromptPreset } from "../types.js";
+import { countPromptWords } from "./prompt-count.js";
 import { stripH3ContentFromSource } from "./h3-dialogue.js";
 
 /** Content only: transport syntax and timeline labels are not expansion detail. */
@@ -46,4 +47,55 @@ export function h3ExpansionUsesHanProse(text: string): boolean {
   const letters = prose.match(/\p{L}/gu)?.length ?? 0;
   const han = prose.match(/\p{Script=Han}/gu)?.length ?? 0;
   return han > 0 && han / Math.max(1, letters) >= 0.2;
+}
+
+/** Strip common trailing quality/lens boilerplate when estimating narrative action density in I2V briefs. */
+export function stripTrailingStyleBoilerplate(sourcePrompt: string): string {
+  return sourcePrompt
+    .replace(/Live-action photographic texture[^.\n]*\./giu, "")
+    .replace(/Extreme macro surface realism[^.\n]*\./giu, "")
+    .replace(/Ultra-low-angle wide-macro probe lens[^.\n]*\./giu, "")
+    .replace(/One continuous unbroken take[^.\n]*\./giu, "")
+    .replace(/non_diegetic_music\s*:\s*N\/A/giu, "")
+    .trim();
+}
+
+export function strataH3WordGuidance(
+  mode: H3PromptMode,
+  durationSeconds: number,
+  preset: H3PromptPreset,
+  sourcePrompt = ""
+): { min: number; max: number } {
+  const detailed = preset === "detailed-cinematic";
+  const isImageAnchored = mode === "I2VA" || mode === "FL2VA" || mode === "L2VA";
+  const r2vBonus = mode === "R2V" ? 60 : 0;
+  const narrativeWords = countPromptWords(isImageAnchored ? stripTrailingStyleBoilerplate(sourcePrompt) : sourcePrompt);
+  const denseBonus = narrativeWords > 80 ? Math.min(160, Math.round((narrativeWords - 80) * 0.8)) : 0;
+
+  let base: { min: number; max: number };
+  if (isImageAnchored) {
+    if (durationSeconds <= 6.5) base = detailed ? { min: 150, max: 260 } : { min: 100, max: 180 };
+    else if (durationSeconds <= 11) base = detailed ? { min: 210, max: 350 } : { min: 140, max: 240 };
+    else if (durationSeconds <= 16) base = detailed ? { min: 260, max: 440 } : { min: 180, max: 300 };
+    else base = detailed ? { min: 320, max: 520 } : { min: 220, max: 360 };
+  } else {
+    if (durationSeconds <= 6.5) base = detailed ? { min: 280, max: 420 } : { min: 160, max: 250 };
+    else if (durationSeconds <= 11) base = detailed ? { min: 380, max: 580 } : { min: 220, max: 340 };
+    else if (durationSeconds <= 16) base = detailed ? { min: 480, max: 720 } : { min: 280, max: 440 };
+    else base = detailed ? { min: 580, max: 860 } : { min: 340, max: 540 };
+  }
+  return {
+    min: base.min + r2vBonus + Math.round(denseBonus * 0.5),
+    max: base.max + r2vBonus + denseBonus
+  };
+}
+
+export function h3TimelineSize(timeline: string) {
+  const chinese = h3ExpansionUsesHanProse(timeline);
+  return { chinese, count: chinese ? h3ExpansionCharacterCount(timeline) : countPromptWords(timeline) };
+}
+
+export function strataH3LengthRange(mode: H3PromptMode, duration: number, preset: H3PromptPreset, source: string, chinese: boolean) {
+  const words = strataH3WordGuidance(mode, duration, preset, source);
+  return chinese ? { min: Math.round(words.min * 1.8), max: Math.round(words.max * 1.8) } : words;
 }

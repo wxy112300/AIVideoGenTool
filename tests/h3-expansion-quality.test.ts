@@ -8,6 +8,17 @@ const envelope = (text: string) => `integrated_multimodal_description: [Shot 1] 
 const words = (count: number) => Array.from({ length: count }, (_, index) => `detail${index}`).join(" ");
 
 describe("H3 model-authored detailed expansion checks", () => {
+  it("uses the same Strata duration, density and language units as the writing instruction", () => {
+    const check = (body: string, source = "She waves.") =>
+      assertDetailedCinematicExpansion(envelope(body), "I2VA", 5, source, "zh-CN", { timelineSeconds: 5 });
+    expect(check(words(150))).toEqual([]);
+    expect(check(words(149)).join()).toContain("至少 150");
+    expect(check("向前走".repeat(90))).toEqual([]);
+    expect(check("向前走".repeat(89)).join()).toContain("267 字");
+    expect(check(words(150), words(180)).join()).toContain("至少 190");
+    expect(check(words(150), "Live-action photographic texture " + words(180) + ".")).toEqual([]);
+  });
+
   it("warns when output falls below the source-aware length recommendation", () => {
     const source = words(300);
     expect(assertDetailedCinematicExpansion(envelope(words(320)), "T2VA", 5, source).join(" ")).toContain("至少 360");

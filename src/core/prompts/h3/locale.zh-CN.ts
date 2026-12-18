@@ -25,6 +25,8 @@ export const uiLocale: PromptUiLocale = {
   manualEditVersion: "手动编辑",
   expandedVersion: "扩写 {count}",
   wordCount: "当前 {count} 词",
+  timelineWords: "主时间线 {count} 词",
+  timelineCharacters: "主时间线 {count} 字",
   wordCountGuidance: "当前 {count} 词 · 参考范围 {min}–{max} 词",
   imageWordCount: "当前 {count} 词",
   promptCheckTitle: "H3 提示词检查"

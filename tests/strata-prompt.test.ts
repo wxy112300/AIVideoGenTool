@@ -325,7 +325,7 @@ describe("Strata Pack, image and output contracts", () => {
       modelId: model, mode: "h3-vision", origin: "video-extension", h3PromptMode: mode,
       h3PromptPreset: "detailed-cinematic", h3DurationSeconds: 15, continuumPreviousChunk: 2,
       extensionSource: { filePath: "source.mp4", trimStartSeconds: 2, trimEndSeconds: 8 }, referenceMediaPaths: ["source.mp4"] };
-    const owner = { chat: vi.fn(async (_chat: unknown) => `${mode === "R2V" ? "subject_definitions: Two people.\nsummary: Continue.\nretention_analysis: fully_preserved\n" : ""}${field}: [Shot 1] The left person continues supporting the right person as the camera tracks.\noverall_soundscape: Footsteps.\nnon_diegetic_music: N/A`) };
+    const owner = { chat: vi.fn(async (_chat: unknown) => `${mode === "R2V" ? "subject_definitions: <Video 1> Two people.\nsummary: [video continuation] Continue.\nretention_analysis: fully_preserved\n" : ""}${field}: [Shot 1] The left person continues supporting the right person as the camera tracks.\noverall_soundscape: Footsteps.\nnon_diegetic_music: N/A`) };
     const progress = vi.fn();
     const result = await withPromptExtensionMedia(req, "extend-test", new AbortController().signal,
       prepared => enhancePromptWithStrata(prepared, settings, owner, new AbortController().signal, progress), { prepareFrame });
@@ -466,6 +466,23 @@ describe("Strata Pack, image and output contracts", () => {
     const controller = new AbortController(); controller.abort(new Error("cancelled"));
     await expect(strataImageContent(filename, controller.signal)).rejects.toThrow("cancelled");
   });
+  it("normalizes unambiguous headings and audio order locally, then repairs a missing field once", async () => {
+    const settings = { ...createDefaultState().settings, promptModelId: modelId };
+    const req: EnhanceRequest = { prompt: "A woman waves.", modelId: "minimax_h3_fl2va", mode: "h3-vision",
+      h3PromptMode: "T2VA", h3PromptPreset: "detailed-cinematic" };
+    const timeline = "integrated_multimodal_description: [Shot 1] She waves.";
+    const complete = timeline + "\noverall_soundscape: Wind.\nnon_diegetic_music: N/A";
+    const chat = vi.fn().mockResolvedValueOnce(timeline.replace("description:", "DESCRIPTION：") +
+      "\nnon_diegetic_music: N/A\n**Overall_soundscape：** Wind.");
+    const run = () => enhancePromptWithStrata(req, settings, { chat }, new AbortController().signal, vi.fn());
+    expect(await run()).toBe(complete);
+    expect(chat).toHaveBeenCalledOnce();
+    chat.mockClear().mockResolvedValueOnce(timeline).mockResolvedValueOnce(complete);
+    expect(await run()).toBe(complete);
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(chat.mock.calls[1][0].messages.at(-1))).toContain("overall_soundscape");
+  });
+
   it("normalizes an H3 envelope and returns a short detailed-cinematic result", async () => {
     const settings = createDefaultState().settings; settings.promptModelId = modelId;
     const req: EnhanceRequest = { prompt: "A woman waves.", modelId: "minimax_h3_fl2va", mode: "h3-vision", h3PromptMode: "T2VA", h3PromptPreset: "detailed-cinematic" };

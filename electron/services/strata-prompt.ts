@@ -8,6 +8,8 @@ import type { EnhanceRequest, Settings, PromptProgressReporter } from "../../src
 import { multimodalPromptInstruction, multimodalPromptTargetLanguage, normalizeMultimodalPromptOutput } from "./multimodal-prompt.js";
 import type { StrataChatRequest, StrataContentPart } from "./strata-service.js";
 import { strataH3InstructionParts } from "../../src/core/prompts/h3/strata.js";
+import { checkH3Prompt } from "../../src/core/h3-prompt-check.js";
+import type { H3LayerAuditIssue } from "../../src/core/prompts/h3/layer-audit.js";
 import { formatH3PromptSkills, parseLazySkillLoadRequest, resolveH3SkillsByIds } from "../../src/core/prompts/h3/skills.js";
 import {
   formatCachedStrataZoomCropNote,
@@ -338,8 +340,20 @@ export async function enhancePromptWithStrata(
           // Keep original validated result if sanitization ever alters envelope boundaries.
         }
       }
-      const audit = auditH3Layer2Output(result, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
-      const severeIssues = filterSevereH3Layer2RepairIssues(audit.issues);
+      const review = (candidate: string): H3LayerAuditIssue[] => {
+        const audit = auditH3Layer2Output(candidate, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
+        const format = checkH3Prompt(candidate, {
+          mode: h3Mode, durationSeconds: h3TimelineDurationForRequest(request),
+          // The extension adapter prepends a boundary frame for inspection, not an R2V picture.
+          hasImageReference: (request.imagePaths?.length ?? Number(Boolean(request.imagePath))) > (request.extensionSource ? 1 : 0),
+          hasVideoReference: Boolean(request.extensionSource) || /<Video \d+>/iu.test(request.referenceContext ?? ""),
+          t: createNativeTranslator("en-US").t
+        });
+        return [...filterSevereH3Layer2RepairIssues(audit.issues), ...format.items.map(({ message }) => ({
+          layer: "layer2-h3" as const, code: "h3-format", scope: h3Mode, message
+        }))];
+      };
+      const severeIssues = review(result);
       if (severeIssues.length) {
         const repairPrompt = strataH3Layer2RepairInstruction(severeIssues);
         if (repairPrompt) {
@@ -360,12 +374,12 @@ export async function enhancePromptWithStrata(
               { mode: h3Mode, sourcePrompt: source, allowMultiShot }
             );
             const repairedResult = validatedOutput(repairedCandidate, request, settings.uiLocale);
-            const repairedAudit = auditH3Layer2Output(repairedResult, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
-            const repairedSevere = filterSevereH3Layer2RepairIssues(repairedAudit.issues);
+            const repairedSevere = review(repairedResult);
             const preservesTimes = missingH3SourceTimepoints(request.prompt, repairedResult, h3Mode,
               request.h3DurationSeconds ?? 5, h3TimelineDurationForRequest(request)).length === 0;
             if (preservesTimes && repairedSevere.length < severeIssues.length
-              && repairedSevere.every(issue => severeIssues.some(original => original.code === issue.code))) {
+              && repairedSevere.every(issue => severeIssues.some(original => original.code === issue.code
+                && (issue.code !== "h3-format" || original.message === issue.message)))) {
               result = repairedResult;
             }
           } catch (error) {

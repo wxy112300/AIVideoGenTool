@@ -26,6 +26,7 @@ export type WorkflowMessageKey =
   | "referenceAutoMode"
   | "referenceAutoMedia"
   | "h3ExpansionWordsWarning"
+  | "h3ExpansionCharactersWarning"
   | "h3ExpansionSourceLengthWarning"
   | "spectrumConsumersMissing"
   | "spectrumOutputUnknown"
@@ -124,6 +125,7 @@ const zhCN: WorkflowLocale = {
   referenceAutoMode: "参考图自动起稿仅支持 H3 视觉提示词模式。",
   referenceAutoMedia: "参考图自动起稿需要至少一份参考图片或视频。",
   h3ExpansionWordsWarning: "影视细节扩写的主时间线只有 {actualWords} 词，低于建议的至少 {minimumWords} 词；已保留结果，可按画面复杂度决定是否补充。",
+  h3ExpansionCharactersWarning: "主时间线共 {actual} 字，低于建议的 {min} 字。结果已保留，请核对动作是否完整。",
   h3ExpansionSourceLengthWarning: "影视细节扩写的有效正文短于原始提示词；已保留结果，请核对关键内容是否完整。",
   spectrumConsumersMissing: "Spectrum 加速需要连接到 H3 的 BasicScheduler / BasicGuider 模型输入。",
   spectrumOutputUnknown: "Spectrum 加速无法识别 H3 模型补丁链的输出。",
@@ -219,6 +221,7 @@ const enUS: WorkflowLocale = {
   referenceAutoMode: "Reference-based auto-creation supports H3 vision prompt mode only.",
   referenceAutoMedia: "Reference-based auto-creation requires at least one image or video.",
   h3ExpansionWordsWarning: "The detailed timeline has {actualWords} words, below the recommended {minimumWords}. The result is saved; review whether the scene needs more detail.",
+  h3ExpansionCharactersWarning: "The timeline has {actual} characters, below the suggested {min}. Result saved. Check that all actions are present.",
   h3ExpansionSourceLengthWarning: "The detailed result is shorter than the original prompt. The result is saved; check that key details are complete.",
   spectrumConsumersMissing: "Spectrum acceleration must connect to the H3 BasicScheduler / BasicGuider model input.",
   spectrumOutputUnknown: "Spectrum acceleration could not identify the output of the H3 model patch chain.",

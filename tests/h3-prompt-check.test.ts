@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkH3Prompt } from "../src/core/h3-prompt-check.js";
+import { checkH3DraftPrompt, checkH3Prompt } from "../src/core/h3-prompt-check.js";
 import {
   BUILTIN_VIDEO_LORAS,
   H3_FACIAL_REALISM_CLOSEUP_LORA,
@@ -15,6 +15,14 @@ const i2vaPrompt = [
 ].join("\n");
 
 describe("MiniMax H3 prompt checks", () => {
+  it("previews automatic triggers without hiding genuine structure issues", () => {
+    const options = { mode: "I2VA" as const, videoLoras: [H3_FACIAL_REALISM_CLOSEUP_LORA] };
+    expect(checkH3DraftPrompt(i2vaPrompt, options).valid).toBe(true);
+    const swapped = i2vaPrompt.replace("overall_soundscape: Quiet room tone.\nnon_diegetic_music: N/A",
+      "non_diegetic_music: N/A\noverall_soundscape: Quiet room tone.");
+    expect(checkH3DraftPrompt(swapped, options).items).toHaveLength(1);
+  });
+
   it("accepts T2VA without an image-alignment instruction", () => {
     const result = checkH3Prompt([
       "integrated_multimodal_description: [Shot 1] Live-action, a baker opens the shop.",

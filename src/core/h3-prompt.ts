@@ -22,7 +22,7 @@ import { countPromptWords } from "./prompt-count.js";
 import { workflowMessage } from "./runtime/workflow-messages.js";
 import { h3FrameCountForSeconds, h3TemporalPlanForSeconds } from "./h3-temporal.js";
 import { h3ExpansionCharacterCount, h3ExpansionTimeline,
-  h3ExpansionUniqueContent, h3ExpansionUsesHanProse } from "./h3-expansion-quality.js";
+  h3ExpansionUniqueContent, h3ExpansionUsesHanProse, h3TimelineSize, strataH3LengthRange } from "./h3-expansion-quality.js";
 
 export type H3ShotPolicy = "hard-single" | "default-single" | "allow-multiple";
 
@@ -556,26 +556,19 @@ export function h3AlignmentInstruction(
   return "";
 }
 
+export function h3PromptSections(mode: H3PromptMode): readonly string[] {
+  return mode === "R2V"
+    ? ["subject_definitions:", "summary:", "retention_analysis:", "detailed_description:", "overall_soundscape:", "non_diegetic_music:"]
+    : ["integrated_multimodal_description:", "overall_soundscape:", "non_diegetic_music:"];
+}
+
 export function h3PromptSectionSkeleton(
   mode: H3PromptMode,
   durationSeconds: number,
   omitAlignment = false
 ): string {
   const alignment = omitAlignment ? "" : h3AlignmentInstruction(mode, durationSeconds);
-  const sections = mode === "R2V"
-    ? [
-        "subject_definitions:",
-        "summary:",
-        "retention_analysis:",
-        "detailed_description:",
-        "overall_soundscape:",
-        "non_diegetic_music:"
-      ]
-    : [
-        "integrated_multimodal_description:",
-        "overall_soundscape:",
-        "non_diegetic_music:"
-      ];
+  const sections = h3PromptSections(mode);
   return [
     ...(alignment ? [alignment, ""] : []),
     ...sections
@@ -644,8 +637,8 @@ export function unwrapH3ModelOutput(promptText: string, mode: H3PromptMode): str
     .replace(/^```(?:json|markdown|md|text)?\s*$/gimu, "")
     .replace(/^\s*```\s*$/gmu, "")
     .replace(
-      new RegExp(`^[ \\t]*(?:#{1,6}[ \\t]+)?(?:\\*\\*|__)?(${fieldAlternation})(?::(?:\\*\\*|__)|(?:\\*\\*|__)?[ \\t]*:)[ \\t]*`, "gimu"),
-      (_match, field: string) => `${field}: `
+      new RegExp(`^[ \\t]*(?:#{1,6}[ \\t]+)?(?:\\*\\*|__)?(${fieldAlternation})(?:[:：](?:\\*\\*|__)|(?:\\*\\*|__)?[ \\t]*[:：])[ \\t]*`, "gimu"),
+      (_match, field: string) => `${field.toLowerCase()}: `
     )
     .trim();
 }
@@ -656,6 +649,17 @@ function stripLeadingH3AlignmentInstructions(promptText: string): string {
   prompt = prompt.replace(/\s*```$/u, "").trim();
   const alignmentLine = /^(?:For the target video, at 0\.00 seconds into the target video, <Picture 1> \(from \[Shot 1\]\) is fully referenced\.|How the reference pictures align with the target video —[^\r\n]+)\s*/iu;
   return prompt.replace(alignmentLine, "").trim();
+}
+
+// Only move whole, unambiguous sections. Preserve duplicates for the existing validation path.
+function orderStrataSections(body: string, mode: H3PromptMode): string {
+  const expected = h3PromptSections(mode);
+  const headers = [...body.matchAll(new RegExp(`^(${h3OutputFields.join("|")}):`, "gmu"))];
+  if (headers.length !== expected.length || headers[0]?.index !== 0) return body;
+  const blocks = new Map(headers.map((header, i) =>
+    [header[0], body.slice(header.index, headers[i + 1]?.index).trim()] as const));
+  if (!expected.every(key => blocks.has(key)) || headers.every((header, i) => header[0] === expected[i])) return body;
+  return expected.map(key => blocks.get(key)).join("\n");
 }
 
 function stripH3OutputPreamble(promptText: string, mode: H3PromptMode): string {
@@ -854,7 +858,7 @@ export function normalizeStrataH3PromptOutput(
     throw new Error(workflowMessage("h3ContinuationBodyOnly", {}, locale));
   }
   const cleanedBody = stripPromptAnnotations(stripH3OutputPreamble(
-    stripLeadingH3AlignmentInstructions(unwrapH3ModelOutput(promptText, mode)),
+    orderStrataSections(stripLeadingH3AlignmentInstructions(unwrapH3ModelOutput(promptText, mode)), mode),
     mode
   ));
   const section = mode === "R2V" ? "detailed_description" : "integrated_multimodal_description";
@@ -900,7 +904,8 @@ export function assertDetailedCinematicExpansion(
   mode: H3PromptMode,
   durationSeconds: number,
   sourcePrompt: string,
-  locale: UiLocale = "zh-CN"
+  locale: UiLocale = "zh-CN",
+  strata?: { timelineSeconds: number }
 ): string[] {
   const section = mode === "R2V" ? "detailed_description" : "integrated_multimodal_description";
   const cleanSource = stripPromptAnnotations(sourcePrompt);
@@ -909,6 +914,15 @@ export function assertDetailedCinematicExpansion(
     throw new Error(workflowMessage("h3ExpansionTimelineMissing", { section }, locale));
   }
   const timeline = h3ExpansionUniqueContent(stripPromptAnnotations(modelTimeline), cleanSource);
+  if (strata) {
+    // The Strata brief already accounts for source density. Static reference detail need not be repeated.
+    const { chinese, count: actual } = h3TimelineSize(timeline);
+    const { min } = strataH3LengthRange(mode, strata.timelineSeconds, "detailed-cinematic", cleanSource.trim(), chinese);
+    if (actual >= min) return [];
+    return [chinese
+      ? workflowMessage("h3ExpansionCharactersWarning", { actual, min }, locale)
+      : workflowMessage("h3ExpansionWordsWarning", { actualWords: actual, minimumWords: min }, locale)];
+  }
   const actualWords = countPromptWords(timeline);
   const minimumWords = h3DetailedExpansionMinimumWords(mode, durationSeconds, sourcePrompt);
   const warnings: string[] = [];

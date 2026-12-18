@@ -17,7 +17,7 @@ import { inferH3PromptMode } from "../../../core/h3-prompt";
 import { PI_H3_MODEL_ID } from "../../../core/catalog/models/minimax_h3_pi/definition";
 import { normalizeVideoDraft } from "../../../core/video-draft-normalization";
 import { isLongVideoDraftActive } from "../../../core/long-video/capability";
-import { checkH3Prompt } from "../../../core/h3-prompt-check";
+import { checkH3DraftPrompt as checkH3Prompt } from "../../../core/h3-prompt-check";
 import { activePromptIndexForDraft, promptVersionsForDraft } from "../../../core/draft-prompts";
 import {
   extensionSafetyForTask,
@@ -67,6 +67,7 @@ export function videoDurationLimitsForDraft(draft: Draft, settings: Settings): {
 }
 import type { RendererContext } from "../../contracts";
 import { countPromptWords, h3PromptWordRange } from "../../../core/prompt-count";
+import { h3ExpansionTimeline, h3ExpansionUniqueContent, h3TimelineSize } from "../../../core/h3-expansion-quality";
 import { modelCatalog } from "../../../core/catalog";
 import type { CreateModelOptionViewModel } from "./fragments";
 
@@ -366,10 +367,27 @@ export function updatePromptWordCounter(
   mode: H3PromptMode | undefined,
   durationSeconds: number,
   ui: PromptUi = h3PromptPackFor("zh-CN").ui,
-  preset: H3PromptPreset = "official-storyboard"
+  preset: H3PromptPreset = "official-storyboard",
+  strata = false
 ): void {
   const counter = document.querySelector<HTMLElement>("#prompt-word-counter");
   if (!counter) return;
+  if (mode && strata && preset === "detailed-cinematic") {
+    // Stored versions do not carry the original brief or its source-density target.
+    // Show the actual timeline size without inventing a fresh target from the output.
+    let timeline: string | undefined;
+    try { timeline = h3ExpansionTimeline(promptText, mode); }
+    catch { /* A partially edited duplicate header must not interrupt typing. */ }
+    if (timeline) {
+      const { chinese, count } = h3TimelineSize(h3ExpansionUniqueContent(timeline, ""));
+      counter.className = "prompt-word-counter";
+      counter.textContent = ui.t(chinese ? "timelineCharacters" : "timelineWords", { count });
+      return;
+    }
+    counter.className = "prompt-word-counter";
+    counter.textContent = ui.t("wordCount", { count: countPromptWords(promptText) });
+    return;
+  }
   const count = countPromptWords(promptText);
   if (!mode) {
     counter.className = "prompt-word-counter";

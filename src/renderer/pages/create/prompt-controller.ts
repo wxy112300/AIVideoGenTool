@@ -11,6 +11,8 @@ import { h3AutoPromptSeedFor } from "../../../core/prompts/h3/auto-seeds";
 import { buildPromptRevisionPlan } from "../../../core/prompt-annotations";
 import { normalizeVideoDraft } from "../../../core/video-draft-normalization";
 import { assertDetailedCinematicExpansion } from "../../../core/h3-prompt";
+import { isStrataPromptModel } from "../../../core/prompt-models";
+import { h3TimelineDurationForRequest } from "../../../core/h3-auto-prompter";
 import {
   activePromptIndexForDraft,
   appendPromptVersion,
@@ -121,7 +123,8 @@ export function mountCreatePromptController(
       promptUi(),
       isMiniMaxH3Model(draft.modelId)
         ? h3PromptPresetForMode(h3PromptModeForDraft(draft), options.getH3PromptPreset())
-        : undefined
+        : undefined,
+      isStrataPromptModel(options.context.getState()?.settings.promptModelId ?? "")
     );
   }, { signal });
   if (promptInput) {
@@ -161,7 +164,8 @@ export function mountCreatePromptController(
     promptUi(),
     initialDraft && isMiniMaxH3Model(initialDraft.modelId)
       ? h3PromptPresetForMode(h3PromptModeForDraft(initialDraft), options.getH3PromptPreset())
-      : undefined
+      : undefined,
+    isStrataPromptModel(options.context.getState()?.settings.promptModelId ?? "")
   );
 
   root.querySelector("#clear-prompt")?.addEventListener("click", (event) => {
@@ -332,7 +336,7 @@ export function mountCreatePromptController(
             : h3Mode === "L2VA"
               ? "<Picture 1> = last frame"
               : "";
-      const text = await options.context.enhancePrompt({
+      const request = {
         prompt: currentPrompt,
         modelId: draft.modelId,
         origin: requestOrigin,
@@ -372,9 +376,12 @@ export function mountCreatePromptController(
               trimEndSeconds: draft.trimEndSeconds
             }
           : undefined
-      });
+      } satisfies Parameters<typeof options.context.enhancePrompt>[0];
+      const strata = promptSettings && isStrataPromptModel(promptSettings.promptModelId)
+        ? { timelineSeconds: h3TimelineDurationForRequest(request) } : undefined;
+      const text = await options.context.enhancePrompt(request);
       const warnings = isCurrentH3 && selectedH3Preset === "detailed-cinematic"
-        ? assertDetailedCinematicExpansion(text, h3Mode, draft.duration, currentPrompt, promptSettings?.uiLocale)
+        ? assertDetailedCinematicExpansion(text, h3Mode, draft.duration, currentPrompt, promptSettings?.uiLocale, strata)
         : [];
       const liveGuideDraft = getDraft();
       if (guides && (!liveGuideDraft || liveGuideDraft.duration !== draft.duration ||

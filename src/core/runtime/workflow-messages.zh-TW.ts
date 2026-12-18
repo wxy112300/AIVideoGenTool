@@ -24,6 +24,7 @@ export const zhTWWorkflowMessages: Record<WorkflowMessageKey, string> = {
   revisionUnchanged: "第 {id} 條批註未產生修改；原提示詞保持不變。",
   referenceAutoMode: "參考圖自動起稿僅支援 H3 視覺提示詞模式。",
   referenceAutoMedia: "參考圖自動起稿需要至少一份參考圖片或影片。",
+  h3ExpansionCharactersWarning: "主時間線共 {actual} 字，低於建議的 {min} 字。結果已保留，請核對動作是否完整。",
   h3ExpansionWordsWarning: "影視細節擴寫的主時間線只有 {actualWords} 詞，低於建議的至少 {minimumWords} 詞；已保留結果，可按畫面複雜度決定是否補充。",
   h3ExpansionSourceLengthWarning: "影視細節擴寫的有效正文短於原始提示詞；已保留結果，請核對關鍵內容是否完整。",
   spectrumConsumersMissing: "Spectrum 加速需要連線到 H3 的 BasicScheduler / BasicGuider 模型輸入。",
