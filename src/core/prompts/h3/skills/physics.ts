@@ -71,8 +71,8 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     const hasDialogue = extractH3DialogueLocks(ctx.sourcePrompt).length > 0
       || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|whispers?|shouts?|sings?)\b|说|开口|对白|对话|喊|唱)/iu.test(text);
     const lines = [
-      "- Human biomechanics & posture-locked kinematics: Preserve exact actor, target, verb meaning, direction, and repetition. Ground every limb, torso, and object in its real 3D posture, resting support, and joint chain from `<Picture 1>`: trace every requested motion along a continuous anatomically valid 3D trajectory from its driving joint or contact force, and keep unmentioned limbs, supports, and resting head/torso in their Frame-0 3D orientation with natural breathing only (never invent unrequested head turns, glances, or torso twists).",
-      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): preserve requested order and pace, trace a continuous unobstructed 3D path along real surfaces/contours, and finish in the intended pose. Keep a fixed camera fixed.`
+      "- Human biomechanics & posture-locked kinematics: Preserve exact actor, target, verb meaning, direction, and repetition. Keep each person's `<Picture 1>` base posture grounded (no unrequested major posture swaps like kneeling→sitting or suddenly extending legs) while allowing natural living micro-motion (breathing, subtle weight/muscle shifts, organic responsive reactions) within real human joint limits.",
+      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): preserve requested order and pace, follow an unobstructed path along real surfaces, and finish in the intended pose. Keep a fixed camera fixed.`
     ];
     const isNonStandingWithoutRise = nonStandingPosturePattern.test(text) && !standingRisePattern.test(text);
     const wantsLookOrTurn = ctx.inspectAll || lookBackOrTurnPattern.test(text);

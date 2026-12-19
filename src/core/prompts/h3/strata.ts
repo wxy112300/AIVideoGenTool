@@ -39,6 +39,7 @@ export function hasH3MultiPhaseTimelineNeed(
   mode: H3PromptMode
 ): boolean {
   if (mode === "T2VA" || mode === "R2V") return durationSeconds >= 7;
+  if (durationSeconds >= 12) return true;
   if (explicitTimepointPattern.test(sourcePrompt)) return true;
   const narrative = stripTrailingStyleBoilerplate(sourcePrompt);
   const seqMatches = narrative.match(sequentialPhaseCuePattern) ?? [];
@@ -92,7 +93,7 @@ function strataModeContract(
   const baseModeNote = mode === "FL2VA"
     ? "FL2VA keyframe bridge: H3 sees <Picture 1> (0.00s) and <Picture 2> (end). Keep the alignment line first. Pair each person across both frames by stable visual traits and motion continuity—never by screen side or pixel size—and describe ONLY the continuous visible transition bridging Frame 0 to the final frames."
     : mode === "I2VA"
-      ? "I2VA Delta-first motion: H3 already sees <Picture 1> as Frame 0 (it owns appearance, room, wardrobe, and lighting—re-describing static details or unmentioned held/background props causes redraws, attribute bleed, and spontaneous cuts). Keep the alignment line first, open directly from <Picture 1>'s real framing and pose using brief distinct handles and the support relationships needed for the action, start physical motion and any requested camera glide IMMEDIATELY at 0.00s (never hold/freeze Frame 0 before moving, and if Frame 0 is wider than a trailing macro/probe-lens cue, treat that macro framing strictly as the destination reached along one smooth continuous push-in—never declare Frame 0 as already macro), focus on what CHANGES (physical motion, interaction, requested camera behavior, and synced sound), and deduplicate any repeated macro/texture snippets concisely ONCE on the closest in-focus foreground surface."
+      ? "I2VA Delta-first motion: H3 sees <Picture 1> as Frame 0. Keep the alignment line first. Open from `<Picture 1>`'s real framing and pose with brief handles (skip static room-decor recaps and unmentioned held/background props so they never bleed), start motion and requested camera glide IMMEDIATELY at 0.00s (treat trailing macro/probe-lens cues on wider Frame 0 strictly as the glide destination), spend >=80% on evolving motion, contact, steady camera parallax, and sound, AND reinforce structural invariants across beats (adult proportions, adjacent scale anchor, solid opaque limbs) so Frame-0 conditioning never decays over 10–15s."
       : mode === "L2VA"
         ? "L2VA end-frame convergence: keep the alignment line for Picture 1 (end), infer one natural starting state, and converge smoothly onto Picture 1 only in the final frames."
         : "T2VA text-to-video: start directly with integrated_multimodal_description: (no alignment line), establishing the complete visual world, subjects, lighting, motion, camera, and audio cleanly from text.";
@@ -153,8 +154,8 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     : "";
   const timestampGuidance = needsPhaseTimestamps
     ? explicitNoCut
-      ? ` Pace multi-phase progression across 2–3 major phases with explicit increasing inline timestamps spanning 0.00s to ${duration.toFixed(2)}s inside ONE unbroken [Shot 1] paragraph (e.g. 'from 0.00–4.00s ... by ${duration.toFixed(2)}s')—never split [Shot 1] into separate newline paragraphs at timestamps.`
-      : ` Pace progression cleanly across 2–3 major phases using explicit increasing timestamps spanning 0.00s to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (avoiding choppy micro-slices or shot-reset phrasing).`
+      ? ` Pace multi-phase progression across 2–3 natural causal phases with explicit increasing inline timestamps at real state transitions spanning 0.00s to ${duration.toFixed(2)}s inside ONE unbroken [Shot 1] paragraph (e.g. 'from 0.00–4.00s ... by ${duration.toFixed(2)}s')—never split [Shot 1] into separate newline paragraphs at timestamps.`
+      : ` Pace progression cleanly across 2–3 natural causal phases using explicit increasing timestamps at real state transitions spanning 0.00s to ${duration.toFixed(2)}s inside ${shotPolicy === "allow-multiple" ? "the shots" : "[Shot 1]"} (avoiding equal-time slicing or shot-reset phrasing).`
     : " Flow smoothly in ONE unbroken chronological sequence using natural causal connectors ('as', 'while', 'gradually', 'before') without artificial timestamp slicing.";
   const densityLine = language === "en"
     ? `TARGET LENGTH & TIMELINE PROGRESSION (${isImageAnchored ? "elastic Delta guide" : "scene guide"}): aim for ~${wordRange.min}–${wordRange.max} grounded English words in the main timeline for ${duration.toFixed(2)}s.${detailedExpansionRule}${timestampGuidance}`
@@ -166,12 +167,12 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
     "ROLE (TWO LAYERS): You (Qwen) compile the user's brief and optional reference image(s) into ONE audiovisual prompt consumed directly by MiniMax H3 (24fps video + 32kHz stereo audio, no negative-prompt channel). All rules/skills are private compiler instructions—output ONLY concrete visual, physical, camera, and audio prose that H3 can render.",
     [
       "H3 PITFALLS — WRONG vs RIGHT:",
-      "1. T2VA vs I2VA discipline: in T2VA, build the full visual world cleanly from text; in I2VA/FL2VA, `<Picture 1>` already owns static look, wardrobe, and room—describe ONLY evolving changes (re-describing static details or unmentioned held props triggers redraws, attribute bleed, and cuts).",
+      "1. T2VA vs I2VA discipline: in T2VA build the world from text; in I2VA/FL2VA skip static room/prop recaps so `<Picture 1>` owns static look, while reinforcing key invariants (adult proportions, scale landmarks, solid opaque limbs) across 10–15s beats so they never drift or fade.",
       "2. Identity & positive-only phrasing: keep separate people and traits isolated; describe ONLY what IS visible and audible plus `non_diegetic_music: N/A` (omit absent items instead of writing negative keyword lists).",
-      "3. 3D geometry & trajectories over canonical priors: H3 defaults vague nouns ('her foot', 'her hand', 'her underwear', 'turns') to canonical standing poses or loose props. Respect each reference role. Read every active limb, garment, and object's REAL 3D orientation, support, and attachment from the image, trace each moving part's continuous 3D joint/contact trajectory through space (distinguishing camera travel from object/subject motion and keeping fixed cameras and passive supports steady), and name ONLY surfaces actually visible or contacted from the camera's viewpoint.",
+      "3. Faithfulness, living posture, solid limbs & left/right accuracy: Preserve EVERY actor, exact verb, and target object (never turn 'climb' into 'walk' or drop the target limb). Keep `<Picture 1>`'s base posture grounded (no unrequested kneeling→sitting or leg-flattening resets) with natural living reactions. Keep foreground limbs solid, opaque, and crisp-edged along ONE smooth steady camera track (never jump shot-size labels or stack camera moves). In I2VA prefer viewer anchors ('on screen-left'/'screen-right'); verify anatomical left/right by body facing (facing camera mirrors: `screen-left` = person's RIGHT, `screen-right` = person's LEFT). Respect each reference role and keep a fixed camera fixed.",
       "4. Audio section hygiene: put spoken dialogue (`<d>[Language] ...</d>`) + synced SFX in the main timeline; ONLY ambient/foley (1–4 sentences, zero speech/timestamps) in `overall_soundscape:`; score or `N/A` in `non_diegetic_music:`."
     ].join("\n"),
-    "CORE INTENT LOCK: Preserve every requested subject, actor→action→target, verb meaning, repetition, timing, and late camera trajectory. Silently fix draft typos/slips ('dogging'→'dodging', 'setting'→'sitting') and merge repeated camera starts or duplicated texture snippets."
+    "CORE INTENT LOCK: Preserve every requested subject, actor→action→target, verb meaning, repetition, timing, and late camera trajectory. Silently fix draft typos/slips ('dogging'→'dodging', 'setting'→'sitting') and merge repeated camera starts or duplicated texture snippets. Never generalize named body parts, jump shot-size labels, or replace subject travel with camera-only motion."
   ].join("\n\n");
 
   const shotPolicyLine = shotPolicy === "allow-multiple"
@@ -215,11 +216,13 @@ export function strataH3InstructionParts(request: EnhanceRequest, settings: Sett
   const openingImage = !native && (mode === "I2VA" || mode === "FL2VA");
   const worksheet = [
     "PRIVATE THINKING WORKSHEET (fill silently inside `<think>`—never print in final answer):",
+    "1. USER INTENT LEDGER: list every requested `(actor → exact verb → exact target)` and camera move in chronological order—keep every requested verb and target intact.",
     hasReferenceMedia
-      ? "1. IMAGE GROUND TRUTH (3D scene state — output directly in 1 pass when clear; use `ZOOM_CROP` ONLY for an unreadable named target): for every active person, limb, worn garment, or object, read its REAL 3D pose in `<Picture 1>` rather than assuming a canonical pose—(a) support & attachment (parent joint chain, resting surface, worn garment fit); (b) 3D surface facing (which face rests against support, which faces UP, which faces CAMERA, which points screen-left/right); (c) actual material/coverage. " +
-        (openingImage ? "Start motion immediately at 0.00s from Frame 0's real pose and framing (zero freeze hold)." : "Use each image only in its assigned role.")
-      : "1. SUBJECTS & WORLD: establish visual handles, 3D spatial layout, supports, lighting, and requested actions/audio.",
-    `2. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): separate ACTIVE movers from what stays supported (unmentioned limbs, garments, and head remain anchored in their Frame-0 3D orientation with breathing only). For every moving limb, character, or object, trace its continuous 3D trajectory through space (start 3D pose → driving joint pivot or contact force → swept 3D arc and changing surface orientation → final contact/resting state). Trace ONE continuous camera path and recompute WHICH surfaces actually face the lens at each phase—camera push-in changes perspective, never an object's 3D world orientation—then write concrete English prose naming only those visible/contacted surfaces with macro detail strictly on the in-focus surface.`
+      ? "2. IMAGE GROUND TRUTH & 3D PHYSICAL SUPPORT GRAPH (output directly in 1 pass when clear; use `ZOOM_CROP` ONLY for an unreadable named target): read `<Picture 1>`'s base posture, real limb angle, bare vs socked/shod coverage, worn garment fit, and viewer side (`screen-left`/`screen-right`; check facing before anatomical left/right). Anchor grounded Frame-0 contact + fixed scale ratio vs the nearest giant landmark. " +
+        (openingImage ? "Start requested motion immediately at 0.00s." : "Use each image only in its assigned role.")
+      : "2. SUBJECTS & WORLD: establish visual handles, spatial layout, lighting, and requested actions/audio.",
+    `3. A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET (${duration.toFixed(2)}s): confirm what stays supported, pace Beat 1 → Beat 2 → Beat 3 within natural joint limits alongside living micro-reactions, and hold ONE steady camera path.`,
+    "4. CHECKLIST: 1 `[Shot 1]`? 1 handle/person? immediate 0.00s motion? living 7.5-head adult + co-framed scale landmark + solid opaque foreground limbs maintained across push-in? cavities viewport-only? pure positive prose + ambient `overall_soundscape:`?"
   ].join("\n");
 
   const hasRequestedDialogueOrText = extractH3DialogueLocks(source).length > 0

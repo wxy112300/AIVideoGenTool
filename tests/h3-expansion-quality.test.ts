@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assertDetailedCinematicExpansion, normalizeH3PromptOutput } from "../src/core/h3-prompt.js";
-import { h3ExpansionCharacterCount, h3ExpansionUniqueContent, h3ExpansionUsesHanProse } from "../src/core/h3-expansion-quality.js";
+import { h3ExpansionCharacterCount, h3ExpansionUniqueContent, h3ExpansionUsesHanProse, strataH3WordGuidance } from "../src/core/h3-expansion-quality.js";
 import { countPromptWords } from "../src/core/prompt-count.js";
 import { extractH3DialogueLocks } from "../src/core/h3-dialogue.js";
 
@@ -111,5 +111,26 @@ describe("H3 model-authored detailed expansion checks", () => {
       .toContain("已保留結果");
     expect(normalizeH3PromptOutput(output, "T2VA", 30, [], [], "", "", false, false,
       undefined, "detailed-cinematic")).toBe(output);
+  });
+
+  it("expands I2VA detailed-cinematic word guidance meaningfully on multi-beat 10s/15s briefs while keeping simple briefs lean", () => {
+    const simple10s = strataH3WordGuidance("I2VA", 10, "detailed-cinematic", "A woman walks across the wooden room.");
+    const complex10s = strataH3WordGuidance(
+      "I2VA",
+      10,
+      "detailed-cinematic",
+      "Camera glides close to the tiny adult woman near the giant woman's foot. The tiny woman climbs up onto the giant big toe, then hugs the toe tightly, and then licks the toe skin while the camera tracks smoothly upward. Meanwhile the giant woman laughs softly looking down."
+    );
+    const complex15s = strataH3WordGuidance(
+      "I2VA",
+      15,
+      "detailed-cinematic",
+      "Camera glides close to the tiny adult woman near the giant woman's foot. The tiny woman climbs up onto the giant big toe, then hugs the toe tightly, and then licks the toe skin while the camera tracks smoothly upward. Meanwhile the giant woman laughs softly looking down."
+    );
+    expect(simple10s).toEqual({ min: 300, max: 580 });
+    expect(complex10s.min).toBeGreaterThanOrEqual(365);
+    expect(complex10s.max).toBeGreaterThanOrEqual(710);
+    expect(complex15s.min).toBeGreaterThanOrEqual(485);
+    expect(complex15s.max).toBeGreaterThanOrEqual(950);
   });
 });
