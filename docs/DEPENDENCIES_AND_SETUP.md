@@ -23,9 +23,9 @@ Qwen4 加速文件在同一张模型卡手动下载。两个组件都可单独�
 
 提示词设置的「加速方式」默认优先 DFlash2，只有 MTP 时选 MTP，两项均缺失时显示关闭。用户可保存已安装的方式或手动关闭。文件暂缺时界面显示实际可用的方式，原偏好保留，文件补齐后恢复。下一次加载重新校验文件，均不可用时使用普通解码。加速文件独立于主权重与社区向量，变动只触发下一请求重载，已有主 pack 可复用。速度收益需在相同图片、思考档位与上下文下实测。
 
-Qwen4-35B-A3B UD-Q4_K_XL 使用 Strata 0.2.33 发布的 Windows CUDA 13 独立引擎 0.1.83。模型卡片提供下载指南。两个 GGUF 分片可一同放在共享模型根的 `LLM/Qwen4-35B-A3B-GGUF` 或它的 `UD-Q4_K_XL` 子目录，`mmproj-BF16.gguf` 放在模型根目录。三项共约 37.14 GB，首次启动还需要约 27 GB 派生空间。Studio 校验文件后准备 40 层 trunk、tokenizer 和专家配置，使用第二个分片作为 PLE 表。当前使用 32K、INT8 KV 和 CPU 视觉读取。CUDA 引擎按实际设备显存自动规划专家缓存，并沿用上游的 Windows 预留规则。Qwen4 的新版 MTP 和 DFlash2 推测解码需另作本机对照。
+Qwen4-35B-A3B UD-Q4_K_XL 使用 Strata 0.2.35 官方 feed 指定的 Windows CUDA 13 独立引擎 0.1.84（发布于 0.2.34）。模型卡片提供下载指南。两个 GGUF 分片可一同放在共享模型根的 `LLM/Qwen4-35B-A3B-GGUF` 或它的 `UD-Q4_K_XL` 子目录，`mmproj-BF16.gguf` 放在模型根目录。三项共约 37.14 GB，首次启动还需要约 27 GB 派生空间。Studio 校验文件后准备 40 层 trunk、tokenizer 和专家配置，使用第二个分片作为 PLE 表。当前使用 32K、INT8 KV 和 CPU 视觉读取。CUDA 引擎按实际设备显存自动规划专家缓存，并沿用上游的 Windows 预留规则。Qwen4 的新版 MTP 和 DFlash2 推测解码需另作本机对照。
 
-Strata 的「更新」会安装 Qwen4 引擎（约 532 MB）和 cxfcxf 社区向量（约 214 KB），也会在已装旧版或缺失任一组件时显示。模型权重由用户按卡片下载。Qwen4 的社区模式独立保存、默认关闭。首次开启社区模式会重新加载模型并复用已准备的 pack。Qwen4 的思考按钮显示关闭／低／高／极高，直接使用原生 `off`／`low`／`high`／`xhigh`，选择独立保存。旧版的中档／高档首次迁移后显示为高档／极高档，保留原生请求值。早先版本已在 RTX 4090 实测单图、引擎确认向量和实际提示词生成。组件来源见 [Strata 0.2.33](https://github.com/Niko1221/Strata/releases/tag/v0.2.33) 和 [社区向量](https://github.com/cxfcxf/qwen4-35b-cvec/tree/aedc0c2a75b56da66c363766d67cd712c7710cf7)。
+Strata 的「更新」会安装 Qwen4 引擎（约 539 MB）和 cxfcxf 社区向量（约 214 KB），也会在已装旧版或缺失任一组件时显示。模型权重由用户按卡片下载。Qwen4 的社区模式独立保存、默认关闭。首次开启社区模式会重新加载模型并复用已准备的 pack。Qwen4 的思考按钮显示关闭／低／高／极高，直接使用原生 `off`／`low`／`high`／`xhigh`，选择独立保存。旧版的中档／高档首次迁移后显示为高档／极高档，保留原生请求值。早先版本已在 RTX 4090 实测单图、引擎确认向量和实际提示词生成。组件来源见 [Strata 0.2.35](https://github.com/Niko1221/Strata/releases/tag/v0.2.35) 和 [社区向量](https://github.com/cxfcxf/qwen4-35b-cvec/tree/aedc0c2a75b56da66c363766d67cd712c7710cf7)。
 
 Strata 的 DeepSeek V4.1 Flash Uncensored IQ2_XXS 复用原提示词选择器和共享模型根，下载指南指向 `LLM/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-GGUF`。四个主分片、共享 Engram、元数据和视觉投影由用户准备，DSpark Q8_0配套权重在同一卡片中列为可选；缺失不阻塞准备，存在时校验后pack。主应用基础视觉显存预留900MiB并另计其他程序占用；调优只覆盖临时session，不使完整pack失效。DSpark保留Auto，缺件保持off；本机图文实测强开未提速，不把启用当作收益证明。独立Agent仍沿用原预留策略。真实计时见任务记录。扫描仅检查大小/header，首次使用再核对固定 SHA-256、调用官方 DeepSeek pack 工具并生成独立完成记录。Strata安装/更新入口始终安装Qwen和独立 `engine-dsv41`（0.1.59，约423MB），不依赖当前模型选择；校验固定归档/清单、官方签名与全部组件，失败恢复旧软件。完整0.2.12 DeepSeek pack在校验后可复用，后补DSpark触发新pack。应用和独立 Agent 当前使用 32K、完整六专家、官方采样和独立 RAM/提交缓存预算；不使用 Qwen 的 PLE/MTP/控制向量。Qwen 默认、原权重与旧 pack 保留。接入与未验边界见 [当前任务](tasks/2026-11-03-strata-deepseek/TASK.md)；文件就绪不代表真实推理通过。
 
@@ -45,9 +45,9 @@ Strata资源遥测的暂时缺失与确认低资源分开处理：H3加载／增
 
 正常完整推理后的格式、长度或时间点校验失败，不保存结果，但保留已确认ready/loaded的自有Strata模型供下一次增强；记录`StrataValidationRetained`。用户取消已加载模型的请求时，关闭该HTTP流触发官方按客户端取消，等待受认证`/v1/status`确认in_flight为0并复查健康/模型状态后保留同一进程，不保存部分输出；状态暂缺或计算仍在结束中只保持取消等待，不因等待本身结束模型。记录`strata-cancel-retained`及PID。首次准备/加载取消、真实流式/资源/服务失败及明确丢失模型仍清理；手动释放、队列交接和退出停止自有服务，显式停止可中断取消等待。保留模型不等于放宽文本质量门禁。
 
-运行组件与节点使用同一版本栏。本机从受信安装记录识别，推荐来自 catalog，最新版本由官方 release 查询。当前推荐 Strata `0.2.33`（固定 `4f07a6b1`），FlashNext 和 Qwen4 分别使用该版本发布的 Windows CUDA 13 引擎 `0.1.83`。DeepSeek 仍使用 0.2.13 源码和 0.1.59 引擎。受信旧安装继续按各自的源码和引擎清单识别。自带向量随源码，社区向量在根 `data/lvs-control-vectors`。DeepSeek 使用独立的 `runtime/deepseek-compat` 与共享 venv。更新验证固定归档、清单和组件，并验签 Qwen4、DeepSeek 引擎。安装失败恢复旧运行目录，成功后清理可再下载的软件。
+运行组件与节点使用同一版本栏。本机从受信安装记录识别，推荐来自 catalog，最新版本由官方 release 查询。当前推荐 Strata `0.2.35`（固定 `1503ce9f`），FlashNext 和 Qwen4 使用官方 feed 指定的 `0.2.34` Windows CUDA 13 引擎 `0.1.84`。DeepSeek 仍使用 0.2.13 源码和 0.1.59 引擎。受信旧安装继续按各自的源码和引擎清单识别。自带向量随源码，社区向量在根 `data/lvs-control-vectors`。DeepSeek 使用独立的 `runtime/deepseek-compat` 与共享 venv。更新验证固定归档、清单和组件，并验签 Qwen4、DeepSeek 引擎。安装失败恢复旧运行目录，成功后清理可再下载的软件。
 
-已审核的 FlashNext native v3/v4 pack，以及 0.2.29、0.2.31 或 0.2.32 准备的 Qwen4 UD-Q4_K_XL pack，可在权重、派生文件和原配置通过校验后直接复用。升级只迁移派生配置和安装记录。新版上游的统一引擎路线和新量化格式尚未接入 Studio 的 Qwen4 路线。现有 MTP 和 DFlash2 选择继续使用已找到的可选文件。本次本机更新完成了软件和已有 pack 校验，GPU 首 token、图文质量和速度另验。
+已审核的 FlashNext native v3/v4 pack，以及 0.2.29、0.2.31、0.2.32 或 0.2.33 准备的 Qwen4 UD-Q4_K_XL pack，可在权重、派生文件和原配置通过校验后直接复用。升级只迁移派生配置和安装记录。新版上游的统一引擎路线和新量化格式尚未接入 Studio 的 Qwen4 路线。现有 MTP 和 DFlash2 选择继续使用已找到的可选文件。本次本机更新完成了软件和已有 pack 校验，GPU 首 token、图文质量和速度另验。
 
 官方0.1.66（0.2.20）有Q8 HC Tensor Core共享内存读取回归（[#6713](https://github.com/Niko1221/Strata/issues/6713)、[修复PR #6714](https://github.com/Niko1221/Strata/pull/6714)），已在0.1.67+（0.2.22 / 0.1.69、0.2.23 / 0.1.70）修复。`STRATA_HC_Q8_TC=0`、`STRATA_HC_Q8_BF16TC=0`仅保留给仍运行0.2.20的旧安装，升级到0.2.22+后不再禁用这两条路径。兼容只在启动环境应用，日志明确显示，不改用户保存设置；不把文件/参数/lazy服务通过当成真实内核或质量验收。
 
@@ -210,7 +210,7 @@ H3 Continuum 当前推荐为 GitHub stable `3.10.4`，应用按 catalog 固定 G
 
 ### Gemma / H3 Prompt Writer 的 llama-cpp-python
 
-共享运行库推荐 JamePeng `0.4.10` Windows wheel（`20261205`）。官方为 CUDA 12.4、12.6、12.8、13.0、13.1、13.2 各发布 CPython 3.10–3.14 的 wheel。CUDA 12.5、12.7、12.9 分别回退到 12.4、12.6、12.8，并记录回退。依赖兼容范围为 `>=0.3.34,<0.5`，节点安装继续复用已通过 CUDA 自检的兼容包。Python 绑定和原生 DLL 一起替换，重启 ComfyUI 后生效。详见[升级记录](tasks/2026-12-08-comfy-dependency-upgrades/TASK.md#llama-cpp-python-0410)。
+共享运行库推荐 JamePeng `0.4.11` Windows wheel（`20261219`）。官方为 CUDA 12.4、12.6、12.8、13.0、13.1、13.2 各发布 CPython 3.10–3.14 的 wheel。CUDA 12.5、12.7、12.9 分别回退到 12.4、12.6、12.8，并记录回退。依赖兼容范围为 `>=0.3.34,<0.5`，节点安装继续复用已通过 CUDA 自检的兼容包。Python 绑定和原生 DLL 一起替换，重启 ComfyUI 后生效。详见[升级记录](tasks/2026-12-08-comfy-dependency-upgrades/TASK.md#llama-cpp-python-0410)。
 
 Qwen MultiModal 的受管理补丁仅为 Qwen35 家族的 MTMD handler 关闭全量 logits，保留旧视觉 handler、图片输入、上下文与输出预算，现有增强配方继续关闭 MTP。Prompt Writer 一键修复同时适配架构检查与诊断文件的 0.4.x 上限。两项适配均由离线扫描提示并通过现有修复入口安装。此前 Qwen3.6 27B 的性能与长稿测试见[评估证据](tasks/2026-10-10-strata-prompt-integration/evidence/qwen27b-speed-assessment.md#升级与真实测试2026-10-16)。
 

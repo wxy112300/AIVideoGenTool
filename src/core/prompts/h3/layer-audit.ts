@@ -648,6 +648,21 @@ export function auditH3Layer2Output(
     });
   }
 
+  const wantsGarmentRemoval = Boolean(
+    options.sourcePrompt
+    && /(?:\b(?:(?:take|taking|takes|pull|pulling|pulls|slip|slipping|slips|strip|stripping|strips|remove|removing|removes)\s+(?:off\s+)?(?:her|his|their|the\s+)?(?:underwear|panties|bra|lingerie|skirt)|(?:underwear|panties|bra|lingerie)\s+(?:off|removed|discarded|on\s+the\s+(?:floor|ground))|undress(?:es|ing)?)\b|脱下|脱掉|脱衣|褪下|(?:地上|地面)[^。！？；;\n]{0,10}(?:内衣|内裤|文胸))/iu.test(options.sourcePrompt)
+  );
+  if ((mode === "I2VA" || mode === "FL2VA") && !wantsGarmentRemoval) {
+    const detachedGarmentMatch = /(?:\b(?:a\s+(?:pair\s+of\s+)?(?:discarded|removed|loose|crumpled|shed|fallen)?\s*(?:underwear|panties|bra|lingerie)|(?:discarded|removed|loose|crumpled|shed)\s+(?:underwear|panties|bra|lingerie))\s+(?:lying|resting|spread|tossed|dropped|sitting|left|on)\s+(?:on\s+)?(?:the\s+)?(?:floor|ground|plank|wood|mat|tatami|carpet|bed|rug)|\b(?:underwear|panties|bra|lingerie)\s+(?:lies?|lying|rests?|resting|sits?|sitting|tossed|discarded)\s+(?:loosely\s+|crumpled\s+)?(?:on|across)\s+(?:the\s+)?(?:floor|ground|plank|wood|mat|tatami|carpet|bed|rug)|(?:地上|地面|地板上|床上)(?:散落|丢着|放着|躺着|出现|多出)[^。！？；;\n]{0,10}(?:内衣|内裤|文胸))/iu.exec(motionText);
+    if (detachedGarmentMatch) {
+      issues.push({
+        layer: "layer2-h3",
+        code: "l2-detached-garment-prop-spawn",
+        scope: mainField,
+        message: `Unrequested detached/discarded garment on the floor ('${detachedGarmentMatch[0]}'). Keep visible underwear/panties/bra worn snug on the giant person's actual hips/body from <Picture 1> rather than spawning a loose copy on the floor.`
+      });
+    }
+  }
   // 4. Section hygiene
   if (mainMatch && !/^\[Shot\s+1\]/iu.test(mainText)) {
     issues.push({
@@ -728,9 +743,9 @@ export function auditH3Layer2Output(
           message: `Found ${chibiSpamMatches.length} child/chibi-biasing 'tiny/small' body modifiers ('${chibiSpamMatches.slice(0, 3).join("', '")}'); use Inverse Scale Framing ('colossal/towering' on the giant/surface + 7.5-to-8-head adult anatomy on the woman).`
         });
       }
-      const wantsAirborne = /(?:\b(?:fly(?:ing)?|float(?:s|ing)?|hover(?:s|ing)?|fall(?:s|ing)?|drop(?:s|ping|ped)?|jump(?:s|ing)?|leap(?:s|ing)?|land(?:s|ing)?\s+from)\b|飞|悬空|漂浮|坠落|掉落|落下|跳下|降落)/iu.test(options.sourcePrompt);
+      const wantsAirborne = /(?:\b(?:(?:tiny|shrunk(?:en)?|miniature|small)\s+(?:girl|woman|man|person|adult)[^.!?\n]{0,30}\b(?:fly|flies|flying|float(?:s|ing)?|hover(?:s|ing)?)|float(?:s|ing)?|hover(?:s|ing)?|fall(?:s|ing)?|drop(?:s|ping|ped)?|jump(?:s|ing)?|leap(?:s|ing)?|land(?:s|ing)?\s+from)\b|悬空|漂浮|坠落|掉落|落下|跳下|降落)/iu.test(options.sourcePrompt);
       if (!wantsAirborne) {
-        const floatingMatch = /\b(?:hover(?:s|ing)?\s+(?:in\s+mid[- ]?air|above\s+the)|float(?:s|ing)?\s+(?:in\s+mid[- ]?air|above\s+the)|suspended\s+in\s+(?:mid[- ]?)?air|(?:drops?|falls?|descends?)\s+(?:down\s+)?from\s+(?:mid[- ]?)?air\s+(?:onto|to\s+land))\b/iu.exec(mainText);
+        const floatingMatch = /\b(?:hover(?:s|ing)?\s+(?:in\s+mid[- ]?air|above\s+the)|float(?:s|ing)?\s+(?:in\s+mid[- ]?air|above\s+the)|suspended\s+in\s+(?:mid[- ]?)?air|(?:drops?|falls?|descends?)\s+(?:down\s+)?from\s+(?:mid[- ]?)?air\s+(?:onto|to\s+land)|(?:she|he|the\s+scaled[- ]down\s+(?:adult(?:\s+woman|\s+man)?|woman|man))\s+(?:flies?|flying|soars?|soaring|levitates?|levitating)\s+(?:up|along|onto|over|toward))\b/iu.exec(mainText);
         if (floatingMatch) {
           issues.push({
             layer: "layer2-h3",
@@ -842,6 +857,7 @@ const severeH3Layer2RepairCodes = new Set<string>([
   "l2-unmentioned-prop-bleed",
   "l2-impossible-anatomy-twist",
   "l2-phantom-body-spawn-or-monster-tongue",
+  "l2-detached-garment-prop-spawn",
   "l2-enclosed-offscreen-eyes",
   "l2-main-missing-shot1-start",
   "l2-unexpected-multi-shot",

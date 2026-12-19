@@ -21,9 +21,9 @@ export const cameraThresholdEntrySkill: H3PromptSkill = {
   sharedWithLongVideo: true,
   matches: (ctx) => thresholdEntryPattern.test(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`),
   guidance: () => [
-    "- 3D single-opening dead-end geometry & viewport-only discipline (beats double openings, misplaced teeth & eyeballs on interior walls):",
-    "  1. Pre-entry & crossing: open the single entrance wide; sweep its outer rim (lips/teeth/waistband/collar/doorframe) past all four borders behind the lens while deep interior stays enclosed and dark.",
-    "  2. One-way deeper entry: once past the rim facing inward, STOP naming 'mouth', 'lips', 'teeth', 'doorway', 'outside', or 'bright opening ahead' (never even write 'no teeth/lips'—in H3, omitting them is what hides them); describe ONLY curved interior walls tapering into ONE dark closed end lit dimly from BEHIND the lens.",
+    "- 3D single-opening dead-end geometry & viewport-only discipline (applies whenever the CAMERA ITSELF crosses into an enclosed interior; if the camera stays outside watching a subject enter, keep the real exterior viewpoint and lighting):",
+    "  1. Pre-entry & crossing: when the camera crosses in, open the single entrance cleanly and sweep its outer rim (lips/teeth/waistband/collar/doorframe) past all four borders behind the lens while the deep interior stays enclosed and dark.",
+    "  2. One-way deeper entry: once the lens is past the rim facing inward, STOP naming 'mouth', 'lips', 'teeth', 'doorway', 'outside', or 'bright opening ahead' (never even write 'no teeth/lips'—in H3, omitting them is what hides them); describe ONLY curved interior walls tapering into ONE dark closed end lit dimly from BEHIND the lens.",
     "  3. Viewport-only rule (beats eyeballs sprouting inside cavities/clothes): once inside where the giant's face is OFF-SCREEN, NEVER write off-screen giant sensory words ('looks', 'watches', 'gaze', 'eyes', 'face') or 'smiles'—convey giant presence ONLY via muffled sound or subtle wall/fabric motion.",
     "  4. Inside-looking-out 180° reverse orbit (ONLY if asked to look back out): NEVER reveal outside light or an opening in front of the camera while still facing inward—arc ~180° horizontally away from the dark rear wall first, THEN frame the backlit subject against that SAME single original opening."
   ].join("\n"),
@@ -61,7 +61,7 @@ export const cameraPrecisionSkill: H3PromptSkill = {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const intent = extractH3CameraIntent(ctx.sourcePrompt, ctx.supplementalContext);
     const lines: string[] = [
-      "- Single-trajectory discipline & anti-treadmill rule (natural prose, no bracket camera tags): express framing evolution through ONE continuous physical camera movement rather than switching shot-size labels or stacking multiple camera moves; describe BOTH subject travel across real landmarks AND physical camera motion separately."
+      "- Single-trajectory discipline & anti-treadmill rule (natural prose, no bracket camera tags): express framing evolution through ONE continuous physical 3D camera path starting smoothly from Frame 0 rather than switching shot-size labels or stacking conflicting moves; describe BOTH subject travel across real landmarks AND physical camera parallax separately so camera motion never alters objects' 3D world orientation."
     ];
 
     if (ctx.inspectAll || intent.rotationDegrees.length > 0 || orbitArcPattern.test(text)) {

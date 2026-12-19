@@ -52,3 +52,9 @@
 - VideoHelperSuite 官方源码 `079c7abc852394afeec2f516696b13372e23fb35` 收紧编码参数与输出路径校验，Python 依赖和既有 H.264 图参数相同。Registry 的 `1.7.11` 条目仍待审，版本栏报告上游源码。升级前用真实 Electron、隔离旧节点 `1.7.10` 验证更新按钮可点击。经原安装事务更新本机，复扫识别固定提交、无需更新。使用本机 ComfyUI Python 核对六个节点 schema，并用新版包在 CPU 编码短片，ffprobe 确认 8 fps H.264 与 AAC。安装时保留应用的 batch 补丁与 Git 提交；以往来源不明的 Manager 备份保留。
 - Strata 从本机 `0.2.32` 升到官方 `0.2.33`（`4f07a6b1`）。主引擎和 Qwen4 Windows CUDA 13 独立引擎均为 `0.1.83`，归档和组件清单与官方一致。已有 FlashNext、Qwen4 pack 通过新版校验，迁移配置和收据后派生文件记录仍一致；DeepSeek `0.1.59` 组件和已有 pack 验证通过。沿用 Studio 的 Qwen4 路线和现有专家 profile。本轮没有下载模型或做 GPU 推理。
 - 构建、类型检查、对比度检查通过。完整 `verify` 在并发单测中遇到超时和已有的 MMH3 文案断言差异，按本次范围另跑定向测试。
+
+## 2026-12-19 llama-cpp-python 0.4.11 与 Strata 0.2.35
+
+- JamePeng `0.4.11` Windows wheel（20261219）已覆盖原支持的六条 CUDA 版本线。本机通过应用安装器从 `0.4.10+cu130` 更新至 `0.4.11+cu130`，CPython 3.12、CUDA 动态后端和 H3 Prompt Writer API 兼容检查通过。更新前旧版 CUDA 自检通过。
+- Strata 官方 `0.2.35`（`1503ce9f`）包含 NemoChonk 支持、GGUF 导入和请求处理修复。官方 feed 对现用 Windows NVIDIA FlashNext/Qwen4 仍指定 `0.2.34` 发布的引擎 `0.1.84`，本机已按该组合安装并校验归档和组件。保留独立 Qwen4 路线、DeepSeek 0.1.59、以及已校验的三种模型 pack；已有派生文件记录一致。新版 Python server 可正常导入并解析命令参数，未添加新模型或下载权重。
+- 八个定向测试文件共 307 项通过，typecheck 与本地构建通过。本轮未进行 GPU 模型推理或完整 verify。

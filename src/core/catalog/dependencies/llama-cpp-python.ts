@@ -1,6 +1,6 @@
 /** App-selected Windows wheel line, shared by installation and Settings. */
-export const LLAMA_CPP_PYTHON_JAMEPENG_VERSION = "0.4.10";
-export const LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE = "20261205";
+export const LLAMA_CPP_PYTHON_JAMEPENG_VERSION = "0.4.11";
+export const LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE = "20261219";
 export const LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATES: Readonly<Record<string, string>> = {
   cu124: LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE,
   cu126: LLAMA_CPP_PYTHON_JAMEPENG_RELEASE_DATE,

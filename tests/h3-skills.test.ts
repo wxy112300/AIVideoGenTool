@@ -1405,4 +1405,104 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(cleanedSlip).not.toContain("NOT figure");
     expect(auditH3Layer2Output(cleanedSlip, { mode: "I2VA", sourcePrompt: slipBrief }).passed).toBe(true);
   });
+
+  it("guards against unrequested prone look-back, sole-up/instep-up foot flip, detached floor underwear, flying climb, scale inflation, and 0s freeze-then-cut", async () => {
+    const {
+      auditH3Layer2Output,
+      filterSevereH3Layer2RepairIssues
+    } = await import("../src/core/prompts/h3/layer-audit.js");
+    const settings = createDefaultState().settings;
+    const compileI2va = (prompt: string) => strataH3InstructionParts({
+      prompt,
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["scene.png"]
+    }, settings, "", "en");
+
+    // 1. Prone giant WITHOUT any look-back request must NOT receive look-back cues
+    const proneNoTurn = compileI2va("Camera glides close to the tiny adult woman walking beside the prone giant woman's leg.");
+    expect(proneNoTurn.contract).toContain("with NO head turn requested");
+    expect(proneNoTurn.contract).not.toContain("A prone subject can lift the chin");
+
+    // 2. General 3D spatial orientation & continuous kinematic trajectory grounding (beats canonical-prior collapse across arbitrary poses) + immediate 0.00s motion + destination probe-lens rule
+    const kneelingFoot = compileI2va("Camera fly close to the tiny adult woman near giant woman's foot resting sideways on the mat as her other sole lifts off its instep.\nUltra-low-angle wide-macro probe lens skimming close to the surface.");
+    expect(kneelingFoot.contract).toContain("3D geometry & trajectories over canonical priors");
+    expect(kneelingFoot.contract).toContain("never collapse arbitrary poses");
+    expect(kneelingFoot.contract).toContain("trace its continuous 3D trajectory via ankle/knee/hip rotation");
+    expect(kneelingFoot.task).toContain("3D surface facing");
+    expect(kneelingFoot.task).toContain("recompute WHICH surfaces actually face the lens");
+    expect(kneelingFoot.contract).toContain("IMMEDIATELY at 0.00s");
+    expect(kneelingFoot.contract).toContain("DESTINATION reached along ONE unbroken descending glide");
+
+    // 3. Seated giant showing worn underwear (NOT climbing inside): fires worn-garment lock, NOT waistband V-gap entry, and Layer-2 catches detached floor underwear
+    const seatedUnderwearBrief = "Camera glides low toward the tiny adult woman on the floor in front of the seated giant woman showing her white underwear.";
+    const seatedUnderwear = compileI2va(seatedUnderwearBrief);
+    expect(seatedUnderwear.contract).toContain("Worn garment body-attachment lock");
+    expect(seatedUnderwear.contract).not.toContain("Tight clothing, waistband & pocket entry");
+    const detachedFloorUnderwear = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Opening from <Picture 1>, a pair of loose white underwear lies on the floor beside the scaled-down adult woman.",
+      "overall_soundscape:",
+      "Quiet room ambience.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const detachedAudit = auditH3Layer2Output(detachedFloorUnderwear, { mode: "I2VA", sourcePrompt: seatedUnderwearBrief });
+    expect(detachedAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(detachedAudit.issues).map((i) => i.code)).toContain("l2-detached-garment-prop-spawn");
+
+    // 4 & 5. Climbing with 'Camera fly close': slope/gait-matched contact, adult anti-child anatomy, anti-scale-inflation ratio, and 'Camera fly' no longer disables flying-climber audit
+    const climbBrief = "Camera fly close to the tiny adult woman climbing up giant woman's leg.";
+    const climbParts = compileI2va(climbBrief);
+    expect(climbParts.contract).toContain("gravity-bound contact matched to slope & gait");
+    expect(climbParts.contract).toContain("anti-child-regression on close push-ins");
+    expect(climbParts.contract).toContain("anti-1cm→10cm scale inflation");
+    // Multi-subject blocking must NOT leak closed-lip stillness or force unrequested gaze on non-dialogue / non-gaze scale scenes
+    expect(climbParts.contract).not.toContain("closed lips");
+    expect(climbParts.contract).toContain("unless a gaze shift or turn is explicitly requested");
+
+    // 6. First-principles cross-skill checks:
+    // (a) NSFW LoRA on open-air thigh walk must NOT misfire enclosed dark-cavity lighting or force locked-off camera
+    const openAirIntimate = strataH3InstructionParts({
+      prompt: "Camera glides low following the tiny adult woman walking along the giant woman's bare thigh.",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: ["scene.png"],
+      videoLoras: [{
+        id: "minimax-h3-hmnsfw-extreme-realism-v3",
+        name: "HMNSFW Extreme Realism v3",
+        filename: "HMNSFW-Extreme-Realism.safetensors",
+        strength: 0.8,
+        purpose: "content"
+      }]
+    }, settings, "", "en");
+    expect(openAirIntimate.contract).not.toContain("Scale-paired intimate terrain & enclosed body-space physics");
+    expect(openAirIntimate.contract).toContain("Follow the user's requested camera trajectory");
+    // (b) I2VA look-back without typing 'prone' in text still gets posture-bounded kinematics from <Picture 1>
+    const implicitPostureTurn = compileI2va("She turns her head to look back over her shoulder.");
+    expect(implicitPostureTurn.contract).toContain("Posture-bounded glance & look-back kinematics");
+    // (c) Giant hand interaction gets 3D orientation & wrist/finger trajectory reasoning
+    const handInteraction = compileI2va("Giant woman gently picks up the tiny adult woman with her hand.");
+    expect(handInteraction.contract).toContain("read the hand's REAL 3D orientation");
+
+    const flyingClimberOutput = [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "integrated_multimodal_description:",
+      "[Shot 1] Opening from <Picture 1>, the scaled-down adult woman flies up along the giant leg.",
+      "overall_soundscape:",
+      "Quiet room tone.",
+      "non_diegetic_music:",
+      "N/A"
+    ].join("\n");
+    const flyingAudit = auditH3Layer2Output(flyingClimberOutput, { mode: "I2VA", sourcePrompt: climbBrief });
+    expect(flyingAudit.passed).toBe(false);
+    expect(filterSevereH3Layer2RepairIssues(flyingAudit.issues).map((i) => i.code)).toContain("l2-unrequested-floating-drop");
+  });
 });

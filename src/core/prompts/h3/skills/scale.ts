@@ -8,7 +8,7 @@ const bodyTraversalPattern = /(?:\b(?:climb(?:s|ing|ed)?|scale(?:s|d|ing)?|scram
 const giantHandActionPattern = /(?:\b(?:pick(?:s|ing|ed)?\s+up|pinch(?:es|ing|ed)?|scoop(?:s|ing|ed)?|cradl(?:e|es|ing|ed)|lift(?:s|ing|ed)?|grab(?:s|bing|bed)?|grasp(?:s|ing|ed)?|set(?:s|ting)?\s+down|plac(?:e|es|ing|ed)|drop(?:s|ping|ped)?|pok(?:e|es|ing|ed)|nudg(?:e|es|ing|ed)|press(?:es|ing|ed)?|strok(?:e|es|ing|ed)|pet(?:s|ting|ted)?|reach(?:es|ing)?\s+(?:in|down|out)|cupped\s+hand)\b|捏起|捏住|抓起|拎起|托起|捧起|捧在手心|放在掌心|戳|拨弄|轻点|轻按|按住|抚摸|举起|放下|伸过来|伸进)/iu;
 
 
-const giantFootPattern = /(?:\b(?:footstep(?:s)?|stomp(?:s|ing|ed)?|step(?:s|ping|ped)?\s+(?:over|down|forward|near|beside)|sole|heel|arch|toes?|barefoot|sock(?:s)?|stocking(?:s)?|tights|pantyhose|sandal(?:s)?|shoe(?:s)?|boot(?:s)?|sneaker(?:s)?|high\s+heel|insole|toe\s+box|ankle|shadow\s+looms?|looming\s+shadow|towering\s+(?:over|above))\b|巨脚|巨足|巨鞋|脚步|踩|踏|跨过|迈过|脚掌|脚底|脚心|足弓|脚跟|脚背|脚趾|赤脚|光脚|袜子|丝袜|裤袜|鞋底|鞋垫|鞋内|鞋尖|高跟鞋|运动鞋|靴子|脚下|鞋边|阴影笼罩|巨影)/iu;
+const giantFootPattern = /(?:\b(?:foot|feet|footstep(?:s)?|stomp(?:s|ing|ed)?|step(?:s|ping|ped)?\s+(?:over|down|forward|near|beside)|sole|heel|arch|toes?|barefoot|sock(?:s)?|stocking(?:s)?|tights|pantyhose|sandal(?:s)?|shoe(?:s)?|boot(?:s)?|sneaker(?:s)?|high\s+heel|insole|toe\s+box|ankle|shadow\s+looms?|looming\s+shadow|towering\s+(?:over|above))\b|巨脚|巨足|巨鞋|脚步|踩|踏|跨过|迈过|脚掌|脚底|脚心|足弓|脚跟|脚背|脚趾|赤脚|光脚|袜子|丝袜|裤袜|鞋底|鞋垫|鞋内|鞋尖|高跟鞋|运动鞋|靴子|脚下|脚边|鞋边|阴影笼罩|巨影|脚)/iu;
 
 const footwearInteriorPattern = /(?:\b(?:sock(?:s)?|stocking(?:s)?|tights|pantyhose|nylon|shoe(?:s)?|boot(?:s)?|sneaker(?:s)?|sandal(?:s)?|high\s+heel|insole|toe\s+box|inside\s+(?:her|his|the|a)\s+(?:shoe|boot|sneaker|sock))\b|袜子|棉袜|丝袜|裤袜|鞋内|鞋里|鞋垫|鞋尖|靴子|高跟鞋|运动鞋|凉鞋)/iu;
 
@@ -18,7 +18,11 @@ const sockRemovalOrBarefootPattern = /(?:\b(?:barefoot|bare\s+(?:foot|feet|sole|
 
 const giantFaceBreathPattern = /(?:\b(?:lean(?:s|ing|ed)?\s+(?:in|down|close)|look(?:s|ing|ed)?\s+(?:down|up)|peer(?:s|ing|ed)?\s+(?:down|closely)|stare(?:s|d)?\s+down|giant(?:['’]?s)?\s+(?:girl['’]?s\s+)?(?:eye|eyes|eyebrow|face|cheek|nose|lips?|mouth|tongue|teeth)|exhal(?:e|es|ing)|blow(?:s|ing)?\s+(?:air|breath|gently)|warm\s+breath|whisper(?:s|ing)?|giantess\s+pov|tiny\s+pov|looking\s+straight\s+up)\b|凑近|俯视|低头看|低头凝视|仰视|抬头看|巨眼|巨脸|巨大的脸|巨大的眼睛|眉骨|眉毛|鼻梁|鼻尖|嘴唇|吹气|呼气|呼吸声|热气|气浪)/iu;
 
-const clothingGapPattern = /(?:\b(?:underwear|panties|bra|lingerie|briefs|boxers|waistband|elastic(?:\s+band)?|cleavage|pocket|collar|sleeve|fabric\s+wall|skin\s+wall|squeez(?:e|es|ing)\s+(?:in|into|inside|under)|pull(?:s|ed|ing)?\s+back\s+(?:the\s+)?(?:elastic|waistband|collar|bra|underwear|panties|pocket|sock|fabric)|(?:inside|into|under)\s+(?:(?:the|a|an|her|his|their)\s+)?(?:clothing|clothes|garment|shirt|blouse|sweater|hoodie|jacket|skirt|shorts|pants|trousers|jeans|leggings|dress|bra|underwear|panties|socks?|stockings?|tights|pantyhose))\b|内衣|内裤|文胸|胸罩|腰带|裤腰|松紧带|口袋|衣领|领口|袖口|裙底|钻进(?:衣服|衣物|上衣|内衣|内裤|文胸|胸罩|裤腰|口袋|袜子|丝袜|裤袜|裙底)|拉开(?:腰带|松紧|衣领|领口|内衣|文胸|袜口))/iu;
+const clothingGapPattern = /(?:\b(?:waistband|elastic(?:\s+band)?|fabric\s+wall|skin\s+wall|squeez(?:e|es|ing)\s+(?:in|into|inside|under)|pull(?:s|ed|ing)?\s+back\s+(?:the\s+)?(?:elastic|waistband|collar|bra|underwear|panties|pocket|sock|fabric)|(?:climb(?:s|ing)?|crawl(?:s|ing)?|slip(?:s|ping)?|enter(?:s|ing)?|tuck(?:s|ing)?|hide|hiding|inside|into|under)\s+(?:(?:the|a|an|her|his|their)\s+)?(?:clothing|clothes|garment|shirt|blouse|sweater|hoodie|jacket|skirt|shorts|pants|trousers|jeans|leggings|dress|bra|underwear|panties|lingerie|briefs|boxers|pocket|collar|sleeve|cleavage|socks?|stockings?|tights|pantyhose))\b|腰带|裤腰|松紧带|钻进(?:衣服|衣物|上衣|内衣|内裤|文胸|胸罩|裤腰|口袋|袜子|丝袜|裤袜|裙底)|拉开(?:腰带|松紧|衣领|领口|内衣|内裤|文胸|袜口))/iu;
+
+const wornGarmentAttachmentPattern = /(?:\b(?:underwear|panties|bra|lingerie|briefs|boxers|skirt|shorts|dress|bikini|swimsuit)\b|内衣|内裤|文胸|胸罩|裙子|短裤|裙底)/iu;
+
+const garmentRemovalPattern = /(?:\b(?:(?:take|taking|takes|pull|pulling|pulls|slip|slipping|slips|strip|stripping|strips|remove|removing|removes)\s+(?:off\s+)?(?:her|his|their|the\s+)?(?:underwear|panties|bra|lingerie|skirt|clothes?|clothing)|(?:underwear|panties|bra|lingerie)\s+(?:off|removed|discarded|on\s+the\s+(?:floor|ground))|undress(?:es|ing)?)\b|脱下|脱掉|脱衣|褪下|(?:地上|地面)[^。！？；;\n]{0,10}(?:内衣|内裤|文胸))/iu;
 
 const bilateralPressPattern = /(?:\b(?:sandwich(?:ed|ing)?|sole\s+to\s+sole|between\s+(?:her|his|their|the|two)\s+(?:feet|soles|hands|palms)|two\s+(?:feet|foot|soles|hands|palms)\b[^.!?\n]{0,35}\b(?:press|rub|wiggle|hold|trap|pin|squeeze|sandwich)|clap(?:ping|ped)?\s+(?:her|him|them)|pin(?:ned|ning)?\s+between)\b|双脚夹|脚底相对|脚掌相对|两脚夹|夹住|夹在(?:两脚|双脚|双手|掌心)之间|双手合拢|双掌合拢|palm[- ]to[- ]palm|sole-to-sole|夹扁)/iu;
 
@@ -76,29 +80,29 @@ export const scaleWorldCraftSkill: H3PromptSkill = {
         : "- Scale-tier world calibration (1mm vs 2cm vs 10cm are distinct): match texture scale, droplet/dust physics, wind sensitivity, and landmarks strictly to the visual scale in the reference or brief.";
 
     const lines = [
-      "- Two-person identity isolation & Inverse Scale Framing: apply scale adjectives to larger surfaces. Use 'the scaled-down adult' with the person's established identity (NEVER 'tiny girl' or 'figure'). Keep wardrobes separate and preserve explicit heights.",
-      "- Front-loaded 7.5-head adult anatomy lock: anchor balanced 7.5-head tall adult proportions, mature face, slender build, living skin in wide-angle close-focus macro optics (zero toy/doll/tilt-shift or negative bans).",
+      "- Two-person identity isolation & Inverse Scale Framing: apply scale adjectives strictly to GIANT surfaces ('colossal', 'towering') and NEVER 'tiny girl' or 'figure' (nor 'girl', 'little', 'small' on her)—call her 'the scaled-down adult' / 'the scaled-down young adult woman' with established identity, keeping wardrobes separate and preserving explicit heights.",
+      "- Front-loaded 7.5-head adult anatomy lock (anti-child-regression on close push-ins): anchor concrete mature adult anatomy—young adult in their twenties, mature defined facial bone structure and jawline, narrow waist, adult shoulders/collarbone, long slender limbs, balanced 7.5-head tall adult proportions, living skin (zero toy/doll/child/tilt-shift cues).",
       ...(ctx.hasReferenceMedia && (ctx.mode === "I2VA" || ctx.mode === "FL2VA" || ctx.inspectAll) ? [
         "- Reference localization, grounded Frame-0 contact & anti-cloning: preserve the real placement and support beside the named landmark in <Picture 1>. Give each person one distinct handle and track the same visible limb throughout the action.",
       ] : []),
       scaleTierLine,
-      "- Every-beat tight ratio against high-contrast landmarks: compare with one existing nearby feature as the view changes. Preserve exact chronological beat order.",
-      "- Gravity, solid contact & co-scaling anchor: track the actual support, contact shadows and any requested support transfer. Keep a scale reference during push-ins.",
-      "- Giant cropped-body skeletal integrity: Bind EVERY giant body part to its original owner. Preserve each person's actual posture and distance. Reveal a part by continuous motion from its connected body or a change of view. Keep offscreen parts implicit and distant faces soft. Leave passive supports steady unless asked to move.",
+      "- Every-beat tight ratio against high-contrast landmarks (anti-1cm→10cm scale inflation): on EVERY beat and push-in, state her fixed visual height relative to ONE immediately adjacent giant feature (e.g., her entire body stays strictly shorter than the width of a single toe, heel pad, knuckle crease, or knit ridge) so both the colossal surface texture and her body enlarge together in screen pixels without her physically growing larger. Preserve exact chronological beat order.",
+      "- Gravity, solid contact & co-scaling anchor: track actual support, tight contact shadows beneath palms/soles, and any requested support transfer; keep ONE adjacent giant landmark co-framed during push-ins.",
+      "- Giant cropped-body skeletal integrity: Bind EVERY giant body part and worn garment to its original owner and parent joint chain from `<Picture 1>`. Preserve each person's actual posture and distance; reveal or reposition parts only through continuous joint-driven motion or smooth camera travel. Keep offscreen parts implicit, distant faces soft, and passive supports steady unless asked to move.",
       "- Psychoacoustic scale sound: match existing sounds to size and distance. Keep distant sounds subdued and close contact precise."
     ];
 
     if (ctx.inspectAll || giantHandActionPattern.test(text)) {
       lines.push(
-        "- Giant hand pickup, pinch, palm scoop & finger nudge: perform only the specified gesture. Show approach, the requested contact and its result. Preserve the current support until an explicit transfer."
+        "- Giant hand pickup, pinch, palm scoop & finger nudge: read the hand's REAL 3D orientation (palm/back/edge facing, finger posture, wrist-forearm attachment) from `<Picture 1>`. Trace the continuous 3D approach via arm/wrist/finger articulation, exact pad contact and weight transfer, and resulting support state—performing only the specified gesture without flipping palm/back orientation or teleporting support."
       );
     }
     const isSockedWithoutRemoval = sockedFootwearPattern.test(text) && !sockRemovalOrBarefootPattern.test(text);
     if (ctx.inspectAll || giantFootPattern.test(text)) {
       lines.push(
         isSockedWithoutRemoval && !ctx.inspectAll
-          ? "- Giant foot, sole weight-bearing physics & lower-body stability (socked/stockinged anti-erasure lock): keep the exact sock/stocking fabric intact across every beat from 0.00s to end—ALWAYS pair foot/toe/sole/arch mentions with its fabric cover ('socked foot', 'ribbed cotton sock', 'fabric toe-cap', 'toes flexing subtly inside the taut knit', 'stitched toe seam', 'compressed sock heel/arch creases'). NEVER write bare-foot tokens ('bare foot', 'warm skin' on the foot, 'dermal ridges', 'sole pores', 'toenails', 'five bare toes', 'toes spreading apart'), which cause H3 to dissolve the socks into bare skin mid-clip; keep strictly two distinct legs/ankles/socked feet and calm posture."
-          : "- Giant foot, sole weight-bearing physics & lower-body stability: check bare vs socked/stockinged vs shod on the actual foot in the reference or brief. Preserve worn fabric on every visible foot through motion until explicitly removed. Ignore footwear merely held or nearby. Describe weight transfer only if requested."
+          ? "- Giant foot, sole weight-bearing physics & lower-body stability (socked/stockinged anti-erasure lock): read the foot's REAL 3D orientation, resting edge/surface, ankle-to-leg angle, and coverage directly from `<Picture 1>` (never collapse arbitrary poses—flat, sideways, diagonal, upturned, crossed, clamping, or sole-on-instep—into a canonical standing foot). If the foot moves, trace its continuous 3D ankle/knee/hip trajectory and how its visible surfaces rotate through space; if stationary, preserve its exact 3D world orientation during any camera push-in, naming ONLY the socked surfaces actually facing the lens or contacted. Keep the exact sock/stocking fabric intact across every beat ('socked foot', 'ribbed cotton sock', 'fabric toe-cap', 'stitched toe seam') with zero bare-foot tokens ('bare foot', 'dermal ridges', 'toenails', 'bare toes')."
+          : "- Giant foot, sole weight-bearing physics & lower-body stability: check bare vs socked/stockinged vs shod on the actual foot in `<Picture 1>` AND read its REAL 3D orientation, resting edge/surface, and ankle-leg attachment directly from the image (never collapse arbitrary poses—flat, sideways, diagonal, upturned, crossed, clamping, or sole-on-instep—into a canonical standing foot). If the foot moves, trace its continuous 3D trajectory via ankle/knee/hip rotation and changing surface normals from start contact to end contact; if stationary, preserve its exact 3D world orientation as the camera moves closer, naming ONLY the anatomical surfaces actually facing the camera or contacted (never leaking hidden opposite-side anatomy). Preserve worn fabric until explicitly removed. Ignore footwear merely held or nearby."
       );
     }
     if (ctx.inspectAll || footwearInteriorPattern.test(text)) {
@@ -107,26 +111,31 @@ export const scaleWorldCraftSkill: H3PromptSkill = {
       );
     }
     if (ctx.inspectAll || (bilateralPressPattern.test(text) && handPairPattern.test(text))) {
-      lines.push("- Paired hands: track each palm from its own wrist. Show the requested closing motion and final separation or contact.");
+      lines.push("- Paired hands: trace each hand from its own wrist/forearm along its continuous 3D approach trajectory, keeping both palms and fingers distinct with realistic surface compression at contact and clear final separation or hold.");
     }
     if (ctx.inspectAll || (bilateralPressPattern.test(text) && footPairPattern.test(text))) {
       lines.push(
-        "- Bilateral sole-to-sole contact: identify the giant foot on screen-left and its counterpart only when visible. Coordinate legs with the starting posture, keeping ankles aligned and curved outer edges, arches, heels, and toe profiles distinct."
+        "- Bilateral sole-to-sole contact: identify the giant foot on screen-left and its counterpart only when visible, tracing both legs and ankles from their real `<Picture 1>` posture along continuous opposing 3D trajectories while keeping curved outer edges, arches, heels, and toe profiles distinct without fusing."
       );
     }
     if (ctx.inspectAll || (interdigitalCleftPattern.test(text) && /toes?|脚趾|趾缝/iu.test(text))) {
       lines.push(
-        "- Single-limb interdigital cleft ('between big toe and second toe', chirality-safe): pick ONE single foot by viewer side ('ONLY the giant foot on screen-left' or 'screen-right', keeping the other foot apart); check `<Picture 1>` for that foot's real big-toe side (facing camera, big toe is on the INNER edge toward center frame) and flank her between those two adjacent toes with five natural toes intact."
+        "- Single-limb interdigital cleft ('between big toe and second toe', chirality-safe): pick ONE single foot by viewer side ('ONLY the giant foot on screen-left' or 'screen-right', keeping the other foot apart); read that foot's real big-toe side directly from its 3D orientation in `<Picture 1>` (e.g. facing camera upright, big toe is on the INNER edge toward center frame; if inverted, sideways, or crossed, follow the actual visible big toe) and flank her between those two adjacent toes with five natural toes intact."
+      );
+    }
+    if (ctx.inspectAll || (wornGarmentAttachmentPattern.test(text) && !garmentRemovalPattern.test(text))) {
+      lines.push(
+        "- Worn garment body-attachment lock: keep visible worn garments (underwear, panties, bra, skirt, shorts) anchored snug to the exact body region they cover in `<Picture 1>`, moving and creasing only with that body—never detach or spawn a loose copy on the floor unless explicit removal is requested."
       );
     }
     if (ctx.inspectAll || clothingGapPattern.test(text)) {
       lines.push(
-        "- Tight clothing, waistband & pocket entry (3D held-open V-gap): never 'squeeze through closed fabric'. Giant fingers pull the elastic waistband/garment/bra/sock rim clearly outward away from skin into a visible shaded V-gap; show her climbing OVER the top elastic rim between woven fabric wall and warm skin wall. Inside, keep single-opening top light fading to a dark closed bottom (zero off-screen giant eyes/looks)."
+        "- Tight clothing, waistband & pocket entry (3D held-open V-gap / real opening geometry): never clip or phase through closed fabric. Read the ACTUAL opening from `<Picture 1>` and the brief—when a tight elastic waistband/collar/bra/sock rim is pulled open, giant fingers pull the rim clearly outward away from skin into a visible shaded V-gap while she moves cleanly over the boundary (climbing OVER the top elastic rim between woven fabric wall and warm skin wall); when entering an already loose hem, sleeve, or pocket opening, trace her real 3D path through that existing opening without inventing unrequested giant hands. Inside, keep single-opening directional light fading to a dark closed bottom (zero off-screen giant eyes/looks)."
       );
     }
     if (ctx.inspectAll || bodyTraversalPattern.test(text)) {
       lines.push(
-        "- Giant-body climbing/walking & shifting biological surface physics: follow the named surface in order. Keep a point of support through each weight transfer and preserve the requested gait."
+        "- Giant-body climbing/walking & shifting biological surface physics (gravity-bound contact matched to slope & gait): translate any brief 'camera fly' into 'the camera glides/tracks smoothly'—never write 'fly'/'floating'/'gliding' for the tiny character. Match biomechanics to BOTH the requested gait and the real 3D slope of the supporting surface: on flat or gentle surfaces for walking, running, standing, or sitting, show grounded upright stride weight transfer or solid seated support; on steep, curved, or vertical climbs, use gravity-bound four-point contact with hands gripping real skin creases, fabric seams, or knit ridges, torso close to the slope, and bent knees/feet pressing firmly into yielding skin or cloth; on sliding, keep continuous friction contact—always with tight dark contact shadows directly beneath contacting palms and soles."
       );
     }
     if (ctx.inspectAll || giantFaceBreathPattern.test(text)) {
@@ -135,7 +144,7 @@ export const scaleWorldCraftSkill: H3PromptSkill = {
       );
     }
     if (ctx.inspectAll || tonguePattern.test(text)) {
-      lines.push("- Oral & tongue anatomy lock (anti-phantom-mouth & anti-monster-tongue): keep the moving tongue naturally human-proportioned and short, thickly rooted inside the same person's mouth. Only its tip moves past the lips for a brief gesture. For requested contact establish reach first.");
+      lines.push("- Oral & tongue anatomy lock (anti-phantom-mouth & anti-monster-tongue): keep the moving tongue anatomically continuous, naturally human-proportioned and short, thickly rooted inside the same person's mouth—never detached, impossibly elastic, or sprouting from external surfaces. Trace its natural oral/contact trajectory only after establishing real spatial reach.");
     }
     if (ctx.inspectAll || oralInteriorPattern.test(text)) {
       lines.push(
@@ -208,7 +217,7 @@ export const microCameraTransitionsSkill: H3PromptSkill = {
     }
     if (microThirdPersonLowAnglePattern.test(text) || hasScaleIntent(ctx)) {
       lines.push(
-        "- True surface-eye-level low angle & smooth push-in (3D physical support lock): open at `<Picture 1>`'s real framing, co-start the requested action at 0.00s while pushing smoothly down to surface eye level, keep soles grounded on their support surface beside an adjacent giant landmark throughout, route macro texture onto huge foreground giant/floor surfaces (never tiny limbs), and preserve `<Picture 1>`'s resting posture."
+        "- True surface-eye-level low angle & smooth push-in (immediate 0.00s motion, beats 1s freeze → hard cut): open at `<Picture 1>`'s real framing and start physical subject motion AND smooth camera travel immediately at 0.00s (never hold/freeze Frame 0 before moving, and translate brief 'camera fly' into grounded 'the camera glides smoothly forward and downward'). If `<Picture 1>` starts medium/wide while the brief appends 'ultra-low-angle wide-macro probe lens', treat that lens framing strictly as the DESTINATION reached along ONE unbroken descending glide—never declare Frame 0 as already macro; keep her grounded on her actual Frame-0 support beside an adjacent giant landmark with locked height ratio and route macro texture strictly onto huge in-focus foreground surfaces."
       );
     }
     if (hasTransition) {

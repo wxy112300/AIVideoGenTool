@@ -59,7 +59,7 @@ export const visualRealismSkill: H3PromptSkill = {
 
     if (ctx.inspectAll || macroSkinCuePattern.test(text)) {
       lines.push(
-        "- Unretouched skin micro-topography & subsurface scattering (ONLY on full-scale or close-up EXPOSED giant skin inches from the lens—never on miniature limbs or sock/stocking-covered feet): match truly exposed close skin; when feet/legs wear socks or stockings in `<Picture 1>`, route macro detail strictly to intact knit/nylon weave."
+        "- Unretouched skin micro-topography & subsurface scattering (ONLY on genuinely exposed close-up skin inches from the lens—never on clothed/socked surfaces, distant faces, or miniature limbs): route tactile micro-detail strictly to whichever real material sits closest to the lens in `<Picture 1>` (exposed skin pores/creases/SSS ONLY where bare skin is actually exposed in close focus; intact knit/nylon/fabric/leather/wood grain wherever covered or clothed)."
       );
     }
     if (ctx.inspectAll || macroLipsCuePattern.test(text) || (macroEyesCuePattern.test(text) && !oralInteriorSuppressionPattern.test(text))) {

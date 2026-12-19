@@ -5,7 +5,7 @@ const intimateCuePattern = /(?:\b(?:kiss(?:es|ing|ed)?|make\s+out|making\s+out|e
 
 const kissFacePattern = /(?:\b(?:kiss(?:es|ing|ed)?|make\s+out|making\s+out|lips?\s+(?:meet|touch|press|part)|neck\s+kiss|nuzzl(?:e|es|ing))\b|亲吻|接吻|热吻|吻|嘴唇相贴|轻吻|贴唇)/iu;
 
-const scaleIntimateCrevicePattern = /(?:\b(?:cleavage|breasts?|bosom|chest|thighs?|hips?|waistband|underwear|panties|bra|lingerie|groin|crotch|nape|armpit|cavity|crevice|channel|enclosed|inside\s+(?:her|his|the)\s+(?:body|clothes?|clothing|bra|underwear|panties|shirt|dress|mouth|throat))\b|乳沟|胸部|胸口|乳房|大腿|腿缝|内衣|内裤|文胸|胸罩|裤腰|裆|腋下|体腔|缝隙|夹在|钻进|进入(?:身体|内部|衣服|内衣|口腔|喉咙))/iu;
+const scaleIntimateCrevicePattern = /(?:\b(?:cleavage|cavity|crevice|channel|enclosed|buried\s+(?:in|between)|tucked\s+(?:in|into|between)|(?:between|inside|into|under|within)\s+(?:(?:the|a|an|her|his|their|giant(?:ess)?(?:'s)?|bare|warm|tight)\s+){0,3}(?:breasts?|bosom|chest|thighs?|hips?|waistband|underwear|panties|bra|lingerie|groin|crotch|armpit|clothes?|clothing|shirt|dress|mouth|throat))\b|乳沟|腿缝|体腔|缝隙|夹在|钻进|埋进|进入(?:身体|内部|衣服|内衣|内裤|文胸|胸罩|口腔|喉咙))/iu;
 
 const scaleWordPattern = /(?:\b(?:giant(?:ess)?|tiny|shrunk(?:en)?|miniature|macro[- /]micro|palm[- ]?sized|scale\s+difference|size\s+difference)\b|巨人|女巨人|巨娘|小人|微缩|缩小|尺寸差|体型差|巨大)/iu;
 
@@ -40,8 +40,8 @@ export const intimateContactCraftSkill: H3PromptSkill = {
     const hasCreviceOrEnclosed = ctx.inspectAll || scaleIntimateCrevicePattern.test(text);
 
     const lines: string[] = [
-      "- Literal physical mechanics over euphemisms & LoRA anti-fighting: replace vague mood labels ('passionate', 'intimate chemistry') with direct, concrete adult physical action, contact surfaces, and steady rhythmic cadence. Stage ONE primary continuous intimate action per clip with a calm stabilized camera (locked-off or slow subtle push-in—never stack complex orbits/cuts during tight body contact) so content LoRAs and H3 motion weights stay aligned.",
-      "- Dual-body boundary separation (beats limb/torso fusion): anchor each distinct adult by viewer side ('frame-left' / 'frame-right') and state exact hand/palm placement with separated fingers (e.g. 'palm resting against her jawline/waist, fingers distinct'). NEVER write fusion metaphors ('bodies intertwined', 'tangled limbs', 'melting together', 'seamless body contact') which cause Video DiTs to merge anatomy.",
+      "- Literal physical mechanics over euphemisms & LoRA anti-fighting: replace vague mood labels ('passionate', 'intimate chemistry') with direct, concrete adult physical action, contact surfaces, and steady rhythmic cadence. Follow the user's requested camera trajectory along ONE smooth, stabilized continuous path (defaulting to a calm locked-off or slow push-in ONLY when no camera motion is requested—never fight requested tracking/gliding motion or stack conflicting cuts/orbits) so content LoRAs and H3 motion weights stay aligned.",
+      "- Dual-body boundary separation (beats limb/torso fusion): separate each distinct adult by their real 3D spatial zone and contact boundary (left/right, fore/background, above/below) with clear anatomical edges and distinct fingers at contact points. NEVER write fusion metaphors ('bodies intertwined', 'tangled limbs', 'melting together', 'seamless body contact') which cause Video DiTs to merge anatomy.",
       "- Viscoelastic soft-tissue compression, rhythm & H3 native breath audio: render realistic flesh yielding and skin indentation under weight/grip, volume conservation (zero shrinking/melting), subtle dermal creases, warm subsurface scattering and contour sheen tracking shadow depth, synchronized chest/collarbone breathing rise-and-fall, and natural hair/sheet inertia. Pair motion with close-mic breathing, soft exhales, and subtle skin/fabric friction in the timeline (pure ambient/foley in `overall_soundscape`)."
     ];
 
@@ -64,7 +64,7 @@ export const intimateContactCraftSkill: H3PromptSkill = {
     const isScalePaired = extractH3ScaleIntent(ctx.sourcePrompt, ctx.supplementalContext).detected
       || scaleWordPattern.test(text);
     if (isScalePaired) {
-      return "Example (scale-paired soft-tissue compression): Locked-off low wide-macro inside the warm shaded cleavage valley of a giant woman's bare chest: a scaled-down adult woman (7.5-head tall proportions) braces both palms against the yielding skin wall, flesh indenting softly beneath her weight as slow rhythmic giant breathing expands and compresses the contoured skin walls in dim warm bounce light, accompanied by deep muffled chest resonance and soft skin friction.";
+      return "Example (scale-paired soft-tissue compression): Stabilized low wide-macro inside the warm shaded cleavage valley of a giant woman's bare chest: a scaled-down adult woman (7.5-head tall proportions) braces both palms against the yielding skin wall, flesh indenting softly beneath her weight as slow rhythmic giant breathing expands and compresses the contoured skin walls in dim warm bounce light, accompanied by deep muffled chest resonance and soft skin friction.";
     }
     return "Example (clean close-contact anatomy): Locked-off medium close-up in warm bedside lamp light: on frame-left the man in a dark shirt cups the jawline of the woman on frame-right, fingers distinct against warm fine-pored skin. Both heads tilt slightly in opposite directions for nose clearance as their eyelids lower and lips meet gently, shoulders rising with slow synchronized breath and soft fabric rustle.";
   }

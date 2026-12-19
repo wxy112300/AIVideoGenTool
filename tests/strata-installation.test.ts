@@ -17,7 +17,7 @@ import { STRATA_QWEN4_ENGINE } from "../src/core/catalog/dependencies/strata-qwe
 import { hasQwen4Engine } from "../electron/services/strata-qwen4-engine";
 import { STRATA_QWEN4_COMMUNITY_VECTOR } from "../src/core/strata-uncensored";
 
-const qwen4ManifestFixture = vi.hoisted(() => (version = "0.1.83") => JSON.stringify({
+const qwen4ManifestFixture = vi.hoisted(() => (version = "0.1.84") => JSON.stringify({
   id: "strata-q4-lite", shape: "q4_lite", version, variant: "cuda13", platform: "windows-x86_64", backend: "cuda",
   files: ["strata.exe", "strata-vision.exe"].map(path => ({ path, bytes: 7 }))
 }));
@@ -26,7 +26,7 @@ vi.mock("../src/core/catalog/dependencies/strata-qwen4", async importOriginal =>
   const { createHash } = await import("node:crypto");
   return { ...catalog, STRATA_QWEN4_ENGINE: { ...catalog.STRATA_QWEN4_ENGINE, bytes: 7, sha256: createHash("sha256").update("fixture").digest("hex") },
     STRATA_QWEN4_ENGINE_MANIFEST_SHA256: createHash("sha256").update(qwen4ManifestFixture()).digest("hex"),
-    STRATA_QWEN4_PREVIOUS_MANIFESTS: { "0.1.81": createHash("sha256").update(qwen4ManifestFixture("0.1.81")).digest("hex") } };
+    STRATA_QWEN4_PREVIOUS_MANIFESTS: { "0.1.83": createHash("sha256").update(qwen4ManifestFixture("0.1.83")).digest("hex") } };
 });
 
 // Installation commands and extraction are already mocked. Use a synthetic manifest
@@ -117,7 +117,7 @@ describe("Strata software installer", () => {
     await fs.writeFile(path.join(root, "lvs-strata-install.json"), JSON.stringify({ owner: "local-video-studio", ...STRATA_RELEASES[0], installedAt: "fixture" }));
     const oldEngine = path.join(root, "engine-qwen4");
     await fs.mkdir(oldEngine);
-    await fs.writeFile(path.join(oldEngine, "engine-component.json"), qwen4ManifestFixture("0.1.81"));
+    await fs.writeFile(path.join(oldEngine, "engine-component.json"), qwen4ManifestFixture("0.1.83"));
     for (const name of ["strata.exe", "strata-vision.exe"]) await fs.writeFile(path.join(oldEngine, name), "fixture");
     expect(await hasQwen4Engine(root)).toBe(true);
     const first = await installStrataRuntime(createDefaultSettings(), runtime);
@@ -302,7 +302,7 @@ describe("Strata software installer", () => {
     expect(result.log).toContain("2/3，HTTP/1.1");
     expect(await strataManagedReceipt(root)).toBe(true);
   });
-  it.each(["0.2.13", "0.2.15", "0.2.17", "0.2.20", "0.2.22", "0.2.23", "0.2.28", "0.2.29", "0.2.31", "0.2.32"])("upgrades a %s runtime through the same transaction and removes its old software", async previousVersion => {
+  it.each(["0.2.13", "0.2.15", "0.2.17", "0.2.20", "0.2.22", "0.2.23", "0.2.28", "0.2.29", "0.2.31", "0.2.32", "0.2.33"])("upgrades a %s runtime through the same transaction and removes its old software", async previousVersion => {
     const { folder, root, runtime } = await fixture();
     expect((await installStrataRuntime(createDefaultSettings(), runtime)).ok).toBe(true);
     const previous = STRATA_RELEASES.find(item => item.version === previousVersion)!;
