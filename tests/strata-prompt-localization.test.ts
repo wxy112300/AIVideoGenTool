@@ -103,6 +103,6 @@ it.each(["en-US", "zh-TW"] as const)("passes UI language into nested H3 output v
   expect(error.message.length).toBeGreaterThan(0);
   if (uiLocale === "en-US") expect(error.message).not.toMatch(/\p{Script=Han}/u);
   else expect(error.message).toMatch(/擴寫|輸出|時間線/u);
-  expect(owner.chat).toHaveBeenCalledOnce();
+  expect(owner.chat).toHaveBeenCalledTimes(2);
   expect(request.prompt).toBe("A visitor walks past a sign reading 故乡.");
 });

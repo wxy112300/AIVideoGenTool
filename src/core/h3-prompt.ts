@@ -637,7 +637,7 @@ export function unwrapH3ModelOutput(promptText: string, mode: H3PromptMode): str
     .replace(/^```(?:json|markdown|md|text)?\s*$/gimu, "")
     .replace(/^\s*```\s*$/gmu, "")
     .replace(
-      new RegExp(`^[ \\t]*(?:#{1,6}[ \\t]+)?(?:\\*\\*|__)?(${fieldAlternation})(?:[:：](?:\\*\\*|__)|(?:\\*\\*|__)?[ \\t]*[:：])[ \\t]*`, "gimu"),
+      new RegExp(`^[ \\t]*(?:[-*•][ \\t]+)?(?:#{1,6}[ \\t]+)?(?:\\*\\*|__|\`)?(${fieldAlternation})(?:[:：](?:\\*\\*|__|\`)|(?:\\*\\*|__|\`)?[ \\t]*[:：])[ \\t]*`, "gimu"),
       (_match, field: string) => `${field.toLowerCase()}: `
     )
     .trim();
@@ -857,12 +857,20 @@ export function normalizeStrataH3PromptOutput(
   if (nativeStateContinuation && /^\s*\[(?:chunk|clip)\s+\d+\]|^\s*\[\d+(?:\.\d+)?\s*(?:s|sec|seconds)?\s*[-–—]/imu.test(promptText)) {
     throw new Error(workflowMessage("h3ContinuationBodyOnly", {}, locale));
   }
-  const cleanedBody = stripPromptAnnotations(stripH3OutputPreamble(
+  let cleanedBody = stripPromptAnnotations(stripH3OutputPreamble(
     orderStrataSections(stripLeadingH3AlignmentInstructions(unwrapH3ModelOutput(promptText, mode)), mode),
     mode
   ));
   const section = mode === "R2V" ? "detailed_description" : "integrated_multimodal_description";
-  const modelTimeline = h3ExpansionTimeline(cleanedBody, mode);
+  let modelTimeline = h3ExpansionTimeline(cleanedBody, mode);
+  // Deterministic 0ms recovery when the model emitted a valid [Shot 1] timeline + official audio
+  // sections but omitted the literal 'integrated_multimodal_description:' prefix.
+  if (!modelTimeline?.trim() && mode !== "R2V"
+    && /^(?:\[Shot\s+1\]|Continuation\s+of\s+)/iu.test(cleanedBody)
+    && /\n\s*(?:overall_soundscape|non_diegetic_music)\s*:/iu.test(cleanedBody)) {
+    cleanedBody = `integrated_multimodal_description: ${cleanedBody}`;
+    modelTimeline = h3ExpansionTimeline(cleanedBody, mode);
+  }
   if (!modelTimeline?.trim()) {
     throw new Error(workflowMessage("h3ExpansionTimelineMissing", { section }, locale));
   }

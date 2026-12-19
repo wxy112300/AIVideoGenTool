@@ -786,6 +786,14 @@ export function sanitizeH3Layer2MechanicalSlips(
         return article + (/girl$/iu.test(match) ? "scaled-down adult woman" : "scaled-down adult");
       });
     }
+    if (!options.allowMultiShot && !/\[Shot\s+[2-9]\]/iu.test(cleaned)) {
+      // Convert stray [Shot 2]-style 'At 00:SS.mmm' cut-timecodes inside single-shot [Shot 1]
+      // into natural inline seconds ('at S.SSs') so H3 and checkH3Prompt never misread them as cuts.
+      cleaned = cleaned.replace(/\b(At)\s+(\d{2}):(\d{2})(?:\.(\d{1,3}))?\b/gu, (_m, prefix: string, mm: string, ss: string, ms?: string) => {
+        const total = Number(mm) * 60 + Number(ss) + (ms ? Number(ms.padEnd(3, "0")) / 1000 : 0);
+        return `${prefix === "At" ? "At" : "at"} ${total.toFixed(2)}s`;
+      });
+    }
     if (explicitNoCut) {
       // Strip mid-body cut-reminder slips ('never cutting', 'with no cuts', 'without cutting') after the opening
       // lock (which re-trigger H3's cut attention) and flatten hard newline breaks before inline timestamps.

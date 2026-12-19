@@ -191,7 +191,10 @@ export async function buildStrataPromptRequest(
     }
   }
   for (const zoomPart of cachedZoomParts) content.push(zoomPart);
-  const finalInstruction = [cachedZoomNotes.join("\n"), dynamicTail, instruction].filter(Boolean).join("\n\n");
+  const directTaskOpener = h3Parts
+    ? "TASK: Compile the AUTHOR'S BRIEF and attached reference(s) below into the final MiniMax H3 prompt now. Output ONLY the required H3 fields (never reply with acknowledgments, greetings, or questions)."
+    : "";
+  const finalInstruction = [directTaskOpener, cachedZoomNotes.join("\n"), dynamicTail, instruction].filter(Boolean).join("\n\n");
   if (imagesFirst) content.push({ type: "text", text: finalInstruction });
   if (parts) content.push({ type: "text", text: parts.task });
   signal.throwIfAborted();
@@ -306,7 +309,37 @@ export async function enhancePromptWithStrata(
       }
     }
     onProgress("validating", null, t(uiKeys.strataPrompt.validating));
-    let result = validatedOutput(output, request, settings.uiLocale);
+    let result: string;
+    try {
+      result = validatedOutput(output, request, settings.uiLocale);
+    } catch (error) {
+      if (!(error instanceof StrataPromptValidationError)
+        || prepared.mode !== "h3-vision"
+        || prepared.promptStrategy === "targeted-revision"
+        || chat.messages[0]?.role !== "system") {
+        throw error;
+      }
+      // Single bounded format-recovery turn when the model greets, repeats ZOOM_CROP/LOAD_SKILLS,
+      // or omits the required H3 section skeleton instead of crashing immediately.
+      const h3Mode = h3PromptModeForRequest(prepared);
+      const requiredSection = h3Mode === "R2V" ? "detailed_description:" : "integrated_multimodal_description:";
+      onProgress("generating", null, t(uiKeys.strataPrompt.generating));
+      const recoveryChat: StrataChatRequest = {
+        ...chat,
+        messages: [
+          ...chat.messages,
+          { role: "assistant", content: output },
+          {
+            role: "user",
+            content: `Your previous reply did not return a valid MiniMax H3 prompt (missing required ${requiredSection} section). Do NOT reply with greetings, acknowledgments, questions, ZOOM_CROP, or LOAD_SKILLS. Output ONLY the complete final MiniMax H3 prompt for the AUTHOR'S BRIEF now, starting with the exact required alignment line and field headings.`
+          }
+        ]
+      };
+      output = await runChatTurn(recoveryChat, t(uiKeys.strataPrompt.generating));
+      signal.throwIfAborted();
+      onProgress("validating", null, t(uiKeys.strataPrompt.validating));
+      result = validatedOutput(output, request, settings.uiLocale);
+    }
     if (chat.messages[0]?.role === "system" && request.mode === "h3-vision"
       && request.h3PromptPreset === "detailed-cinematic") {
       const mode = h3PromptModeForRequest(request), duration = request.h3DurationSeconds ?? 5;
@@ -342,16 +375,26 @@ export async function enhancePromptWithStrata(
       }
       const review = (candidate: string): H3LayerAuditIssue[] => {
         const audit = auditH3Layer2Output(candidate, { mode: h3Mode, sourcePrompt: source, allowMultiShot });
+        const enT = createNativeTranslator("en-US").t;
+        const softLengthMessages = new Set([
+          enT(uiKeys.h3PromptCheck.soundscapeLength),
+          enT(uiKeys.h3PromptCheck.musicLength)
+        ]);
         const format = checkH3Prompt(candidate, {
           mode: h3Mode, durationSeconds: h3TimelineDurationForRequest(request),
           // The extension adapter prepends a boundary frame for inspection, not an R2V picture.
           hasImageReference: (request.imagePaths?.length ?? Number(Boolean(request.imagePath))) > (request.extensionSource ? 1 : 0),
           hasVideoReference: Boolean(request.extensionSource) || /<Video \d+>/iu.test(request.referenceContext ?? ""),
-          t: createNativeTranslator("en-US").t
+          t: enT
         });
-        return [...filterSevereH3Layer2RepairIssues(audit.issues), ...format.items.map(({ message }) => ({
-          layer: "layer2-h3" as const, code: "h3-format", scope: h3Mode, message
-        }))];
+        return [
+          ...filterSevereH3Layer2RepairIssues(audit.issues),
+          ...format.items
+            .filter(({ message }) => !softLengthMessages.has(message))
+            .map(({ message }) => ({
+              layer: "layer2-h3" as const, code: "h3-format", scope: h3Mode, message
+            }))
+        ];
       };
       const severeIssues = review(result);
       if (severeIssues.length) {

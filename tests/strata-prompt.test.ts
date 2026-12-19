@@ -783,4 +783,56 @@ describe("Strata Pack, image and output contracts", () => {
     expect(cleaned).not.toContain("At 0s");
     expect(cleaned).not.toContain("No music");
   });
+
+  it("recovers in 1 turn from accidental greeting/acknowledgment replies and recovers missing integrated_multimodal_description heading in 0ms", async () => {
+    const img = await imageFixture(31);
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
+    const req: EnhanceRequest = {
+      prompt: "A woman turns slowly toward the sunlit window.",
+      modelId: "minimax_h3_fl2va",
+      mode: "h3-vision",
+      h3PromptMode: "I2VA",
+      h3PromptPreset: "detailed-cinematic",
+      h3DurationSeconds: 10,
+      imagePaths: [img]
+    };
+
+    // Case 1: Model accidentally outputs a generic assistant greeting -> single clean recovery turn succeeds
+    const greetingSeen: unknown[][] = [];
+    const greetingChat = vi.fn(async (body) => {
+      greetingSeen.push(structuredClone(body.messages));
+      if (greetingSeen.length === 1) {
+        return "Understood. I'm ready to help you solve problems as an expert software engineer. What would you like assistance with?";
+      }
+      return [
+        "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+        "integrated_multimodal_description:",
+        "[Shot 1] In one continuous unbroken shot, she turns slowly toward the sunlit window as daylight grazes her cheek.",
+        "overall_soundscape:",
+        "Soft wooden floorboard creak and quiet daylight room tone.",
+        "non_diegetic_music:",
+        "N/A"
+      ].join("\n");
+    });
+    const recovered = await enhancePromptWithStrata(req, settings, { chat: greetingChat }, new AbortController().signal, vi.fn());
+    expect(greetingChat).toHaveBeenCalledTimes(2);
+    const firstUserParts = (greetingSeen[0]![1] as { content: Array<{ type: string; text?: string }> }).content;
+    expect(firstUserParts[1]?.text).toContain("TASK: Compile the AUTHOR'S BRIEF");
+    expect(recovered).toContain("integrated_multimodal_description:");
+    expect(recovered).toContain("turns slowly toward the sunlit window");
+
+    // Case 2: Model omits literal 'integrated_multimodal_description:' before [Shot 1], uses At 00:04.500 inside single-shot [Shot 1],
+    // and writes 5 short soundscape sentences -> recovered & sanitized in 0ms with ONE single LLM turn
+    const singlePassChat = vi.fn(async () => [
+      "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
+      "[Shot 1] In one continuous unbroken shot, she shifts her weight. At 00:04.500, she turns slowly toward the sunlit window.",
+      "- `overall_soundscape:` Soft room tone. Gentle breeze. Distant birds. Subtle cloth rustle. Faint wood creak.",
+      "non_diegetic_music: N/A"
+    ].join("\n"));
+    const singlePass = await enhancePromptWithStrata(req, settings, { chat: singlePassChat }, new AbortController().signal, vi.fn());
+    expect(singlePassChat).toHaveBeenCalledOnce();
+    expect(singlePass).toContain("integrated_multimodal_description: [Shot 1]");
+    expect(singlePass).toContain("At 4.50s");
+    expect(singlePass).not.toContain("At 00:04.500");
+  });
 });

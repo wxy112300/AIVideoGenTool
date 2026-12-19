@@ -108,7 +108,13 @@ export function parseLazySkillLoadRequest(
     .replace(/^```(?:text|markdown|md)?\s*\n([\s\S]*?)\n```$/u, "$1")
     .trim();
   if (!cleaned || h3OutputHeadingPattern.test(cleaned)) return null;
-  const match = /^LOAD_SKILLS\s*:\s*([^\n\r]+)/iu.exec(cleaned);
+  const lines = cleaned.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
+  if (lines.length > 3) return null;
+  let match: RegExpExecArray | null = null;
+  for (const line of lines) {
+    match = /^[`'"*\s-]*LOAD_SKILLS\s*:\s*([^\n\r]+)/iu.exec(line);
+    if (match) break;
+  }
   if (!match) return null;
   const allowed = new Set(allowedIds);
   const requested = match[1]!

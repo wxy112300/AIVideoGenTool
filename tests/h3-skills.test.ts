@@ -910,6 +910,11 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imageIndex: 0,
       box: { x1: 420, y1: 610, x2: 470, y2: 690 }
     });
+    expect(parseStrataZoomCropRequest("Let me zoom in on the tiny subject.\n`ZOOM_CROP: [420, 610, 470, 690].`", 1)).toEqual({
+      imageIndex: 0,
+      box: { x1: 420, y1: 610, x2: 470, y2: 690 }
+    });
+    expect(parseLazySkillLoadRequest("Loading needed skill.\n`LOAD_SKILLS: scale-world-craft`", ["scale-world-craft"])).toEqual(["scale-world-craft"]);
     expect(parseStrataZoomCropRequest("<think>Tiny person on thigh is too small.</think>\n```text\nZOOM_CROP: Picture 2 [0.1, 0.2, 0.25, 0.35]\n```", 2)).toEqual({
       imageIndex: 1,
       box: { x1: 100, y1: 200, x2: 250, y2: 350 }

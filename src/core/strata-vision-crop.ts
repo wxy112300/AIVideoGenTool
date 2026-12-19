@@ -51,7 +51,14 @@ export function parseStrataZoomCropRequest(
     .trim();
   if (!cleaned || h3OutputHeadingPattern.test(cleaned)) return null;
 
-  const match = /^ZOOM_CROP\s*:\s*(?:(?:picture|attachment|image|#)?\s*(\d+)\s*[,:]?\s*)?[\[(]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*[\])]\s*$/iu.exec(cleaned);
+  const linePattern = /^[`'"*\s-]*ZOOM_CROP\s*:\s*(?:(?:picture|attachment|image|#)?\s*(\d+)\s*[,:]?\s*)?[\[(]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*[\])][`'".\s]*$/iu;
+  const lines = cleaned.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
+  if (lines.length > 3) return null;
+  let match: RegExpExecArray | null = null;
+  for (const line of lines) {
+    match = linePattern.exec(line);
+    if (match) break;
+  }
   if (!match) return null;
 
   const requestedAttachment = match[1] ? Number(match[1]) : 1;
