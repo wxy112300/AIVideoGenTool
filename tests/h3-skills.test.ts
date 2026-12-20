@@ -23,6 +23,22 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       return parts.contract + "\n" + parts.task;
     };
     expect(compile("两个人有身高差，并肩行走。")).not.toContain("Inverse Scale Framing");
+    for (const prompt of [
+      "The tiny adult man lifts his arm. Fixed camera.",
+      "The tiny adult woman lifts her right foot. Fixed camera.",
+      "微缩成年人抬起右脚，镜头不动。",
+      "The tiny adult woman takes one step forward. The giant woman stays still.",
+      "固定镜头，微缩成年人举起右手，向巨大桌面前方迈出一步。",
+      "身長1cmの成人女性が歩く。カメラ固定。"
+    ]) {
+      const rules = compile(prompt);
+      expect(rules, prompt).toContain("recheck those clues");
+      expect(rules, prompt).not.toMatch(/Giant hand pickup|Giant foot, sole|Example \(|SOLE actor|giant palm scoop/i);
+    }
+    const locked = compile("Fixed camera, low angle. A giant woman hugs the tiny adult woman.");
+    expect(locked).toContain("Fixed macro composition");
+    expect(locked).not.toMatch(/while pushing|SOLE actor|co-start/);
+    expect(compile("The giant woman picks up the tiny adult.")).toContain("Giant hand pickup");
     expect(compile("5厘米高的微缩人走过宽2毫米的线。")).toContain("Mixed scales");
     const prone = compile("固定机位，成年女子趴在床上，回头看向脚边的微缩人。");
     expect(prone).toContain("7.5-head tall adult proportions");
@@ -71,13 +87,13 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(ids).not.toContain("camera-threshold-entry");
 
     const rendered = formatH3PromptSkills(skills, ctx);
-    expect(rendered).toContain("Two-person identity isolation & Inverse Scale Framing");
+    expect(rendered).toContain("Identity isolation & Inverse Scale Framing");
     expect(rendered).toContain("7.5-head tall adult proportions");
     expect(rendered).toContain("Reference localization, grounded Frame-0 contact & anti-cloning");
     expect(rendered).toContain("Centimeter-scale world");
     expect(rendered).toContain("Gravity, solid contact & co-scaling anchor");
     expect(rendered).toContain("Psychoacoustic scale sound");
-    expect(rendered).toContain("tilt-shift");
+    expect(rendered).toContain("mature face and living skin");
     // Only ONE example from scale-world-craft
     expect(rendered.match(/Example \(/g)?.length ?? 0).toBe(1);
 
@@ -488,9 +504,9 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(defaultParts.task).toContain("A→B ROUTE, ORIENTATION TURN, OBSTACLES & TIME BUDGET");
     expect(defaultParts.contract).not.toContain("DETAILED CINEMATIC EXPANSION GATE");
     // I2VA uses elastic Delta-first budgets (Frame 0 already carries static look); T2VA keeps generous world-building budgets
-    expect(strataH3WordGuidance("I2VA", 5, "detailed-cinematic")).toEqual({ min: 150, max: 360 });
-    expect(strataH3WordGuidance("I2VA", 10, "detailed-cinematic")).toEqual({ min: 300, max: 580 });
-    expect(strataH3WordGuidance("I2VA", 15, "detailed-cinematic")).toEqual({ min: 420, max: 820 });
+    expect(strataH3WordGuidance("I2VA", 5, "detailed-cinematic")).toEqual({ min: 150, max: 260 });
+    expect(strataH3WordGuidance("I2VA", 10, "detailed-cinematic")).toEqual({ min: 210, max: 350 });
+    expect(strataH3WordGuidance("I2VA", 15, "detailed-cinematic")).toEqual({ min: 260, max: 440 });
     expect(strataH3WordGuidance("T2VA", 5, "detailed-cinematic")).toEqual({ min: 280, max: 420 });
     expect(strataH3WordGuidance("T2VA", 10, "detailed-cinematic")).toEqual({ min: 380, max: 580 });
     expect(strataH3WordGuidance("T2VA", 15, "detailed-cinematic")).toEqual({ min: 480, max: 720 });
@@ -541,12 +557,12 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       expect(skill.rulesText.trim().length).toBeGreaterThan(40);
     }
     const scaleInspected = inspected.find((s) => s.id === "scale-world-craft")!;
-    expect(scaleInspected.rulesText).toContain("Two-person identity isolation & Inverse Scale Framing");
+    expect(scaleInspected.rulesText).toContain("Identity isolation & Inverse Scale Framing");
     expect(scaleInspected.rulesText).toContain("Front-loaded 7.5-head adult anatomy lock");
     expect(scaleInspected.rulesText).toContain("Giant hand pickup");
     expect(scaleInspected.rulesText).toContain("moving tongue");
-    expect(scaleInspected.rulesText).toContain("Every-beat tight ratio against high-contrast landmarks");
-    expect(scaleInspected.rulesText).toContain("Giant cropped-body skeletal integrity");
+    expect(scaleInspected.rulesText).toContain("Stable world scale");
+    expect(scaleInspected.rulesText).toContain("Cropped-body continuity");
     expect(scaleInspected.rulesText).toContain("Bilateral sole-to-sole contact");
     expect(scaleInspected.rulesText).toContain("Single-limb interdigital cleft");
     expect(scaleInspected.rulesText).toContain("Tight clothing, waistband & pocket entry");
@@ -579,7 +595,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(soles.contract).toContain("Bilateral sole-to-sole contact");
     expect(soles.contract).toContain("the giant foot on screen-left");
     expect(soles.contract).toContain("curved outer edges, arches, heels, and toe profiles");
-    expect(soles.contract).toContain("Silently fix draft typos/slips");
+    expect(soles.contract).toContain("actor→action→target");
 
     // Case 3b: Single-limb interdigital cleft ('between big toe and second toe' — chirality-safe anti symmetry & anti extra-toe)
     const toeGap = makeParts(
@@ -598,7 +614,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(eyebrow.contract).toContain("open at `<Picture 1>`'s real framing");
     expect(eyebrow.contract).toContain("NEVER 'tiny girl' or 'figure'");
     expect(eyebrow.contract).toContain("Local-horizon macro framing on giant face/body (anti-face-deformation)");
-    expect(eyebrow.contract).toContain("Every-beat tight ratio against high-contrast landmarks");
+    expect(eyebrow.contract).toContain("Allow landmarks to leave frame");
 
     // Case 6: 5 mm ice cream + mouth entry + teeth chewing + reverse orbit retention + action semantics
     const oralChew = makeParts(
@@ -635,7 +651,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
     expect(swallowScene.contract).toContain("NEVER write off-screen giant sensory words ('looks', 'watches', 'gaze', 'eyes', 'face')");
     expect(swallowScene.contract).toContain("Throat entry & swallowing mechanics");
     expect(swallowScene.contract).toContain("narrow frontal daylight smoothly into dim warm translucent glow");
-    expect(swallowScene.contract).toContain("Example (oral interior + wet lighting + tongue balance)");
+    expect(swallowScene.contract).not.toContain("Example (oral interior + wet lighting + tongue balance)");
 
     // Case 9: Universal DiT failure-mode guards (posture sit/stand, occlusion permanence, grip contact, silent lip/gaze lock & anti-flicker exposure)
     const ditGuardScene = makeParts(
@@ -1075,7 +1091,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imagePaths: ["socked.png"]
     }, settings, "", "en");
     expect(sockedParts.contract).toContain("socked/stockinged anti-erasure lock");
-    expect(sockedParts.contract).toContain("Example (socked giant foot descent)");
+    expect(sockedParts.contract).not.toContain("Example (socked giant foot descent)");
     expect(sockedParts.contract).not.toContain("Example (giant foot descent): Unbroken ground-level wide-macro as an expanding shadow sweeps oak planks under a descending giant bare foot");
 
     // Case B: brief only mentions foot/toes (sock only visible in <Picture 1>) -> Layer-1 checks <Picture 1> footwear first
@@ -1304,7 +1320,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       imagePaths: ["room.png"]
     }, settings, "", "en");
 
-    expect(parts.contract).toContain("Bind EVERY giant body part");
+    expect(parts.contract).toContain("keep each visible limb connected to its owner");
     expect(parts.contract).toContain("Oral & tongue anatomy lock (anti-phantom-mouth & anti-monster-tongue)");
     expect(parts.contract).toContain("naturally human-proportioned and short");
     expect(parts.contract).toContain("rooted inside");
@@ -1401,71 +1417,42 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       "N/A"
     ].join("\n");
     const cleanedSlip = sanitizeH3Layer2MechanicalSlips(slipOutput, { mode: "I2VA", sourcePrompt: slipBrief });
+    for (const sourcePrompt of ["微缩成年女性，不要Q版", "身長1cmの成人女性", "tiny adult woman, NOT a baby, NOT chibi"]) {
+      expect(sanitizeH3Layer2MechanicalSlips(slipOutput, { mode: "I2VA", sourcePrompt })).toContain("scaled-down adult woman");
+    }
     expect(cleanedSlip).not.toContain("tiny girl");
     expect(cleanedSlip).not.toContain("NOT figure");
     expect(auditH3Layer2Output(cleanedSlip, { mode: "I2VA", sourcePrompt: slipBrief }).passed).toBe(true);
   });
 
-  it("guards against unrequested prone look-back, sole-up/instep-up foot flip, detached floor underwear, flying climb, scale inflation, and 0s freeze-then-cut", async () => {
+  it("keeps lean 0e98cf2 baseline while preserving surgical trigger, chirality, and Layer-2 audit fixes", async () => {
     const {
       auditH3Layer2Output,
       filterSevereH3Layer2RepairIssues
     } = await import("../src/core/prompts/h3/layer-audit.js");
     const settings = createDefaultState().settings;
-    const compileI2va = (prompt: string) => strataH3InstructionParts({
+    const compileI2va = (prompt: string, videoLoras?: EnhanceRequest["videoLoras"]) => strataH3InstructionParts({
       prompt,
       modelId: "minimax_h3_fl2va",
       mode: "h3-vision",
       h3PromptMode: "I2VA",
       h3PromptPreset: "detailed-cinematic",
-      h3DurationSeconds: 10,
-      imagePaths: ["scene.png"]
-    }, settings, "", "en");
-
-    // 1. Prone giant WITHOUT any look-back request must NOT receive look-back cues
-    const proneNoTurn = compileI2va("Camera glides close to the tiny adult woman walking beside the prone giant woman's leg.");
-    expect(proneNoTurn.contract).toContain("with NO head turn requested");
-    expect(proneNoTurn.contract).not.toContain("A prone subject can lift the chin");
-
-    // 2. Faithfulness, living base posture, solid opaque limbs & viewer-vs-anatomical left/right mirror law + immediate 0.00s motion + destination probe-lens rule
-    const stationaryFoot = compileI2va("Camera fly close to the tiny adult woman climbing up on the kneeling giant woman's upturned bare foot.\nUltra-low-angle wide-macro probe lens skimming close to the surface.");
-    expect(stationaryFoot.contract).toContain("Faithfulness, living posture, solid limbs & left/right accuracy");
-    expect(stationaryFoot.contract).toContain("`screen-left` = person's RIGHT, `screen-right` = person's LEFT");
-    expect(stationaryFoot.contract).toContain("SOLID, OPAQUE, and CRISP-EDGED");
-    expect(stationaryFoot.contract).toContain("wide-angle close-focus macro optics with deep readable focus");
-    expect(stationaryFoot.contract).toContain("never invent unrequested posture resets like sitting up, extending legs, flattening opposing feet");
-    expect(stationaryFoot.contract).toContain("keeping her naturally alive with organic breathing, subtle weight shifts, gentle toe flexing/curling");
-    expect(stationaryFoot.contract).not.toContain("COMPLETELY STILL");
-    expect(stationaryFoot.contract).toContain("never weaken 'climb' into walking");
-    expect(stationaryFoot.task).toContain("1. USER INTENT LEDGER");
-    expect(stationaryFoot.task).toContain("2. IMAGE GROUND TRUTH & 3D PHYSICAL SUPPORT GRAPH");
-    expect(stationaryFoot.task).toContain("4. CHECKLIST:");
-    expect(stationaryFoot.contract).toContain("IMMEDIATELY at 0.00s");
-    expect(stationaryFoot.contract).toContain("DESTINATION reached along ONE unbroken descending glide");
-
-    // 2b. 15s I2VA ALWAYS gets 2–3 inline chronological phase anchors to prevent mid-clip drift/cuts
-    const fifteenSecParts = strataH3InstructionParts({
-      prompt: "Camera glides close to the tiny adult woman walking beside the giant woman's foot.",
-      modelId: "minimax_h3_fl2va",
-      mode: "h3-vision",
-      h3PromptMode: "I2VA",
-      h3PromptPreset: "detailed-cinematic",
       h3DurationSeconds: 15,
-      imagePaths: ["scene.png"]
+      imagePaths: ["scene.png"],
+      ...(videoLoras ? { videoLoras } : {})
     }, settings, "", "en");
-    expect(fifteenSecParts.task).toContain("explicit increasing timestamps");
 
-    // 2c. Tiny hug/lick toe keeps tiny as actor and does NOT fire giant oral/mouth rule
-    const tinyTouchFoot = compileI2va("The giant woman curls her toes gently while the tiny adult woman hugs her big toe and licks the toe skin.");
-    expect(tinyTouchFoot.contract).toContain("Tiny-on-giant direct contact (hug/kiss/lick/lean)");
-    expect(tinyTouchFoot.contract).not.toContain("Oral & tongue anatomy lock");
+    // 1. Bare 'foot' triggers foot rule; <think> includes mirror chirality check; no 'enlarge together' scale-inflation bug
+    const footParts = compileI2va("Camera fly close to the tiny adult woman near giant woman's foot.");
+    expect(footParts.contract).toContain("Giant foot, sole weight-bearing physics & lower-body stability");
+    expect(footParts.contract).not.toMatch(/enlarge\s+together/iu);
+    expect(footParts.task).toContain("facing camera: anatomical RIGHT = screen-left, LEFT = screen-right");
 
-    // 3. Seated giant showing worn underwear (NOT climbing inside): fires worn-garment lock, NOT waistband V-gap entry, and Layer-2 catches detached floor underwear
-    const seatedUnderwearBrief = "Camera glides low toward the tiny adult woman on the floor in front of the seated giant woman showing her white underwear.";
-    const seatedUnderwear = compileI2va(seatedUnderwearBrief);
-    expect(seatedUnderwear.contract).toContain("Worn garment body-attachment lock");
-    expect(seatedUnderwear.contract).not.toContain("Tight clothing, waistband & pocket entry");
-    const detachedFloorUnderwear = [
+    // 2. Seated underwear does not misfire waistband-pull entry; Layer-2 flags detached floor underwear
+    const underwearBrief = "Camera glides low toward the tiny adult woman on the floor in front of the seated giant woman showing her white underwear.";
+    const underwearParts = compileI2va(underwearBrief);
+    expect(underwearParts.contract).not.toContain("Tight clothing, waistband & pocket entry");
+    const detachedAudit = auditH3Layer2Output([
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
       "integrated_multimodal_description:",
       "[Shot 1] Opening from <Picture 1>, a pair of loose white underwear lies on the floor beside the scaled-down adult woman.",
@@ -1473,49 +1460,21 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       "Quiet room ambience.",
       "non_diegetic_music:",
       "N/A"
-    ].join("\n");
-    const detachedAudit = auditH3Layer2Output(detachedFloorUnderwear, { mode: "I2VA", sourcePrompt: seatedUnderwearBrief });
+    ].join("\n"), { mode: "I2VA", sourcePrompt: underwearBrief });
     expect(detachedAudit.passed).toBe(false);
     expect(filterSevereH3Layer2RepairIssues(detachedAudit.issues).map((i) => i.code)).toContain("l2-detached-garment-prop-spawn");
 
-    // 4 & 5. Climbing with 'Camera fly close': climbing preservation (not walking), adult anti-child anatomy, anti-scale-inflation ratio, and 'Camera fly' no longer disables flying-climber audit
+    // 3. Tiny licking toe does not trigger giant oral/mouth rule; open-air thigh walk with NSFW LoRA does not trigger enclosed crevice lighting
+    const tinyLick = compileI2va(
+      "Camera glides close as the tiny adult woman licks the giant woman's bare toe while walking along her bare thigh.",
+      [{ id: "minimax-h3-hmnsfw-extreme-realism-v3", name: "HMNSFW Extreme Realism v3", filename: "HMNSFW.safetensors", strength: 0.8, purpose: "content" }]
+    );
+    expect(tinyLick.contract).not.toContain("Oral & tongue anatomy lock");
+    expect(tinyLick.contract).not.toContain("Scale-paired intimate terrain & enclosed body-space physics");
+
+    // 4. 'Camera fly close' does not disable flying-climber Layer-2 audit
     const climbBrief = "Camera fly close to the tiny adult woman climbing up giant woman's leg.";
-    const climbParts = compileI2va(climbBrief);
-    expect(climbParts.contract).toContain("honor the brief's exact movement verb");
-    expect(climbParts.contract).toContain("anti-child / anti-toy / anti-figurine across push-ins");
-    expect(climbParts.contract).toContain("anti-1cm→10cm scale inflation");
-    // Multi-subject blocking must NOT leak closed-lip stillness or force unrequested gaze on non-dialogue / non-gaze scale scenes
-    expect(climbParts.contract).not.toContain("closed lips");
-    expect(climbParts.contract).toContain("unless a gaze shift or turn is explicitly requested");
-
-    // 6. First-principles cross-skill checks:
-    // (a) NSFW LoRA on open-air thigh walk must NOT misfire enclosed dark-cavity lighting or force locked-off camera
-    const openAirIntimate = strataH3InstructionParts({
-      prompt: "Camera glides low following the tiny adult woman walking along the giant woman's bare thigh.",
-      modelId: "minimax_h3_fl2va",
-      mode: "h3-vision",
-      h3PromptMode: "I2VA",
-      h3PromptPreset: "detailed-cinematic",
-      h3DurationSeconds: 10,
-      imagePaths: ["scene.png"],
-      videoLoras: [{
-        id: "minimax-h3-hmnsfw-extreme-realism-v3",
-        name: "HMNSFW Extreme Realism v3",
-        filename: "HMNSFW-Extreme-Realism.safetensors",
-        strength: 0.8,
-        purpose: "content"
-      }]
-    }, settings, "", "en");
-    expect(openAirIntimate.contract).not.toContain("Scale-paired intimate terrain & enclosed body-space physics");
-    expect(openAirIntimate.contract).toContain("Follow the user's requested camera trajectory");
-    // (b) I2VA look-back without typing 'prone' in text still gets posture-bounded kinematics from <Picture 1>
-    const implicitPostureTurn = compileI2va("She turns her head to look back over her shoulder.");
-    expect(implicitPostureTurn.contract).toContain("Posture-bounded glance & look-back kinematics");
-    // (c) Giant hand interaction preserves Picture 1 hand angle and moves only requested hand/fingers
-    const handInteraction = compileI2va("Giant woman gently picks up the tiny adult woman with her hand.");
-    expect(handInteraction.contract).toContain("preserve the hand's exact `<Picture 1>` angle and wrist attachment");
-
-    const flyingClimberOutput = [
+    const flyingAudit = auditH3Layer2Output([
       "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.",
       "integrated_multimodal_description:",
       "[Shot 1] Opening from <Picture 1>, the scaled-down adult woman flies up along the giant leg.",
@@ -1523,8 +1482,7 @@ describe("Consolidated H3 Craft Skills registry & priority cap", () => {
       "Quiet room tone.",
       "non_diegetic_music:",
       "N/A"
-    ].join("\n");
-    const flyingAudit = auditH3Layer2Output(flyingClimberOutput, { mode: "I2VA", sourcePrompt: climbBrief });
+    ].join("\n"), { mode: "I2VA", sourcePrompt: climbBrief });
     expect(flyingAudit.passed).toBe(false);
     expect(filterSevereH3Layer2RepairIssues(flyingAudit.issues).map((i) => i.code)).toContain("l2-unrequested-floating-drop");
   });

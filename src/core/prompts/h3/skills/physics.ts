@@ -53,8 +53,6 @@ const activeMouthExpressionPattern = /(?:\b(?:laugh(?:s|ing|ed)?|giggl(?:e|es|in
 
 const nonStandingPosturePattern = /(?:\b(?:lying|lie(?:s)?\s+(?:down|flat|on|prone|supine)|prone|face[- ]?down|on\s+(?:her|his|their)\s+(?:stomach|belly|back|side)|seated|sitting|sit(?:s)?\s+on|kneeling|crouching)\b|趴着|趴在|俯卧|躺着|躺在|仰卧|侧卧|卧着|坐着|坐在|跪着|跪在)/iu;
 
-const lookBackOrTurnPattern = /(?:\b(?:look(?:s|ing)?\s+(?:back|over\s+(?:her|his|their)\s+shoulder|behind|around|toward|at)|glanc(?:e|es|ing)\s+(?:back|over|around|toward|at)|turn(?:s|ing)?\s+(?:her|his|their)?\s*(?:head|around|back|over)|pivot\w*|reverse\s+direction|face\s+(?:the\s+)?camera)\b|回头|转头|向后看|往后看|看身后|看脚边|看向|转过头|转身|转过身|掉头|转向)/iu;
-
 const standingRisePattern = /(?:\b(?:stand(?:s|ing)?\s+up|get(?:s|ting)?\s+up|ris(?:e|es|ing)\s+(?:up|to\s+(?:her|his|their)\s+feet))\b|站起来|起身|站起|起立)/iu;
 
 const locomotionTurnPattern = /(?:\b(?:walk(?:s|ing)?|step(?:s|ping)?|run(?:s|ning)?|sprint(?:s|ing)?|jog(?:s|ging)?|stroll(?:s|ing)?|strid(?:e|es|ing)|retreat(?:s|ing)?|turn(?:s|ing)?\s+around\s+(?:and\s+)?(?:walk|step|leave|head))\b|转身离开|转身走|转过身走|背向走|走路|行走|迈步|跑|步)/iu;
@@ -71,17 +69,12 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     const hasDialogue = extractH3DialogueLocks(ctx.sourcePrompt).length > 0
       || /(?:\b(?:says?|speaks?|speaking|talking|dialogue|whispers?|shouts?|sings?)\b|说|开口|对白|对话|喊|唱)/iu.test(text);
     const lines = [
-      "- Human biomechanics & posture-locked kinematics: Preserve exact actor, target, verb meaning, direction, and repetition. Keep each person's `<Picture 1>` base posture grounded (no unrequested major posture swaps like kneeling→sitting or suddenly extending legs) while allowing natural living micro-motion (breathing, subtle weight/muscle shifts, organic responsive reactions) within real human joint limits.",
-      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): preserve requested order and pace, follow an unobstructed path along real surfaces, and finish in the intended pose. Keep a fixed camera fixed.`
+      "- Human biomechanics & posture-locked kinematics: Preserve exact actor, target, verb meaning, direction, and repetition. Track each person's actual support separately. A glance follows the target with eyes and a modest head turn, showing only the visible profile. For a larger turn coordinate shoulders and torso with the base of support.",
+      `- Passable A→B route, obstacle clearing & speed allocation (${ctx.durationSeconds.toFixed(1)}s, ${beats} beats): preserve requested order and pace, allow a continuous route and finish in the intended pose. Keep a fixed camera fixed.`
     ];
     const isNonStandingWithoutRise = nonStandingPosturePattern.test(text) && !standingRisePattern.test(text);
-    const wantsLookOrTurn = ctx.inspectAll || lookBackOrTurnPattern.test(text);
-    if (ctx.inspectAll || nonStandingPosturePattern.test(text) || (ctx.hasReferenceMedia && wantsLookOrTurn)) {
-      lines.push(
-        wantsLookOrTurn
-          ? "- Posture-bounded glance & look-back kinematics (read real `<Picture 1>` posture—standing, seated, kneeling, reclining, or prone): keep existing resting supports in place through a glance. A prone subject can lift the chin and shift one shoulder slightly on existing supports, showing only the reachable profile within real neck/spine limits—never force an impossible 180° twist, frontal snap, or unrequested roll."
-          : "- For a reclining, prone, or seated subject with NO head turn requested: keep her head, neck, and shoulders facing their exact `<Picture 1>` resting direction with gentle natural breathing only—never invent looking back, turning toward the camera, or twisting her torso."
-      );
+    if (ctx.inspectAll || nonStandingPosturePattern.test(text)) {
+      lines.push("- For a reclining or seated subject, keep resting supports in place through a glance. A prone subject can lift the chin and shift one shoulder slightly on existing supports. Do not force a frontal view or add a roll.");
     }
     if (ctx.inspectAll || (locomotionTurnPattern.test(text) && !isNonStandingWithoutRise && /\b(?:turn\w*|pivot\w*|reverse direction)\b|转身|转过身|掉头|转向/iu.test(text))) {
       lines.push(
@@ -90,7 +83,7 @@ export const physicalActionContinuitySkill: H3PromptSkill = {
     }
     if (ctx.inspectAll || postureTransitionPattern.test(text)) {
       lines.push(
-        "- Posture transitions (sit/stand/kneel/crouch/lie): stage center-of-mass and weight transfer sequentially through real intermediate balance states—shift load onto supporting feet, knees, or hands → articulate hips, knees, and spine continuously along the 3D path → settle full weight solidly onto the new support without pose-snapping."
+        "- Posture transitions (sit/stand/kneel/crouch): stage center-of-mass sequentially—rising = lean forward → press feet/hands → extend knees/hips; lowering = plant feet → bend knees → settle full weight solidly."
       );
     }
     if (ctx.inspectAll || occlusionPermanencePattern.test(text)) {

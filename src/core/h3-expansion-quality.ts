@@ -60,17 +60,6 @@ export function stripTrailingStyleBoilerplate(sourcePrompt: string): string {
     .trim();
 }
 
-const multiBeatSeparatorPattern = /[.!?。！？;\n]+|,\s+(?:and\s+then|then|while|meanwhile|after\s+that|next|finally)\b|\b(?:and\s+then|after\s+that|meanwhile)\b/iu;
-
-function countNarrativeActionBeats(narrative: string): number {
-  if (!narrative.trim()) return 0;
-  return narrative
-    .split(multiBeatSeparatorPattern)
-    .map((part) => part.trim())
-    .filter((part) => countPromptWords(part) >= 4)
-    .length;
-}
-
 export function strataH3WordGuidance(
   mode: H3PromptMode,
   durationSeconds: number,
@@ -80,19 +69,15 @@ export function strataH3WordGuidance(
   const detailed = preset === "detailed-cinematic";
   const isImageAnchored = mode === "I2VA" || mode === "FL2VA" || mode === "L2VA";
   const r2vBonus = mode === "R2V" ? 60 : 0;
-  const narrative = isImageAnchored ? stripTrailingStyleBoilerplate(sourcePrompt) : sourcePrompt;
-  const narrativeWords = countPromptWords(narrative);
+  const narrativeWords = countPromptWords(isImageAnchored ? stripTrailingStyleBoilerplate(sourcePrompt) : sourcePrompt);
   const denseBonus = narrativeWords > 80 ? Math.min(160, Math.round((narrativeWords - 80) * 0.8)) : 0;
-  const actionBeats = detailed && isImageAnchored ? countNarrativeActionBeats(narrative) : 0;
-  const beatBonus = actionBeats >= 3 ? Math.min(180, (actionBeats - 2) * 45) : 0;
-  const totalBonus = Math.min(220, denseBonus + beatBonus);
 
   let base: { min: number; max: number };
   if (isImageAnchored) {
-    if (durationSeconds <= 6.5) base = detailed ? { min: 150, max: 360 } : { min: 100, max: 200 };
-    else if (durationSeconds <= 11) base = detailed ? { min: 300, max: 580 } : { min: 160, max: 280 };
-    else if (durationSeconds <= 16) base = detailed ? { min: 420, max: 820 } : { min: 220, max: 380 };
-    else base = detailed ? { min: 500, max: 960 } : { min: 260, max: 460 };
+    if (durationSeconds <= 6.5) base = detailed ? { min: 150, max: 260 } : { min: 100, max: 180 };
+    else if (durationSeconds <= 11) base = detailed ? { min: 210, max: 350 } : { min: 140, max: 240 };
+    else if (durationSeconds <= 16) base = detailed ? { min: 260, max: 440 } : { min: 180, max: 300 };
+    else base = detailed ? { min: 320, max: 520 } : { min: 220, max: 360 };
   } else {
     if (durationSeconds <= 6.5) base = detailed ? { min: 280, max: 420 } : { min: 160, max: 250 };
     else if (durationSeconds <= 11) base = detailed ? { min: 380, max: 580 } : { min: 220, max: 340 };
@@ -100,8 +85,8 @@ export function strataH3WordGuidance(
     else base = detailed ? { min: 580, max: 860 } : { min: 340, max: 540 };
   }
   return {
-    min: base.min + r2vBonus + Math.round(totalBonus * 0.5),
-    max: base.max + r2vBonus + totalBonus
+    min: base.min + r2vBonus + Math.round(denseBonus * 0.5),
+    max: base.max + r2vBonus + denseBonus
   };
 }
 

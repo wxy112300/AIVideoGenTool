@@ -7,8 +7,6 @@ const emotionActingPattern = /(?:\b(?:shock(?:ed)?|surpris(?:ed|ing)|angry|furio
 
 const soundCuePattern = /(?:\b(?:sound|audio|music|score|soundtrack|voice|dialogue|speech|speak|sing|singing|lyrics|ambience|ambient|footsteps?|breathing|whisper|scream|impact|echo|silence|silent|muted?)\w*\b|声音|音频|音乐|配乐|音轨|人声|对白|对话|说话|演唱|歌词|环境声|脚步|呼吸|耳语|尖叫|撞击声|回声|静音|无声)/iu;
 
-const gazeOrLookCuePattern = /(?:\b(?:look(?:s|ing|ed)?\s+(?:at|down|up|back|over|toward|into)|gaz(?:e|es|ing)|eye\s+contact|watch(?:es|ing)|stare(?:s|ing)|glanc(?:e|es|ing)|meet(?:s|ing)?\s+(?:her|his|their)\s+eyes)\b|看向|看着|望着|注视|凝视|对视|眼神|回头看|低头看|抬头看)/iu;
-
 export const multiSubjectBlockingSkill: H3PromptSkill = {
   id: "multi-subject-blocking",
   title: "Multi-Subject Blocking, Gaze Alignment & Prop Handoff",
@@ -16,22 +14,11 @@ export const multiSubjectBlockingSkill: H3PromptSkill = {
   priority: 82,
   sharedWithLongVideo: true,
   matches: (ctx) => multiSubjectPattern.test(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`),
-  guidance: (ctx) => {
-    const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
-    const hasSpeech = ctx.inspectAll
-      || ctx.preset === "dialogue-sound"
-      || extractH3DialogueLocks(ctx.sourcePrompt).length > 0
-      || explicitSpeechRequestPattern.test(text);
-    const hasGaze = ctx.inspectAll || gazeOrLookCuePattern.test(text);
-    const gazeAndHandoff = hasGaze || hasSpeech
-      ? `- Eye-line coupling & turn-taking / Single-object prop handoff: ${hasGaze ? "align gazes ONLY when looking is requested (keep unmentioned characters' head and eye-line anchored in their `<Picture 1>` orientation without inventing extra looks)" : "keep each character's head and eye-line anchored unless a gaze shift is requested"}${hasSpeech ? " (while one person speaks, the silent listener stays still with closed lips)" : ""}; for prop handoffs, extend → single shared touch point → release and take weight (zero prop cloning); keep background passersby muted.`
-      : "- Eye-line coupling & turn-taking / Single-object prop handoff: keep each character's head and eye-line in their real `<Picture 1>` orientation unless a gaze shift or turn is explicitly requested; for prop handoffs, extend → single shared touch point → release and take weight (zero prop cloning); keep background passersby muted.";
-    return [
-      "- Spatial blocking, identity binding & 180° axis lock: pin each principal by screen zone (`screen-left`/`screen-right`, fore/background, and support surface) + ONE locked handle (never ambiguous 'she/her' in shared clauses); keep left-right axis and relative depth stable.",
-      "- Directed interactions: write explicit `actor → action → patient/object → contact surface → result` stating whose limb touches what and who is in front/on top so bodies never merge.",
-      gazeAndHandoff
-    ].join("\n");
-  },
+  guidance: () => [
+    "- Spatial blocking, identity binding & 180° axis lock: pin each principal by screen zone (frame-left/center/frame-right, fore/background) + ONE locked handle (never ambiguous 'she/her' in shared clauses); keep left-right axis stable.",
+    "- Directed interactions: write explicit `actor → action → patient/object → contact surface → result` stating whose limb touches what and who is in front/on top so bodies never merge.",
+    "- Eye-line coupling & turn-taking / Single-object prop handoff: lock gazes on visible partner/prop (listener stays still with closed lips); for prop handoffs, extend → single shared touch point → release and take weight (zero prop cloning); keep background passersby muted."
+  ].join("\n"),
   example: "Example (blocking + handoff): Medium two-shot across a café table: the woman in cream sits frame-left, the man in denim frame-right, eye-lines locked. She slides a brass key forward; his left hand meets it at center wood, fingers briefly overlapping before she withdraws and he draws the single key back."
 };
 

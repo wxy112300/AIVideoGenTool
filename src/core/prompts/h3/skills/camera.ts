@@ -5,7 +5,7 @@ const thresholdEntryPattern = /(?:\b(?:fly|flies|flying|glide|glides|gliding|div
 
 const dollyZoomPattern = /(?:\b(?:dolly[- ]?(?:in|out|back|zoom)|push[- ]?in|pull[- ]?(?:out|back)|vertigo\s+effect|optical\s+zoom|zoom(?:s|ing)?\s+(?:in|out)|crash\s+zoom)\b|推近|推进|推镜头|拉远|拉出|拉镜头|变焦|希区柯克变焦|滑动变焦)/iu;
 const orbitArcPattern = /(?:\b(?:orbit(?:s|ing|al)?|arc\s+shot|arc(?:s|ing)?\s+around|circl(?:e|es|ing)\s+around|rotat(?:e|es|ing)\s+around|revolv(?:e|es|ing)\s+around|360[- ]?degree|180[- ]?degree|90[- ]?degree)\b|环绕|围绕|绕着|弧线运镜|半圈|整圈)/iu;
-const staticLockPattern = /(?:\b(?:static\s+(?:shot|camera|frame)|fixed\s+(?:camera|shot|tripod)|locked[- ]?off|tripod\s+shot|camera\s+(?:stays|remains|holds)\s+(?:still|static|fixed))\b|固定机位|固定镜头|静止镜头|静止机位|三脚架固定|镜头不动)/iu;
+export const staticLockPattern = /(?:\b(?:static\s+(?:shot|camera|frame)|fixed\s+(?:camera|shot|tripod)|locked[- ]?off|tripod\s+shot|camera\s+(?:stays|remains|holds)\s+(?:still|static|fixed))\b|固定机位|固定镜头|静止镜头|静止机位|三脚架固定|镜头不动|固定カメラ|カメラ固定)/iu;
 const trackingTruckPattern = /(?:\b(?:tracking\s+shot|track(?:s|ing)?\s+(?:alongside|behind|with|forward|backward)|follow(?:s|ing)?\s+(?:shot|alongside|behind)|truck(?:s|ing)?\s+(?:left|right)|lateral\s+track|steadicam)\b|跟拍|跟随镜头|横移|横向跟拍|平移跟随|斯坦尼康)/iu;
 const craneJibPattern = /(?:\b(?:crane\s+(?:up|down|shot)|jib\s+(?:up|down|shot)|pedestal\s+(?:up|down)|aerial\s+(?:rise|descent|pullback)|boom\s+(?:up|down)|elevat(?:e|es|ing)\s+upward)\b|升降镜头|摇臂|航拍升起|航拍下降|垂直上升|垂直下降)/iu;
 const handheldPattern = /(?:\b(?:handheld|shaky\s+cam|documentary\s+(?:camera|style|handheld)|verite|organic\s+shake)\b|手持镜头|手持摄影|纪实手持|轻微晃动)/iu;
@@ -21,9 +21,9 @@ export const cameraThresholdEntrySkill: H3PromptSkill = {
   sharedWithLongVideo: true,
   matches: (ctx) => thresholdEntryPattern.test(`${ctx.sourcePrompt}\n${ctx.supplementalContext}`),
   guidance: () => [
-    "- 3D single-opening dead-end geometry & viewport-only discipline (applies whenever the CAMERA ITSELF crosses into an enclosed interior; if the camera stays outside watching a subject enter, keep the real exterior viewpoint and lighting):",
-    "  1. Pre-entry & crossing: when the camera crosses in, open the single entrance cleanly and sweep its outer rim (lips/teeth/waistband/collar/doorframe) past all four borders behind the lens while the deep interior stays enclosed and dark.",
-    "  2. One-way deeper entry: once the lens is past the rim facing inward, STOP naming 'mouth', 'lips', 'teeth', 'doorway', 'outside', or 'bright opening ahead' (never even write 'no teeth/lips'—in H3, omitting them is what hides them); describe ONLY curved interior walls tapering into ONE dark closed end lit dimly from BEHIND the lens.",
+    "- 3D single-opening dead-end geometry & viewport-only discipline (beats double openings, misplaced teeth & eyeballs on interior walls):",
+    "  1. Pre-entry & crossing: open the single entrance wide; sweep its outer rim (lips/teeth/waistband/collar/doorframe) past all four borders behind the lens while deep interior stays enclosed and dark.",
+    "  2. One-way deeper entry: once past the rim facing inward, STOP naming 'mouth', 'lips', 'teeth', 'doorway', 'outside', or 'bright opening ahead' (never even write 'no teeth/lips'—in H3, omitting them is what hides them); describe ONLY curved interior walls tapering into ONE dark closed end lit dimly from BEHIND the lens.",
     "  3. Viewport-only rule (beats eyeballs sprouting inside cavities/clothes): once inside where the giant's face is OFF-SCREEN, NEVER write off-screen giant sensory words ('looks', 'watches', 'gaze', 'eyes', 'face') or 'smiles'—convey giant presence ONLY via muffled sound or subtle wall/fabric motion.",
     "  4. Inside-looking-out 180° reverse orbit (ONLY if asked to look back out): NEVER reveal outside light or an opening in front of the camera while still facing inward—arc ~180° horizontally away from the dark rear wall first, THEN frame the backlit subject against that SAME single original opening."
   ].join("\n"),
@@ -61,7 +61,7 @@ export const cameraPrecisionSkill: H3PromptSkill = {
     const text = `${ctx.sourcePrompt}\n${ctx.supplementalContext}`;
     const intent = extractH3CameraIntent(ctx.sourcePrompt, ctx.supplementalContext);
     const lines: string[] = [
-      "- Single-trajectory discipline & anti-treadmill rule (natural prose, no bracket camera tags): express framing evolution through ONE continuous physical 3D camera path starting smoothly from Frame 0 rather than switching shot-size labels or stacking conflicting moves; describe BOTH subject travel across real landmarks AND physical camera parallax separately so camera motion never alters objects' 3D world orientation."
+      "- Single-trajectory discipline & anti-treadmill rule (natural prose, no bracket camera tags): only for requested camera travel, express framing evolution through ONE continuous physical camera movement rather than switching shot-size labels or stacking multiple camera moves; distinguish subject travel from camera travel. Preserve all requested holds."
     ];
 
     if (ctx.inspectAll || intent.rotationDegrees.length > 0 || orbitArcPattern.test(text)) {

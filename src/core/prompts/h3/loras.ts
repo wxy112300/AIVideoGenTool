@@ -91,7 +91,7 @@ export const h3LoraPromptLibrary: Readonly<Record<string, H3LoraPromptProfile>> 
   },
   "minimax-h3-hmnsfw-extreme-realism-v3": {
     id: "minimax-h3-hmnsfw-extreme-realism-v3",
-    instruction: "This adult realism adapter responds best to direct, concrete physical and anatomical motion with unretouched skin topography, viscoelastic tissue yielding under contact, warm subsurface scattering, rhythmic breathing/weight transfer, and synchronized close-range foley. Keep every user-requested beat flowing sequentially along ONE smooth camera path without inventing extra subplots or frantic cuts.",
+    instruction: "This adult realism adapter responds best to direct, concrete physical and anatomical motion with unretouched skin topography, viscoelastic tissue yielding under contact, warm subsurface scattering, rhythmic breathing/weight transfer, and synchronized close-range foley. Favor ONE uncluttered continuous action and restrained camera movement instead of competing subplots or frantic camera choreography that fight the adapter.",
     usage: "FL2VA/Ref2VA adult realism adapter (no trigger word). Preserve the user's explicit physical intent literally without euphemistic softening, while keeping separate body boundaries and clean hands."
   },
   "minimax-h3-vbvr-pro-v2": {
@@ -118,7 +118,7 @@ export const h3LoraPromptLibrary: Readonly<Record<string, H3LoraPromptProfile>> 
   },
   "minimax-h3-unlocked-v3": {
     id: "minimax-h3-unlocked-v3",
-    instruction: "For adult motion requested in the brief, use direct, literal physical mechanics—exact body placement, separated limb and hand contact points, steady rhythmic motion, and synchronized close-range breath or friction audio—rather than vague euphemisms. Keep every user-requested beat flowing smoothly in order along a steady camera path.",
+    instruction: "For adult motion requested in the brief, use direct, literal physical mechanics—exact body placement, separated limb and hand contact points, steady rhythmic motion, and synchronized close-range breath or friction audio—rather than vague euphemisms. Keep one continuous focused action with a restrained camera.",
     usage: "FL2VA/Ref2VA adult motion adapter (no trigger word). Preserve explicit user intent and exact reference labels without adding unrequested intimate acts or distracting camera cuts."
   }
 };

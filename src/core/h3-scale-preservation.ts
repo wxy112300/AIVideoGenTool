@@ -70,6 +70,16 @@ export function extractH3MicroFpvIntent(
   };
 }
 
+function withoutNegatedAgeOrStyle(source: string): string {
+  return source.replace(/\b(?:not|no|never|without)\s+(?:a\s+)?(?:baby|child|kid|toddler|chibi)\b|(?:不要|不是|避免|禁止|非)(?:婴儿|幼儿|儿童|Q版|chibi)/giu, "");
+}
+
+export function wantsH3ScaledAdult(source: string): boolean {
+  const positive = withoutNegatedAgeOrStyle(source);
+  return !/\b(?:child|kid|toddler|baby|chibi)\b|幼儿|婴儿|儿童|子供|赤ちゃん|Q版/iu.test(positive)
+    && /(?:\b(?:tiny|shrunk(?:en)?|miniature|scaled[- ]down)\s+(?:girl|woman|man|person|adult|human)\b|(?:微缩|缩小|縮小|小人|ミニチュア|\d+\s*(?:cm|mm|厘米|毫米))[^。！？\n]{0,18}(?:成年|成人|大人)|(?:成年|成人|大人)[^。！？\n]{0,18}(?:微缩|缩小|縮小|小人|\d+\s*(?:cm|mm|厘米|毫米)))/iu.test(positive);
+}
+
 export function extractH3ScaleIntent(
   sourcePrompt: string,
   supplementalText = ""
@@ -91,7 +101,8 @@ export function extractH3ScaleIntent(
   const explicitSubjectComparison = /(?:大[、,，]小主体|larger and smaller subjects)/iu.test(text);
   const detected = humanSubject && (hasSmallerScale || hasLargerScale
     || (hasRelation && (humanIdentity || explicitSubjectComparison)) || microFpvScaleCue);
-  const morphologyChangeRequested = hasMatch(explicitMorphologyPattern, text) && !hasMatch(explicitAntiToyPattern, text);
+  const morphologyChangeRequested = hasMatch(explicitMorphologyPattern, withoutNegatedAgeOrStyle(text))
+    && !hasMatch(explicitAntiToyPattern, text);
   const direction: H3ScaleDirection = hasSmallerScale && hasLargerScale
     ? "relative"
     : hasSmallerScale

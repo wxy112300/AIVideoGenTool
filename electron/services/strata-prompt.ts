@@ -247,20 +247,21 @@ export async function enhancePromptWithStrata(
         ? t(uiKeys.strataPrompt.planning, { budget: chat.reasoning.budgetTokens ? t(uiKeys.strataPrompt.reasoningBudget, { tokens: chat.reasoning.budgetTokens }) : t(uiKeys.strataPrompt.automaticReasoning) })
         : t(uiKeys.strataPrompt.generating)
     );
-    // Optional progressive-disclosure follow-ups (at most 1 LOAD_SKILLS + at most 1 ZOOM_CROP; append-only to preserve prefix KV cache).
+    // One skill load, one crop and at most one corrected scale localization, all append-only.
     if (prepared.mode === "h3-vision" && prepared.promptStrategy !== "targeted-revision" && chat.messages[0]?.role === "system") {
       const h3Parts = strataH3InstructionParts(prepared, settings, undefined, multimodalPromptTargetLanguage(prepared, settings));
       const attachedPaths = [...new Set(prepared.imagePaths ?? (prepared.imagePath ? [prepared.imagePath] : []))].filter(Boolean);
       let usedSkillLoad = false;
-      let usedZoomCrop = false;
-      for (let step = 0; step < 2; step += 1) {
+      const cropRequests = new Set<string>();
+      const cropLimit = h3Parts.imageScale ? 2 : 1;
+      for (let step = 0; step <= cropLimit; step += 1) {
         if (!usedSkillLoad) {
           const requestedSkillIds = parseLazySkillLoadRequest(output, h3Parts.unloadedSkillIds);
           if (requestedSkillIds?.length) {
             const extraSkills = resolveH3SkillsByIds(requestedSkillIds, false);
             if (extraSkills.length) {
               usedSkillLoad = true;
-              const loadedBlock = formatH3PromptSkills(extraSkills, h3Parts.skillContext, { maxExamples: 1 });
+              const loadedBlock = formatH3PromptSkills(extraSkills, h3Parts.skillContext, { maxExamples: h3Parts.imageScale ? 0 : 1 });
               chat = {
                 ...chat,
                 messages: [
@@ -277,22 +278,30 @@ export async function enhancePromptWithStrata(
             }
           }
         }
-        if (!usedZoomCrop && attachedPaths.length > 0) {
+        if (cropRequests.size < cropLimit && attachedPaths.length > 0) {
           const zoom = parseStrataZoomCropRequest(output, attachedPaths.length);
           if (zoom) {
-            usedZoomCrop = true;
+            const cropKey = JSON.stringify(zoom);
+            if (cropRequests.has(cropKey)) break;
+            cropRequests.add(cropKey);
             const targetPath = attachedPaths[zoom.imageIndex]!;
             const cropped = await cropZoom(targetPath, zoom.box, signal);
-            if (cropped) await rememberStrataZoomCrop(targetPath, zoom.box, cropped);
+            // Keep an unverified first attempt out of the cache if a correction is requested.
+            const cropInstruction = h3Parts.imageScale
+              ? "Recheck the original brief's location and support against the full frame. " +
+                (cropRequests.size < cropLimit
+                  ? "If the named person is missing, request ZOOM_CROP once on a different region of the ORIGINAL image. Otherwise write the final prompt now."
+                  : "Use only verified details and explicit brief facts. Never add a replacement person. Write the final prompt now without further tools.")
+              : "Now write the complete final H3 prompt directly. Do not emit ZOOM_CROP or LOAD_SKILLS again.";
             const followUpContent: StrataContentPart[] | string = cropped
               ? [
                   cropped,
                   {
                     type: "text",
-                    text: `ZOOMED VISUAL INSPECTION CROP (enhancer-only, NOT a new <Picture N> reference): this high-resolution crop magnifies Attachment ${zoom.imageIndex + 1} around [${zoom.box.x1}, ${zoom.box.y1}, ${zoom.box.x2}, ${zoom.box.y2}]. Inspect the small subject's REAL visible appearance, clothing, pose, orientation, and exact contact surface here—omit anything still unclear rather than guessing or borrowing from another character. Now write the complete final H3 prompt directly. Do not emit ZOOM_CROP or LOAD_SKILLS again.`
+                    text: `ZOOMED VISUAL INSPECTION CROP (enhancer-only, NOT a new <Picture N> reference): this high-resolution crop magnifies Attachment ${zoom.imageIndex + 1} around [${zoom.box.x1}, ${zoom.box.y1}, ${zoom.box.x2}, ${zoom.box.y2}]. Inspect the small subject's REAL visible appearance, clothing, pose, orientation, and exact contact surface here—omit anything still unclear rather than guessing or borrowing from another character. ${cropInstruction}`
                   }
                 ]
-              : "High-resolution crop is unavailable for this attachment. Proceed directly with the full attached image(s), omitting any tiny detail that cannot be verified cleanly rather than guessing or borrowing from another character. Output the complete final H3 prompt now without emitting ZOOM_CROP again.";
+              : "High-resolution crop is unavailable for this attachment. Recheck the original location clues and keep only stated facts about unresolved people. Proceed directly with the full attached image(s), omitting any tiny detail that cannot be verified cleanly rather than guessing or borrowing from another character. Output the complete final H3 prompt now without emitting ZOOM_CROP again.";
             chat = {
               ...chat,
               messages: [
@@ -302,6 +311,9 @@ export async function enhancePromptWithStrata(
               ]
             };
             output = await runChatTurn(chat, t(uiKeys.strataPrompt.generating));
+            if (cropped && !parseStrataZoomCropRequest(output, attachedPaths.length)) {
+              await rememberStrataZoomCrop(targetPath, zoom.box, cropped);
+            }
             continue;
           }
         }

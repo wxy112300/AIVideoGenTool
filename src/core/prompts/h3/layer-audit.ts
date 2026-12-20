@@ -1,4 +1,5 @@
 import type { EnhanceRequest, H3PromptMode, H3PromptPreset, Settings } from "../../../types.js";
+import { wantsH3ScaledAdult } from "../../h3-scale-preservation.js";
 import { extractH3DialogueLocks } from "../../h3-dialogue.js";
 import { defaultH3PromptPresets, h3CorePromptPresetOrder } from "./content.js";
 import { continuumAllocationInstruction, continuumDirectorContract } from "./continuum.js";
@@ -731,9 +732,7 @@ export function auditH3Layer2Output(
         });
       }
     }
-    const wantsShrunkAdult = /\b(?:tiny|shrunk(?:en)?|miniature)\s+(?:girl|woman|man|person|adult)\b/iu.test(options.sourcePrompt)
-      && !/\b(?:child|kid|toddler|baby|chibi)\b/iu.test(options.sourcePrompt);
-    if (wantsShrunkAdult) {
+    if (wantsH3ScaledAdult(options.sourcePrompt)) {
       const chibiSpamMatches = mainText.match(/\b(?:tiny\s+girl|(?:tiny|small|little)\s+(?:legs?|feet|foot|arms?|hands?|body|soles?|head|steps?|stance))\b/giu) ?? [];
       if (/\btiny\s+girl\b/iu.test(mainText) || chibiSpamMatches.length >= 8) {
         issues.push({
@@ -778,11 +777,7 @@ export function sanitizeH3Layer2MechanicalSlips(
 
   const explicitNoCut = !options.allowMultiShot && hasExplicitH3NoCutRequest(options.sourcePrompt);
 
-  const wantsShrunkAdult = Boolean(
-    options.sourcePrompt
-    && /\b(?:tiny|shrunk(?:en)?|miniature)\s+(?:girl|woman|man|person|adult)\b/iu.test(options.sourcePrompt)
-    && !/\b(?:child|kid|toddler|baby|chibi)\b/iu.test(options.sourcePrompt)
-  );
+  const wantsShrunkAdult = wantsH3ScaledAdult(options.sourcePrompt ?? "");
 
   let next = output;
   next = next.replace(mainHeaderPattern, (_full, head: string, body: string) => {

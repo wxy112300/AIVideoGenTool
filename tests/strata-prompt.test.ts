@@ -577,6 +577,28 @@ describe("Strata Pack, image and output contracts", () => {
     expect(directResult).toContain("sunlit floor");
   });
 
+  it("allows one corrected region in original coordinates for a missing I2VA scale subject", async () => {
+    const img = await imageFixture(42);
+    const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
+    const req: EnhanceRequest = {
+      prompt: "微缩成年人站在桌子右侧，固定镜头。", modelId: "minimax_h3_fl2va",
+      mode: "h3-vision", h3PromptMode: "I2VA", imagePaths: [img], h3DurationSeconds: 6
+    };
+    const crop = vi.fn(async (_path: string, _box: unknown) => ({
+      type: "image_url" as const, image_url: { url: "data:image/png;base64,iVBORw0KGgo=" }
+    }));
+    const chat = vi.fn(async () => "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\nintegrated_multimodal_description: [Shot 1] In one continuous unbroken shot, the scaled-down adult stands at the right edge of the table.\noverall_soundscape: Room tone.\nnon_diegetic_music: N/A")
+      .mockResolvedValueOnce("ZOOM_CROP: [460, 720, 520, 810]")
+      .mockResolvedValueOnce("ZOOM_CROP: [760, 720, 820, 810]");
+    const result = await enhancePromptWithStrata(req, settings, { chat }, new AbortController().signal, vi.fn(), undefined, crop);
+    expect(result).toContain("right edge");
+    expect(crop.mock.calls.map(([path, box]) => [path, box])).toEqual([
+      [img, { x1: 460, y1: 720, x2: 520, y2: 810 }],
+      [img, { x1: 760, y1: 720, x2: 820, y2: 810 }]
+    ]);
+    expect(chat).toHaveBeenCalledTimes(3);
+  });
+
   it("supports append-only ZOOM_CROP high-res visual inspection while preserving prefix KV cache and 2048 GPU vision budget", async () => {
     const img = await imageFixture(9);
     const settings = { ...createDefaultState().settings, promptModelId: modelId, strataReasoningEffort: "off" as const };
